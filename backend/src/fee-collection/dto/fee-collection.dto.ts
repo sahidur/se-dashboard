@@ -13,6 +13,7 @@ import {
   Max,
   Min,
   MaxLength,
+  Matches,
   ValidateNested,
   IsArray,
 } from 'class-validator';
@@ -101,6 +102,17 @@ export class CollectPaymentDto {
   @IsString()
   @MaxLength(150)
   bankName?: string;
+
+  @ApiPropertyOptional({
+    description: 'Gateway / channel transaction ID (letters and digits only)',
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[a-zA-Z0-9]+$/, {
+    message: 'paymentTransactionId must contain only letters and digits',
+  })
+  @MaxLength(150)
+  paymentTransactionId?: string;
 
   @ApiPropertyOptional({ example: '2026-09-20' })
   @IsOptional()

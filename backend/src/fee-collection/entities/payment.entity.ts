@@ -74,6 +74,10 @@ export class Payment {
   @Column({ name: 'bank_name', length: 150, nullable: true })
   bankName: string;
 
+  // Optional gateway/channel transaction ID (letters and digits) for non-cash
+  @Column({ name: 'payment_transaction_id', length: 150, nullable: true })
+  paymentTransactionId: string;
+
   @Column({ name: 'payment_date', type: 'timestamptz', default: () => 'now()' })
   paymentDate: Date;
 

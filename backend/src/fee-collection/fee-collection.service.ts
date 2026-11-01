@@ -512,6 +512,8 @@ export class FeeCollectionService {
         student: {
           id: student.id,
           admissionNumber: student.admissionNumber,
+          referenceNumber: student.referenceNumber ?? null,
+          guardianPhone: student.guardianPhone ?? null,
           name: student.name,
           rollNumber: student.rollNumber,
           status: student.status,
@@ -667,6 +669,7 @@ export class FeeCollectionService {
           paymentMethod: dto.paymentMethod,
           transactionRef: dto.transactionRef,
           bankName: dto.bankName,
+          paymentTransactionId: dto.paymentTransactionId,
           paymentDate: dto.paymentDate ? new Date(dto.paymentDate) : new Date(),
           collectedById: userId,
           status: PaymentStatus.COMPLETED,

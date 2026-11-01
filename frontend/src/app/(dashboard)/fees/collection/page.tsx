@@ -12,6 +12,7 @@ import {
   BadgeCheck,
 } from 'lucide-react';
 import api, { getErrorMessage } from '@/lib/api';
+import { formatDate } from '@/lib/utils';
 import { Select,
   useSchools,
   useAcademicYears,
@@ -31,6 +32,8 @@ interface CollectionRow {
   student: {
     id: string;
     admissionNumber: string;
+    referenceNumber: string | null;
+    guardianPhone: string | null;
     name: string;
     rollNumber: number | null;
     status?: string;
@@ -72,7 +75,7 @@ interface ReceiptData {
     status: string;
     student: { name: string; admissionNumber: string; school?: { name: string }; schoolClass?: { name: string }; section?: { name: string } };
   };
-  payment: { amount: string; paymentMethod: string; paymentDate: string; transactionRef: string | null; allocations?: PaymentAllocation[] };
+  payment: { amount: string; paymentMethod: string; paymentDate: string; transactionRef: string | null; paymentTransactionId: string | null; allocations?: PaymentAllocation[] };
   fee: { month: number; payableAmount: string; paidAmount: string; baseAmount: string; discountAmount: string };
 }
 
@@ -90,6 +93,7 @@ export default function MonthlyCollectionPage() {
   const [rows, setRows] = useState<CollectionRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
+  const [search, setSearch] = useState('');
 
   const [collectTarget, setCollectTarget] = useState<CollectionRow | null>(null);
   // One idempotency key per payment attempt on a fee: a double click or a
@@ -103,6 +107,7 @@ export default function MonthlyCollectionPage() {
     paymentMethod: 'cash',
     transactionRef: '',
     bankName: '',
+    paymentTransactionId: '',
     paymentDate: new Date().toISOString().slice(0, 10),
   });
   const [collecting, setCollecting] = useState(false);
@@ -181,8 +186,9 @@ export default function MonthlyCollectionPage() {
     setAmountNotice('');
     setCollectForm({
       paymentMethod: 'cash',
-      transactionRef: '',
+      transactionRef: row.student.referenceNumber ?? '',
       bankName: '',
+      paymentTransactionId: '',
       paymentDate: new Date().toISOString().slice(0, 10),
     });
     if (!row.currentFee || !activeYearId) return;
@@ -267,6 +273,7 @@ export default function MonthlyCollectionPage() {
         paymentMethod: collectForm.paymentMethod,
         transactionRef: collectForm.transactionRef || undefined,
         bankName: collectForm.bankName || undefined,
+        paymentTransactionId: collectForm.paymentTransactionId || undefined,
         paymentDate: collectForm.paymentDate,
       });
       idempotencyRef.current = null; // next payment on this fee is a new attempt
@@ -284,8 +291,25 @@ export default function MonthlyCollectionPage() {
     }
   };
 
+  // Search matches any one of: name, roll, admission number (ID), reference
+  // number or guardian phone — case-insensitive substring.
+  const filteredRows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return rows;
+    return rows.filter((r) => {
+      const s = r.student;
+      return (
+        (s.name ?? '').toLowerCase().includes(q) ||
+        (s.admissionNumber ?? '').toLowerCase().includes(q) ||
+        (s.rollNumber != null && String(s.rollNumber).includes(q)) ||
+        (s.referenceNumber ?? '').toLowerCase().includes(q) ||
+        (s.guardianPhone ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [rows, search]);
+
   const totals = useMemo(() => {
-    return rows.reduce(
+    return filteredRows.reduce(
       (acc, r) => {
         acc.base += r.currentFee?.baseAmount ?? 0;
         acc.discount += r.currentFee?.discountAmount ?? 0;
@@ -297,7 +321,7 @@ export default function MonthlyCollectionPage() {
       },
       { base: 0, discount: 0, payable: 0, paid: 0, due: 0, prev: 0 },
     );
-  }, [rows]);
+  }, [filteredRows]);
 
   return (
     <>
@@ -348,7 +372,7 @@ export default function MonthlyCollectionPage() {
       />
       <div className="page-container">
         <Card className="mb-4">
-          <CardContent className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-5">
+          <CardContent className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-6">
             <Select label="School" value={activeSchoolId} onChange={setSchoolId} placeholder="Select school" options={schools.map((s) => ({ value: s.id, label: s.name }))} />
             <Select label="Academic Year" value={activeYearId} onChange={setAcademicYearId} placeholder="Select year" options={years.map((y) => ({ value: y.id, label: y.name }))} />
             <MonthSelect value={month} onChange={setMonth} />
@@ -363,6 +387,12 @@ export default function MonthlyCollectionPage() {
               options={classes.map((c) => ({ value: c.id, label: c.name }))}
             />
             <Select label="Section" value={sectionId} onChange={setSectionId} placeholder="All sections" options={sectionOptions} />
+            <Input
+              label="Search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Name, roll, ID, reference or phone"
+            />
           </CardContent>
         </Card>
 
@@ -382,7 +412,8 @@ export default function MonthlyCollectionPage() {
                   <thead className="border-b bg-gray-50 text-left text-xs uppercase text-gray-500">
                     <tr>
                       <th className="px-4 py-3">Student</th>
-                      <th className="px-4 py-3">Base</th>
+                      <th className="px-4 py-3">Reference No</th>
+                      <th className="px-4 py-3">Gross Total Fee</th>
                       <th className="px-4 py-3">Discount</th>
                       <th className="px-4 py-3">Payable</th>
                       <th className="px-4 py-3">Paid</th>
@@ -394,9 +425,11 @@ export default function MonthlyCollectionPage() {
                   </thead>
                   <tbody className="divide-y">
                     {rows.length === 0 ? (
-                      <tr><td colSpan={9} className="px-4 py-12 text-center text-gray-400">No students — add students or generate fees</td></tr>
+                      <tr><td colSpan={10} className="px-4 py-12 text-center text-gray-400">No students — add students or generate fees</td></tr>
+                    ) : filteredRows.length === 0 ? (
+                      <tr><td colSpan={10} className="px-4 py-12 text-center text-gray-400">No students match your search</td></tr>
                     ) : (
-                      rows.map((row) => (
+                      filteredRows.map((row) => (
                         <tr key={row.student.id} className="hover:bg-gray-50">
                           <td className="px-4 py-3">
                             <p className="font-medium text-gray-900">
@@ -412,6 +445,7 @@ export default function MonthlyCollectionPage() {
                               {row.student.rollNumber != null ? ` · Roll ${row.student.rollNumber}` : ''}
                             </p>
                           </td>
+                          <td className="px-4 py-3 font-mono text-xs">{row.student.referenceNumber ?? '-'}</td>
                           <td className="px-4 py-3">{row.currentFee ? formatBDT(row.currentFee.baseAmount) : '-'}</td>
                           <td className="px-4 py-3">{row.currentFee ? formatBDT(row.currentFee.discountAmount) : '-'}</td>
                           <td className="px-4 py-3">{row.currentFee ? formatBDT(row.currentFee.payableAmount) : '-'}</td>
@@ -440,10 +474,11 @@ export default function MonthlyCollectionPage() {
                       ))
                     )}
                   </tbody>
-                  {rows.length > 0 && (
+                  {filteredRows.length > 0 && (
                     <tfoot className="border-t bg-gray-50 text-sm font-semibold">
                       <tr>
                         <td className="px-4 py-2">Total</td>
+                        <td className="px-4 py-2"></td>
                         <td className="px-4 py-2">{formatBDT(totals.base)}</td>
                         <td className="px-4 py-2">{formatBDT(totals.discount)}</td>
                         <td className="px-4 py-2">{formatBDT(totals.payable)}</td>
@@ -613,8 +648,22 @@ export default function MonthlyCollectionPage() {
               />
               {collectForm.paymentMethod !== 'cash' && (
                 <>
-                  <Input label="Transaction / Reference" value={collectForm.transactionRef} onChange={(e) => setCollectForm({ ...collectForm, transactionRef: e.target.value })} />
+                  <Input
+                    label="Reference ID"
+                    value={collectForm.transactionRef}
+                    readOnly
+                    title="Auto-filled from the student's reference number"
+                    className="cursor-not-allowed bg-gray-50 text-gray-500"
+                  />
                   <Input label="Bank / MFS Name" value={collectForm.bankName} onChange={(e) => setCollectForm({ ...collectForm, bankName: e.target.value })} />
+                  <Input
+                    label="Payment Transaction ID"
+                    value={collectForm.paymentTransactionId}
+                    onChange={(e) =>
+                      setCollectForm({ ...collectForm, paymentTransactionId: e.target.value.replace(/[^a-zA-Z0-9]/g, '') })
+                    }
+                    title="Letters and digits only (optional)"
+                  />
                 </>
               )}
               <Input label="Payment Date" type="date" value={collectForm.paymentDate} onChange={(e) => setCollectForm({ ...collectForm, paymentDate: e.target.value })} />
@@ -640,7 +689,7 @@ export default function MonthlyCollectionPage() {
             <dl className="space-y-1.5 border-y py-3">
               {[
                 ['Receipt No', receipt.receipt.receiptNumber],
-                ['Payment Date', new Date(receipt.payment.paymentDate).toLocaleDateString()],
+                ['Payment Date', formatDate(receipt.payment.paymentDate)],
                 ['Student', `${receipt.receipt.student.name} (${receipt.receipt.student.admissionNumber})`],
                 ['Class', `${receipt.receipt.student.schoolClass?.name ?? '-'} · Section ${receipt.receipt.student.section?.name ?? '-'}`],
                 ['Fee Month', monthName(receipt.fee.month)],
@@ -654,6 +703,7 @@ export default function MonthlyCollectionPage() {
                 ['Remaining Due', `BDT ${formatBDT(Math.max(0, parseFloat(receipt.fee.payableAmount) - parseFloat(receipt.fee.paidAmount)))}`],
                 ['Payment Method', receipt.payment.paymentMethod.toUpperCase()],
                 ...(receipt.payment.transactionRef ? [['Reference', receipt.payment.transactionRef]] : []),
+                ...(receipt.payment.paymentTransactionId ? [['Transaction ID', receipt.payment.paymentTransactionId]] : []),
               ].map(([k, v]) => (
                 <div key={k as string} className="flex justify-between">
                   <dt className="text-gray-500">{k}</dt>
