@@ -135,15 +135,26 @@ async function inspectStudent(
   return 0;
 }
 
-async function moneyTotals(ds: DataSource) {
+/**
+ * One student's money. The system is live (staff keep collecting payments while
+ * this runs), so the safety check is per student and compares CHANGES:
+ * a new payment raises the payments total and the months' paid amounts by the
+ * same amount, whereas a fault would make them differ - or make a payment or
+ * receipt disappear.
+ */
+async function studentMoney(ds: DataSource, studentId: string) {
   const schema = (ds.options as { schema?: string }).schema ?? 'public';
-  const one = async (sql: string) => (await ds.query(sql))[0] as Record<string, string>;
-  const p = await one(`SELECT COUNT(*) n, COALESCE(SUM(amount),0) total FROM "${schema}"."edu_payments"`);
-  const r = await one(`SELECT COUNT(*) n FROM "${schema}"."edu_receipts"`);
-  const f = await one(`SELECT COALESCE(SUM(paid_amount),0) paid FROM "${schema}"."edu_student_fees"`);
-  return { payments: Number(p.n), paymentsTotal: Number(p.total), receipts: Number(r.n), paidOnFees: Number(f.paid) };
+  const p = (await ds.query(
+    `SELECT COUNT(*) n, COALESCE(SUM(amount) FILTER (WHERE status='completed'),0) total FROM "${schema}"."edu_payments" WHERE student_id = $1`,
+    [studentId],
+  ))[0];
+  const r = (await ds.query(`SELECT COUNT(*) n FROM "${schema}"."edu_receipts" WHERE student_id = $1`, [studentId]))[0];
+  const f = (await ds.query(
+    `SELECT COALESCE(SUM(paid_amount),0) paid FROM "${schema}"."edu_student_fees" WHERE student_id = $1`,
+    [studentId],
+  ))[0];
+  return { payments: Number(p.n), completedTotal: Number(p.total), receipts: Number(r.n), paid: Number(f.paid) };
 }
-
 async function run(): Promise<number> {
   // Never let TypeORM `synchronize` change the schema as a side effect.
   process.env.APP_ENV = 'production';
@@ -176,18 +187,26 @@ async function run(): Promise<number> {
     if (STUDENT) return inspectStudent(ds, reconcile, STUDENT, opts);
 
     // 2. Student fee rows
-    const before = await moneyTotals(ds);
     const ids = await reconcile.listStudentIds(SCHOOL);
     console.log(`\nChecking ${ids.length} students...`);
 
     const totals = { voided: 0, reinstated: 0, rebuilt: 0, adjusted: 0, created: 0, flagged: 0, dismissed: 0 };
     const changed: { studentId: string; actions: Awaited<ReturnType<typeof reconcile.previewStudent>>['actions'] }[] = [];
     const failed: string[] = [];
+    const moneyProblems: string[] = [];
     let payableChange = 0;
 
     for (let i = 0; i < ids.length; i++) {
       try {
+        const moneyBefore = APPLY ? await studentMoney(ds, ids[i]) : null;
         const result = APPLY ? await reconcile.reconcileStudent(ids[i], opts) : await reconcile.previewStudent(ids[i], opts);
+        if (moneyBefore && result.actions.length) {
+          const m = await studentMoney(ds, ids[i]);
+          const sameChange = Math.abs(m.paid - moneyBefore.paid - (m.completedTotal - moneyBefore.completedTotal)) < 0.01;
+          if (m.payments < moneyBefore.payments || m.receipts < moneyBefore.receipts || !sameChange) {
+            moneyProblems.push(ids[i]);
+          }
+        }
         if (result.actions.length) changed.push({ studentId: ids[i], actions: result.actions });
         for (const k of Object.keys(totals) as (keyof typeof totals)[]) totals[k] += result.summary[k];
         for (const a of result.actions) {
@@ -238,13 +257,13 @@ async function run(): Promise<number> {
       failed.slice(0, 10).forEach((f) => console.log(`  ${f}`));
     }
 
-    // 4. Money must be exactly as before.
-    const after = await moneyTotals(ds);
-    if (JSON.stringify(before) !== JSON.stringify(after)) {
-      console.error('\nSTOP: payments, receipts or paid amounts changed. Restore the database backup and investigate.');
+    // 4. Money safety: no payment/receipt lost, paid amounts moved only with payments.
+    if (moneyProblems.length) {
+      console.error(`\nSTOP: money looks wrong for ${moneyProblems.length} student(s): ${moneyProblems.slice(0, 10).join(', ')}`);
+      console.error('Restore the database backup and investigate.');
       return 1;
     }
-    console.log('Check passed: payments, receipts and paid amounts are unchanged.');
+    console.log('Check passed: no payment or receipt was lost, and paid amounts only moved together with payments.');
     return failed.length ? 2 : 0;
   } finally {
     await app.close();
