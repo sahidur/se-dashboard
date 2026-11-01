@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DateInput } from '@/components/ui/date-input';
 import { Label } from '@/components/ui/label';
 import api from '@/lib/api';
 import { cn, resolveAssetUrl } from '@/lib/utils';
@@ -680,7 +681,7 @@ export function MonitoringWizard({ form, schoolId, schoolName, existing, onSubmi
                 </div>
                 <div>
                   <Label htmlFor="date">Observation date</Label>
-                  <Input id="date" type="date" value={observationDate} onChange={(e) => setObservationDate(e.target.value)} />
+                  <DateInput id="date" value={observationDate} onChange={setObservationDate} />
                 </div>
                 {form.hasTeacher && (
                   <div>

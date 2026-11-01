@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import api, { getErrorMessage } from '@/lib/api';
 import { resolveAssetUrl, formatDate } from '@/lib/utils';
+import { DateInput } from '@/components/ui/date-input';
 import type { Survey, SurveyField, SurveySection, SurveyAnswer, GeoLocation, SchoolRecord } from '@/types';
 
 interface FieldAnswer {
@@ -578,10 +579,9 @@ export default function FillSurveyPage() {
         return (
           <div className={wrapperClass}>
             {label}
-            <input
-              type="date"
+            <DateInput
               value={answer.textValue || ''}
-              onChange={(e) => updateAnswer(field.id, { textValue: e.target.value })}
+              onChange={(v) => updateAnswer(field.id, { textValue: v })}
               className={inputClass}
             />
             {errorMsg}

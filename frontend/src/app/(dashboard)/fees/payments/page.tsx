@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
+import { DateInput } from '@/components/ui/date-input';
 import { Receipt, Printer, Ban, RotateCcw, ReceiptText, Calendar, BadgeCheck } from 'lucide-react';
 import api, { getErrorMessage } from '@/lib/api';
 import { formatDate } from '@/lib/utils';
@@ -226,8 +227,8 @@ export default function PaymentHistoryPage() {
                   { value: 'other', label: 'Other' },
                 ]}
               />
-              <Input label="From Date" type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
-              <Input label="To Date" type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+              <DateInput label="From Date" value={dateFrom} onChange={setDateFrom} />
+              <DateInput label="To Date" value={dateTo} onChange={setDateTo} />
               <Input
                 label="Student (name / ID)"
                 value={studentSearch}

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
+import { DateInput } from '@/components/ui/date-input';
 import { Plus, Edit, Trash2, CalendarRange } from 'lucide-react';
 import api, { getErrorMessage } from '@/lib/api';
 import { formatDate } from '@/lib/utils';
@@ -167,8 +168,8 @@ export default function AcademicYearsPage() {
         <div className="space-y-3">
           <Input label="Year Name *" placeholder="e.g. 2027" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           <div className="grid grid-cols-2 gap-3">
-            <Input label="Start Date" type="date" value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} />
-            <Input label="End Date" type="date" value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} />
+            <DateInput label="Start Date" value={form.startDate} onChange={(v) => setForm({ ...form, startDate: v })} />
+            <DateInput label="End Date" value={form.endDate} onChange={(v) => setForm({ ...form, endDate: v })} />
           </div>
           <div>
             <label className="mb-1.5 block text-sm font-medium text-gray-700">Status</label>

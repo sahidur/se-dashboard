@@ -5,6 +5,7 @@ import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { Header } from '@/components/layout/header';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { DateInput } from '@/components/ui/date-input';
 import { ActivityTimeline, categoryLabel } from '@/components/activity/activity-timeline';
 import {
   Activity,
@@ -196,24 +197,22 @@ export default function ActivityLogsPage() {
                 {/* Date from */}
                 <div>
                   <label className="mb-1 block text-[11px] font-medium text-gray-500">From</label>
-                  <input
-                    type="date"
+                  <DateInput
                     value={filters.startDate}
                     max={filters.endDate || undefined}
-                    onChange={(e) => update({ startDate: e.target.value })}
-                    className="w-full rounded-lg border border-gray-200 px-2 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                    onChange={(v) => update({ startDate: v })}
+                    className="rounded-lg border-gray-200 px-2 py-2 text-sm focus:ring-brand-500"
                   />
                 </div>
 
                 {/* Date to */}
                 <div>
                   <label className="mb-1 block text-[11px] font-medium text-gray-500">To</label>
-                  <input
-                    type="date"
+                  <DateInput
                     value={filters.endDate}
                     min={filters.startDate || undefined}
-                    onChange={(e) => update({ endDate: e.target.value })}
-                    className="w-full rounded-lg border border-gray-200 px-2 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                    onChange={(v) => update({ endDate: v })}
+                    className="rounded-lg border-gray-200 px-2 py-2 text-sm focus:ring-brand-500"
                   />
                 </div>
               </div>

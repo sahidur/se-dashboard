@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DateInput } from '@/components/ui/date-input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
@@ -642,10 +643,9 @@ export function TeachersInfoForm({ schoolId }: Props) {
                 <Label className="mb-1.5 block text-xs font-medium text-gray-600">
                   Joining Date
                 </Label>
-                <Input
-                  type="date"
+                <DateInput
                   value={form.joiningDate}
-                  onChange={(e) => setField('joiningDate', e.target.value)}
+                  onChange={(v) => setField('joiningDate', v)}
                   max={new Date().toISOString().split('T')[0]}
                 />
               </div>
@@ -670,10 +670,9 @@ export function TeachersInfoForm({ schoolId }: Props) {
                 <Label className="mb-1.5 block text-xs font-medium text-gray-600">
                   Last Working Day
                 </Label>
-                <Input
-                  type="date"
+                <DateInput
                   value={form.lastWorkingDay}
-                  onChange={(e) => setField('lastWorkingDay', e.target.value)}
+                  onChange={(v) => setField('lastWorkingDay', v)}
                   className={fieldErrors.lastWorkingDay ? 'border-red-400' : ''}
                 />
                 {fieldErrors.lastWorkingDay && <p className="mt-1 text-xs text-red-500">{fieldErrors.lastWorkingDay}</p>}

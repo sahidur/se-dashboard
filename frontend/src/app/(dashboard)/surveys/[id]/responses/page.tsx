@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Modal } from '@/components/ui/modal';
-import { Input } from '@/components/ui/input';
+import { DateInput } from '@/components/ui/date-input';
 import {
   ArrowLeft,
   Download,
@@ -191,21 +191,19 @@ export default function SurveyResponsesPage() {
                   <Filter size={16} className="text-gray-400" />
                   Filter by date:
                 </span>
-                <Input
-                  type="date"
+                <DateInput
                   value={startDateFilter}
-                  onChange={(e) => {
-                    setStartDateFilter(e.target.value);
+                  onChange={(v) => {
+                    setStartDateFilter(v);
                     setCurrentPage(1);
                   }}
                   className="w-full sm:w-40"
                   placeholder="From"
                 />
-                <Input
-                  type="date"
+                <DateInput
                   value={endDateFilter}
-                  onChange={(e) => {
-                    setEndDateFilter(e.target.value);
+                  onChange={(v) => {
+                    setEndDateFilter(v);
                     setCurrentPage(1);
                   }}
                   className="w-full sm:w-40"

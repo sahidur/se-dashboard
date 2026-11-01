@@ -7,6 +7,7 @@ import { Header } from '@/components/layout/header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { DateInput } from '@/components/ui/date-input';
 import { Modal } from '@/components/ui/modal';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -751,7 +752,7 @@ export default function StudentsPage() {
                   { value: 'other', label: 'Other' },
                 ]}
               />
-              <Input label="Date of Birth" type="date" value={form.dateOfBirth} onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value })} />
+              <DateInput label="Date of Birth" value={form.dateOfBirth} onChange={(v) => setForm({ ...form, dateOfBirth: v })} />
               <Input label="Birth Certificate Id" value={form.birthCertificateId} onChange={(e) => setForm({ ...form, birthCertificateId: e.target.value })} />
               <Select
                 label="Religion"
@@ -788,7 +789,7 @@ export default function StudentsPage() {
                 placeholder="Select"
                 options={YES_NO_OPTIONS}
               />
-              <Input label="Admission Date" type="date" value={form.admissionDate} onChange={(e) => setForm({ ...form, admissionDate: e.target.value })} />
+              <DateInput label="Admission Date" value={form.admissionDate} onChange={(v) => setForm({ ...form, admissionDate: v })} />
               <Select
                 label="Student Type (this academic year)"
                 value={form.studentType}
@@ -816,12 +817,11 @@ export default function StudentsPage() {
               />
               {STATUS_DATE_LABEL[form.status] && (
                 <>
-                  <Input
+                  <DateInput
                     label={`${STATUS_DATE_LABEL[form.status]} Date${form.status !== originalStatus ? ' *' : ''}`}
-                    type="date"
                     min={form.admissionDate || undefined}
                     value={form.statusDate}
-                    onChange={(e) => setForm({ ...form, statusDate: e.target.value })}
+                    onChange={(v) => setForm({ ...form, statusDate: v })}
                   />
                   <div className="sm:col-span-2">
                     <label className="mb-1.5 block text-sm font-medium text-gray-700">
@@ -857,7 +857,7 @@ export default function StudentsPage() {
             </h4>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Input label="Mother Name" value={form.motherName} onChange={(e) => setForm({ ...form, motherName: e.target.value })} />
-              <Input label="Mother DOB" type="date" value={form.motherDob} onChange={(e) => setForm({ ...form, motherDob: e.target.value })} />
+              <DateInput label="Mother DOB" value={form.motherDob} onChange={(v) => setForm({ ...form, motherDob: v })} />
               <Input label="Mother NID" value={form.motherNid} onChange={(e) => setForm({ ...form, motherNid: e.target.value })} />
               <Select
                 label="Mother Educational Attainment"
@@ -884,7 +884,7 @@ export default function StudentsPage() {
             </h4>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Input label="Father Name" value={form.fatherName} onChange={(e) => setForm({ ...form, fatherName: e.target.value })} />
-              <Input label="Father DOB" type="date" value={form.fatherDob} onChange={(e) => setForm({ ...form, fatherDob: e.target.value })} />
+              <DateInput label="Father DOB" value={form.fatherDob} onChange={(v) => setForm({ ...form, fatherDob: v })} />
               <Input label="Father NID" value={form.fatherNid} onChange={(e) => setForm({ ...form, fatherNid: e.target.value })} />
               <Select
                 label="Father Educational Attainment"

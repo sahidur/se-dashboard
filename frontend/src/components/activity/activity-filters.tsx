@@ -1,6 +1,7 @@
 'use client';
 
 import { Filter, RotateCcw, Search, X } from 'lucide-react';
+import { DateInput } from '@/components/ui/date-input';
 import { categoryLabel } from './activity-timeline';
 
 export type TimelinePreset = 'all' | 'today' | '7d' | '30d' | 'month' | 'custom';
@@ -190,22 +191,20 @@ export function ActivityFilterBar({
           <>
             <div>
               <label className="mb-1 block text-[11px] font-medium text-gray-500">From</label>
-              <input
-                type="date"
+              <DateInput
                 value={filters.startDate}
                 max={filters.endDate || undefined}
-                onChange={(e) => onChange({ startDate: e.target.value })}
-                className="w-full rounded-lg border border-gray-200 px-2 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                onChange={(v) => onChange({ startDate: v })}
+                className="rounded-lg border-gray-200 px-2 py-2 text-sm focus:ring-brand-500"
               />
             </div>
             <div>
               <label className="mb-1 block text-[11px] font-medium text-gray-500">To</label>
-              <input
-                type="date"
+              <DateInput
                 value={filters.endDate}
                 min={filters.startDate || undefined}
-                onChange={(e) => onChange({ endDate: e.target.value })}
-                className="w-full rounded-lg border border-gray-200 px-2 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                onChange={(v) => onChange({ endDate: v })}
+                className="rounded-lg border-gray-200 px-2 py-2 text-sm focus:ring-brand-500"
               />
             </div>
           </>

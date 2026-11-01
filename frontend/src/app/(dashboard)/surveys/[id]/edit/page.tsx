@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { Header } from '@/components/layout/header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DateInput } from '@/components/ui/date-input';
 import { Modal } from '@/components/ui/modal';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -415,20 +416,18 @@ export default function EditSurveyPage() {
                     )}
                   </select>
                 </div>
-                <Input
+                <DateInput
                   label="Start Date"
-                  type="date"
                   value={survey.startDate}
-                  onChange={(e) =>
-                    setSurvey({ ...survey, startDate: e.target.value })
+                  onChange={(v) =>
+                    setSurvey({ ...survey, startDate: v })
                   }
                 />
-                <Input
+                <DateInput
                   label="End Date"
-                  type="date"
                   value={survey.endDate}
-                  onChange={(e) =>
-                    setSurvey({ ...survey, endDate: e.target.value })
+                  onChange={(v) =>
+                    setSurvey({ ...survey, endDate: v })
                   }
                 />
               </div>

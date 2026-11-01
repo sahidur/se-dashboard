@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
+import { DateInput } from '@/components/ui/date-input';
 import {
   HandCoins,
   Printer,
@@ -666,7 +667,7 @@ export default function MonthlyCollectionPage() {
                   />
                 </>
               )}
-              <Input label="Payment Date" type="date" value={collectForm.paymentDate} onChange={(e) => setCollectForm({ ...collectForm, paymentDate: e.target.value })} />
+              <DateInput label="Payment Date" value={collectForm.paymentDate} onChange={(v) => setCollectForm({ ...collectForm, paymentDate: v })} />
             </div>
             <div className="mt-4 flex justify-end gap-2">
               <Button variant="outline" onClick={() => setCollectTarget(null)}>Cancel</Button>
