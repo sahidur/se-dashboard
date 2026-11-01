@@ -57,6 +57,8 @@ interface Resolved {
   note?: string;
   /** MOVE with a named head: the payment is re-pointed at that head. */
   newAllocations?: { feeHeadId: string; feeHeadName: string; amount: number }[];
+  /** REALLOCATE: the head the payment moves from and to. */
+  headChange?: { fromId: string; fromName: string; toId: string; toName: string; amount: number };
 }
 
 const derive = (payable: number, paid: number) =>
@@ -129,6 +131,24 @@ async function run(): Promise<number> {
 
       if (year.status === 'closed') r.problem = 'academic year is closed';
       else if (payment.status !== PaymentStatus.COMPLETED) { r.alreadyDone = true; r.note = `already ${payment.status}`; }
+      else if (item.action === 'REALLOCATE') {
+        // Same month, same receipt, same amount: only the fee head it is applied to changes.
+        const first = ctx.firstBillableMonth;
+        const find = <T extends { feeHeadName: string }>(list: T[] | null | undefined, name: string) =>
+          (list ?? []).find((x) => x.feeHeadName.trim().toLowerCase() === name.toLowerCase());
+        const from = find(payment.allocations, item.fromHead!);
+        const toLine = find(fee.breakdown, item.toHead!);
+        if (first === null || fee.month < first) r.problem = 'REALLOCATE is only for months on or after the admission month';
+        else if (!from) r.problem = `the payment has no "${item.fromHead}" allocation`;
+        else if (!toLine) r.problem = `month ${fee.month} has no "${item.toHead}" line`;
+        else {
+          const completed = await ds.getRepository(Payment).find({ where: { studentFeeId: fee.id, status: PaymentStatus.COMPLETED } });
+          const paidBy = computeHeadWisePaid(fee.breakdown ?? [], completed);
+          const left = toLine.payable - (paidBy.get(toLine.feeHeadId) ?? 0);
+          if (left + 0.001 < from.amount) r.problem = `"${toLine.feeHeadName}" has only ${left.toFixed(2)} left (needs ${from.amount})`;
+          else r.headChange = { fromId: from.feeHeadId, fromName: from.feeHeadName, toId: toLine.feeHeadId, toName: toLine.feeHeadName, amount: from.amount };
+        }
+      }
       else if (ctx.firstBillableMonth !== null && fee.month >= ctx.firstBillableMonth) {
         r.problem = `month ${fee.month} is not before the admission month ${ctx.firstBillableMonth} - refusing`;
       } else if (item.action === 'MOVE') {
@@ -187,8 +207,9 @@ async function run(): Promise<number> {
       if (r.problem) console.log(`${base}  STOP: ${r.problem}`);
       else if (r.alreadyDone) console.log(`${base}  skip (${r.note})`);
       else {
-        console.log(`${base}  ok`);
-        if (r.item.action === 'CANCEL') cancelSum += amt; else moveSum += amt;
+        console.log(`${base}  ok${r.headChange ? `  (${r.headChange.amount} from "${r.headChange.fromName}" to "${r.headChange.toName}")` : ''}`);
+        if (r.item.action === 'CANCEL') cancelSum += amt;
+        else if (r.item.action === 'MOVE') moveSum += amt;
       }
     }
     const problems = resolved.filter((r) => r.problem);
@@ -216,6 +237,20 @@ async function run(): Promise<number> {
             `Recorded against a month before the student's admission month (duplicate/invalid). Cancelled by fee migration, approved by ${USER_EMAIL}.`,
             user.id,
           );
+        } else if (r.item.action === 'REALLOCATE') {
+          await ds.transaction(async (m) => {
+            const payment = await m.findOneOrFail(Payment, { where: { id: r.payment.id }, lock: { mode: 'pessimistic_write' } });
+            const change = r.headChange!;
+            const fromIdx = (payment.allocations ?? []).findIndex((a) => a.feeHeadId === change.fromId);
+            if (payment.status !== PaymentStatus.COMPLETED || fromIdx < 0) return; // already done / changed
+            const allocations = [...payment.allocations];
+            allocations.splice(fromIdx, 1);
+            const existing = allocations.find((a) => a.feeHeadId === change.toId);
+            if (existing) existing.amount = toMoney(existing.amount + change.amount);
+            else allocations.splice(fromIdx, 0, { feeHeadId: change.toId, feeHeadName: change.toName, amount: change.amount });
+            payment.allocations = allocations; // amount, receipt and month are untouched
+            await m.save(payment);
+          });
         } else {
           await ds.transaction(async (m) => {
             const payment = await m.findOneOrFail(Payment, { where: { id: r.payment.id }, lock: { mode: 'pessimistic_write' } });
