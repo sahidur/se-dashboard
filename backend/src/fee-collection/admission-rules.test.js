@@ -506,3 +506,56 @@ test('planner does not adjust a paid month whose lines do not add up to its paya
   const actions = plan({ admissionDate: '2023-02-01' }, [odd]);
   assert.equal(actions.some((a) => a.type === 'adjust_heads'), false);
 });
+
+// ---------------- scenario: admission date corrected from 12 Jan to 13 Mar ----------------
+
+test('scenario: admission date corrected from January to March, step by step', () => {
+  const adm = (month, extra = {}) => ({
+    breakdown: [
+      { feeHeadId: TUITION.id, feeHeadName: 'Tuition', base: 1000, discount: 0, payable: 1000 },
+      ...(month === 1 ? [{ feeHeadId: ADMISSION.id, feeHeadName: 'Admission Fee', base: 500, discount: 0, payable: 500 }] : []),
+    ],
+    baseAmount: month === 1 ? '1500.00' : '1000.00',
+    payableAmount: month === 1 ? '1500.00' : '1000.00',
+    ...extra,
+  });
+  // As generated for a student admitted 12 Jan: January paid, February and March pending.
+  const jan = fee(1, { ...adm(1), status: 'paid', paidAmount: '1500.00', payments: [payment(1500, [
+    { feeHeadId: TUITION.id, feeHeadName: 'Tuition', amount: 1000 },
+    { feeHeadId: ADMISSION.id, feeHeadName: 'Admission Fee', amount: 500 },
+  ])] });
+  const feb = fee(2, adm(2));
+  const mar = fee(3, adm(3));
+  const apr = fee(4, adm(4));
+
+  // Unchanged date: nothing to do.
+  assert.deepEqual(plan({ admissionDate: '2026-01-12' }, [jan, feb, mar, apr]), []);
+
+  // The date is corrected to 13 March.
+  const actions = plan({ admissionDate: '2026-03-13' }, [jan, feb, mar, apr]);
+  const by = (type, month) => actions.find((a) => a.type === type && a.month === month);
+
+  // February: nothing paid -> voided, so it leaves every due and total.
+  assert.ok(by('void', 2), 'February is voided');
+  // January: money was collected -> NOT touched, only flagged for Finance.
+  assert.equal(actions.some((a) => ['void', 'rebuild', 'adjust_heads'].includes(a.type) && a.month === 1), false);
+  const flag = by('flag', 1);
+  assert.equal(flag.kind, 'pre_admission_payment');
+  assert.equal(flag.amount, 1500);
+  // March: becomes the admission month -> Admission Fee (a January-only head) is charged here.
+  const march = by('rebuild', 3);
+  assert.deepEqual(march.breakdown.map((b) => b.feeHeadName).sort(), ['Admission Fee', 'Tuition']);
+  assert.equal(march.payableAmount, '1500.00');
+  // April onwards is already right.
+  assert.equal(actions.some((a) => a.month === 4), false);
+
+  // Finance then cancels January's payment: nothing is paid on it any more.
+  const janCancelled = { ...jan, status: 'due', paidAmount: '0.00', payments: [] };
+  const feb2 = { ...feb, status: 'cancelled', voidSource: 'admission_date' };
+  const mar2 = { ...mar, ...adm(1) }; // March as rebuilt above
+  const open = [{ id: 'adj-jan', studentFeeId: jan.id, kind: 'pre_admission_payment' }];
+  const after = plan({ admissionDate: '2026-03-13' }, [janCancelled, feb2, mar2, apr], { openAdjustments: open });
+  assert.ok(after.find((a) => a.type === 'void' && a.month === 1), 'January is voided once its payment is cancelled');
+  assert.ok(after.find((a) => a.type === 'dismiss_flag' && a.adjustmentId === 'adj-jan'), 'its review item closes');
+  assert.equal(after.some((a) => a.type === 'flag'), false);
+});

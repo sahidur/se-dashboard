@@ -20,6 +20,7 @@ import {
   ListPaymentsQueryDto,
   ListFeeAdjustmentsQueryDto,
   ResolveFeeAdjustmentDto,
+  MoveAdjustmentPaymentsDto,
 } from './dto/fee-collection.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { AccessGuard } from '../auth/guards/access.guard';
@@ -155,6 +156,20 @@ export class FeeCollectionController {
   @ApiOperation({ summary: 'Money flagged for Finance review after fee reconciliation' })
   adjustments(@Query() query: ListFeeAdjustmentsQueryDto) {
     return this.reconcileService.listAdjustments(query);
+  }
+
+  @Post('adjustments/:id/move-payments')
+  @Permissions({ module: 'fee-collection', action: 'delete' })
+  @ApiOperation({
+    summary:
+      'Apply the payments of a pre-admission month to the admission month (or later). Receipts and amounts stay unchanged.',
+  })
+  movePayments(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: MoveAdjustmentPaymentsDto,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.reconcileService.moveAdjustmentPayments(id, dto.targetMonth, userId);
   }
 
   @Post('adjustments/:id/resolve')

@@ -514,3 +514,133 @@ test('cancelling a payment audits payment and receipt, and rolls the month paid 
   assert.equal(fee.paidAmount, '0.00'); // nothing completed is left
   assert.equal(fee.status, 'due');
 });
+
+// ---------------- Finance: move a pre-admission payment to the admission month ----------------
+
+const { BadRequestException } = require('@nestjs/common');
+
+function moveFixture({ targetPaid = {}, targetBreakdown, adjustment = {}, payments } = {}) {
+  const jan = feeEntity(1, {
+    status: 'paid', paidAmount: '1500.00', payableAmount: '1500.00', baseAmount: '1500.00',
+    breakdown: [line(TUITION, 1000), line(ADMISSION, 500)],
+  });
+  const mar = feeEntity(3, {
+    status: 'due', payableAmount: '1500.00', baseAmount: '1500.00',
+    breakdown: targetBreakdown ?? [line(TUITION, 1000), line(ADMISSION, 500)],
+  });
+  const adj = { id: 'adj1', studentId: 'st1', studentFeeId: jan.id, kind: 'pre_admission_payment', status: 'open', ...adjustment };
+  const janPayments = payments ?? [{
+    id: 'p1', studentFeeId: jan.id, studentId: 'st1', amount: '1500.00', status: 'completed', paymentDate: new Date('2026-01-14'),
+    allocations: [{ feeHeadId: TUITION.id, feeHeadName: 'Tuition', amount: 1000 }, { feeHeadId: ADMISSION.id, feeHeadName: 'Admission Fee', amount: 500 }],
+  }];
+  const marPayments = Object.entries(targetPaid).length
+    ? [{ id: 'pm', studentFeeId: mar.id, amount: String(Object.values(targetPaid).reduce((a, b) => a + b, 0)), status: 'completed', allocations: Object.entries(targetPaid).map(([id, amount]) => ({ feeHeadId: id, feeHeadName: id, amount })) }]
+    : [];
+  const saved = [];
+  const manager = {
+    saved,
+    findOne: async (Entity, opts) => {
+      const w = opts.where;
+      if (Entity.name === 'FeeAdjustment') return adj;
+      if (Entity.name === 'Student') return student({ admissionDate: '2026-03-13' });
+      if (Entity.name === 'AcademicYear') return YEAR;
+      if (Entity.name === 'StudentFee') return w.id === jan.id ? jan : w.month === 3 ? mar : null;
+      return null;
+    },
+    find: async (Entity, opts) => {
+      if (Entity.name !== 'Payment') return [];
+      return opts.where.studentFeeId === jan.id ? janPayments : marPayments;
+    },
+    save: async (e) => { saved.push(e); return e; },
+    createQueryBuilder: () => {
+      const qb = {
+        select: () => qb, where: (_s, p) => { qb.id = p?.id; return qb; }, andWhere: () => qb,
+        getRawOne: async () => ({ total: String([...janPayments, ...marPayments].filter((p) => p.studentFeeId === qb.id && p.status === 'completed').reduce((a, p) => a + parseFloat(p.amount), 0)) }),
+      };
+      return qb;
+    },
+  };
+  const svc = new FeeReconcileService({ transaction: async (cb) => cb(manager) });
+  svc.reconcileStudentInManager = async () => ({ summary: { voided: 1, reinstated: 0, rebuilt: 0, adjusted: 0, created: 0, flagged: 0, dismissed: 0 }, actions: [] });
+  return { svc, manager, jan, mar, adj, janPayments };
+}
+
+test('Finance can move a pre-admission payment to the admission month: receipt, amount and date unchanged', async () => {
+  const { svc, manager, jan, mar, adj, janPayments } = moveFixture();
+  const result = await svc.moveAdjustmentPayments('adj1', 3, 'finance-1');
+
+  assert.equal(janPayments[0].studentFeeId, mar.id); // re-pointed
+  assert.equal(janPayments[0].amount, '1500.00'); // amount untouched
+  assert.equal(janPayments[0].status, 'completed');
+  // March now carries the money, January none.
+  assert.equal(mar.paidAmount, '1500.00');
+  assert.equal(mar.status, 'paid');
+  assert.equal(jan.paidAmount, '0.00');
+  assert.equal(jan.status, 'due'); // reconcile then voids it
+  // The review item is resolved with who/when.
+  assert.equal(adj.status, 'applied_manually');
+  assert.equal(adj.resolvedById, 'finance-1');
+  assert.match(adj.resolutionNote, /month 1 to month 3/);
+  assert.deepEqual([result.moved, result.amount, result.toMonth], [1, 1500, 3]);
+  assert.equal(manager.saved.some((e) => ['Receipt'].includes(e.constructor.name)), false);
+});
+
+test('moving is refused, with nothing changed, when the target month cannot take the payment', async () => {
+  // March's Admission Fee is already paid -> the January payment would overpay it.
+  const { svc, manager, janPayments, jan } = moveFixture({ targetPaid: { [ADMISSION.id]: 500 } });
+  await assert.rejects(svc.moveAdjustmentPayments('adj1', 3, 'u'), (e) => e instanceof BadRequestException && /Admission Fee.*only 0\.00 left.*cancel/i.test(e.message));
+  assert.equal(manager.saved.length, 0);
+  assert.equal(janPayments[0].studentFeeId, jan.id);
+
+  // Target month lacks a head the payment was made for.
+  const noHead = moveFixture({ targetBreakdown: [line(TUITION, 1000)] });
+  await assert.rejects(noHead.svc.moveAdjustmentPayments('adj1', 3, 'u'), /no "Admission Fee" line/);
+  assert.equal(noHead.manager.saved.length, 0);
+});
+
+test('moving is refused for a month before admission, a wrong item, or a bad month', async () => {
+  await assert.rejects(moveFixture().svc.moveAdjustmentPayments('adj1', 2, 'u'), /admission month\) or later/);
+  await assert.rejects(moveFixture({ adjustment: { kind: 'inapplicable_head_payment' } }).svc.moveAdjustmentPayments('adj1', 3, 'u'), /Only open/);
+  await assert.rejects(moveFixture({ adjustment: { status: 'dismissed' } }).svc.moveAdjustmentPayments('adj1', 3, 'u'), /Only open/);
+  await assert.rejects(moveFixture().svc.moveAdjustmentPayments('adj1', 13, 'u'), /between 1 and 12/);
+});
+
+// ---------------- cancelling a payment re-applies the admission rules ----------------
+
+function cancelFixture(rulesOn, reconcile) {
+  const payment = { id: 'p1', studentId: 'st1', studentFeeId: 'fee-1', status: 'completed', amount: '3500.00' };
+  const fee = { id: 'fee-1', payableAmount: '3500.00', paidAmount: '3500.00', status: 'paid' };
+  const qb = (result) => { const q = { setLock: () => q, where: () => q, andWhere: () => q, select: () => q, getOne: async () => result, getRawOne: async () => ({ total: '0' }) }; return q; };
+  const manager = { createQueryBuilder: (E) => (E.name === 'Payment' ? qb(payment) : qb(fee)), find: async () => [], save: async (e) => e };
+  const svc = Object.create(FeeCollectionService.prototype);
+  svc.dataSource = { transaction: async (cb) => cb(manager) };
+  svc.logger = { warn() {} };
+  svc.reconcile = reconcile;
+  if (rulesOn) process.env.FEE_ADMISSION_RULES = 'on'; else delete process.env.FEE_ADMISSION_RULES;
+  return svc;
+}
+
+test('cancelling a payment re-applies the admission rules to that student (so an emptied pre-admission month is voided)', async () => {
+  const calls = [];
+  const svc = cancelFixture(true, { reconcileStudent: async (id, opts) => { calls.push([id, opts]); return { summary: { voided: 1 } }; } });
+  try {
+    const out = await svc.cancelPayment('p1', 'duplicate', 'user-1');
+    assert.deepEqual(calls, [['st1', { actorId: 'user-1' }]]);
+    assert.deepEqual(out.feeReconcile, { voided: 1 });
+    assert.equal(out.fee.paidAmount, '0.00');
+  } finally { delete process.env.FEE_ADMISSION_RULES; }
+});
+
+test('a failing re-check never undoes a cancellation, and nothing runs while the rules are off', async () => {
+  const boom = cancelFixture(true, { reconcileStudent: async () => { throw new Error('db hiccup'); } });
+  try {
+    const out = await boom.cancelPayment('p1', 'duplicate', 'user-1');
+    assert.equal(out.payment.status, 'cancelled'); // cancellation stands
+    assert.equal(out.feeReconcile, undefined);
+  } finally { delete process.env.FEE_ADMISSION_RULES; }
+
+  let called = false;
+  const off = cancelFixture(false, { reconcileStudent: async () => { called = true; return { summary: {} }; } });
+  await off.cancelPayment('p1', 'duplicate', 'user-1');
+  assert.equal(called, false);
+});

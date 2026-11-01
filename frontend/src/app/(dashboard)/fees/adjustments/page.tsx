@@ -31,7 +31,7 @@ interface AdjustmentRow {
     | 'inapplicable_head_due'
     | 'post_dropout_payment';
   amount: number;
-  details: { reason?: string; heads?: HeadLine[] };
+  details: { reason?: string; heads?: HeadLine[]; firstBillableMonth?: number };
   status: string;
   resolutionNote: string | null;
   createdAt: string;
@@ -139,6 +139,30 @@ export default function FeeAdjustmentsPage() {
     void Promise.resolve().then(fetchRows);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeSchoolId, status, month, page]);
+
+  // Move a pre-admission payment to the admission month (receipt/amount unchanged).
+  const [moveRow, setMoveRow] = useState<AdjustmentRow | null>(null);
+  const [moveMonth, setMoveMonth] = useState('');
+  const openMove = (row: AdjustmentRow) => {
+    setMoveRow(row);
+    setMoveMonth(String(row.details?.firstBillableMonth ?? row.month + 1));
+  };
+  const handleMove = async () => {
+    if (!moveRow) return;
+    setSaving(true);
+    try {
+      const { data } = await api.post(`/fee-collection/adjustments/${moveRow.id}/move-payments`, {
+        targetMonth: Number(moveMonth),
+      });
+      setMoveRow(null);
+      alert(`Moved ${data.moved} payment(s), BDT ${data.amount}, from ${monthName(data.fromMonth)} to ${monthName(data.toMonth)}. Receipts are unchanged.`);
+      fetchRows();
+    } catch (error) {
+      alert(getErrorMessage(error, 'Could not move the payment'));
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const openResolve = (row: AdjustmentRow) => {
     setTarget(row);
@@ -315,9 +339,16 @@ export default function FeeAdjustmentsPage() {
                         </td>
                         <td className="px-4 py-3 text-center">
                           {r.status === 'open' && (
-                            <Button size="sm" variant="outline" onClick={() => openResolve(r)}>
-                              Resolve
-                            </Button>
+                            <div className="flex items-center justify-center gap-2">
+                              {r.kind === 'pre_admission_payment' && (
+                                <Button size="sm" onClick={() => openMove(r)}>
+                                  Move payment
+                                </Button>
+                              )}
+                              <Button size="sm" variant="outline" onClick={() => openResolve(r)}>
+                                Resolve
+                              </Button>
+                            </div>
                           )}
                         </td>
                       </tr>
@@ -354,6 +385,35 @@ export default function FeeAdjustmentsPage() {
           </CardContent>
         </Card>
       </div>
+
+      <Modal isOpen={!!moveRow} onClose={() => setMoveRow(null)} title="Move payment to the admission month">
+        <p className="mb-3 text-sm text-gray-600">
+          <strong>{moveRow?.studentName}</strong> paid BDT {moveRow && formatBDT(moveRow.amount)} for{' '}
+          {moveRow && monthName(moveRow.month)}, which is before the admission month. The same payment
+          and receipt will be applied to the month you choose. Nothing is deleted and the amount does not
+          change. {moveRow && monthName(moveRow.month)} is then removed from all dues.
+        </p>
+        <Select
+          label="Apply to month"
+          value={moveMonth}
+          onChange={setMoveMonth}
+          options={Array.from({ length: 12 }, (_, i) => i + 1)
+            .filter((m) => m >= (moveRow?.details?.firstBillableMonth ?? 1))
+            .map((m) => ({ value: String(m), label: monthName(m) }))}
+        />
+        <p className="mt-2 text-xs text-gray-500">
+          If the payment is a duplicate of one already on that month, it will be refused - cancel it in
+          Payment History instead.
+        </p>
+        <div className="mt-4 flex justify-end gap-2">
+          <Button variant="outline" onClick={() => setMoveRow(null)}>
+            Cancel
+          </Button>
+          <Button onClick={handleMove} disabled={saving}>
+            {saving ? 'Moving...' : 'Move payment'}
+          </Button>
+        </div>
+      </Modal>
 
       <Modal isOpen={!!target} onClose={() => setTarget(null)} title="Resolve Adjustment">
         <p className="mb-3 text-sm text-gray-600">

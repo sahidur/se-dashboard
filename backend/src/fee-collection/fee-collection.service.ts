@@ -1,11 +1,13 @@
 import {
   Injectable,
+  Optional,
   NotFoundException,
   BadRequestException,
   HttpException,
   Logger,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { FeeReconcileService } from './fee-reconcile.service';
 import {
   Repository,
   In,
@@ -56,6 +58,9 @@ export class FeeCollectionService {
     @InjectRepository(Student)
     private readonly studentsRepo: Repository<Student>,
     private readonly dataSource: DataSource,
+    // Optional so the service can still be built without it (unit tests).
+    @Optional()
+    private readonly reconcile?: FeeReconcileService,
   ) {}
 
   // ---------- Fee generation (snapshot) ----------
@@ -798,7 +803,7 @@ export class FeeCollectionService {
    * voided, never deleted, and the fee's paid amount is rolled back.
    */
   async cancelPayment(paymentId: string, reason: string, userId: string) {
-    return this.dataSource.transaction(async (manager) => {
+    const result = await this.dataSource.transaction(async (manager) => {
       const payment = await manager.createQueryBuilder(Payment, 'p')
         .setLock('pessimistic_write')
         .where('p.id = :paymentId', { paymentId })
@@ -843,6 +848,24 @@ export class FeeCollectionService {
 
       return { payment, fee };
     });
+
+    // The month may now be empty (e.g. a payment recorded before the student's
+    // admission month): re-apply the admission-date rules so it is voided and
+    // drops out of every due. Best effort - the cancellation above is already
+    // committed, and saving the student again would repeat this.
+    let feeReconcile: unknown;
+    if (this.reconcile && isAdmissionRulesEnabled()) {
+      try {
+        feeReconcile = (
+          await this.reconcile.reconcileStudent(result.payment.studentId, { actorId: userId })
+        ).summary;
+      } catch (error) {
+        this.logger.warn(
+          `Fee reconcile after cancelling payment ${paymentId} failed: ${(error as Error)?.message ?? error}`,
+        );
+      }
+    }
+    return { ...result, feeReconcile };
   }
 
   async listPayments(query: ListPaymentsQueryDto) {

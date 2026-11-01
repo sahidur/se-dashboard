@@ -19,7 +19,13 @@ import {
   VOID_SOURCE_ADMISSION_DATE,
   VOID_SOURCE_DROPOUT,
 } from './fee-reconcile.planner';
-import { isFeeMonthAfterDate, toDateOnly, toMoney } from '../fee-management/fee-calculation';
+import {
+  isFeeMonthAfterDate,
+  resolveStudentFeeContext,
+  toDateOnly,
+  toMoney,
+} from '../fee-management/fee-calculation';
+import { computeHeadWisePaid } from './head-wise-paid';
 import { ListFeeAdjustmentsQueryDto, ResolveFeeAdjustmentDto } from './dto/fee-collection.dto';
 
 export interface DropoutCutoffSummary {
@@ -596,6 +602,153 @@ export class FeeReconcileService {
       adjustment.resolvedAt = new Date();
       await manager.save(adjustment);
       return { id: adjustment.id, status: adjustment.status };
+    });
+  }
+
+  /**
+   * Finance action for a "paid before admission month" item: applies every
+   * completed payment of that month to the admission month (or a later one)
+   * instead. Receipts, amounts and dates stay exactly as they are - only the
+   * month they are applied to changes. All-or-nothing: if any payment does not
+   * fit the target month's fee heads nothing is changed and the message says
+   * why (the alternative is to cancel the payment in Payment History).
+   */
+  async moveAdjustmentPayments(adjustmentId: string, targetMonth: number, userId: string) {
+    if (!Number.isInteger(targetMonth) || targetMonth < 1 || targetMonth > 12) {
+      throw new BadRequestException('Choose a month between 1 and 12');
+    }
+    return this.dataSource.transaction(async (manager) => {
+      const adjustment = await manager.findOne(FeeAdjustment, {
+        where: { id: adjustmentId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!adjustment) throw new NotFoundException('Adjustment not found');
+      if (
+        adjustment.kind !== FeeAdjustmentKind.PRE_ADMISSION_PAYMENT ||
+        adjustment.status !== FeeAdjustmentStatus.OPEN
+      ) {
+        throw new BadRequestException('Only open "paid before admission month" items can be moved');
+      }
+
+      const source = await manager.findOne(StudentFee, {
+        where: { id: adjustment.studentFeeId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      const student = await manager.findOne(Student, { where: { id: adjustment.studentId } });
+      if (!source || !student) throw new NotFoundException('Fee month or student not found');
+      const year = await manager.findOne(AcademicYear, {
+        where: { id: source.academicYearId },
+        withDeleted: true,
+      });
+      if (!year || year.status === 'closed') {
+        throw new BadRequestException('This academic year is closed');
+      }
+
+      const first = resolveStudentFeeContext(student, year).firstBillableMonth;
+      if (first === null || source.month >= first) {
+        throw new BadRequestException(
+          'This month is no longer before the admission month. Save the student again to refresh their fees.',
+        );
+      }
+      if (targetMonth < first) {
+        throw new BadRequestException(`The payment can only go to month ${first} (the admission month) or later`);
+      }
+
+      const target = await manager.findOne(StudentFee, {
+        where: {
+          studentId: student.id,
+          academicYearId: source.academicYearId,
+          schoolId: source.schoolId,
+          month: targetMonth,
+        },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!target || target.status === StudentFeeStatus.CANCELLED) {
+        throw new BadRequestException(`There is no active fee month ${targetMonth} for this student`);
+      }
+
+      const payments = await manager.find(Payment, {
+        where: { studentFeeId: source.id, status: PaymentStatus.COMPLETED },
+        order: { paymentDate: 'ASC' },
+      });
+      if (payments.length === 0) {
+        throw new BadRequestException('There are no payments left on this month');
+      }
+
+      // Every payment must fit what the target month still has to collect.
+      const targetPayments = await manager.find(Payment, {
+        where: { studentFeeId: target.id, status: PaymentStatus.COMPLETED },
+      });
+      const paidBy = computeHeadWisePaid(target.breakdown ?? [], targetPayments);
+      const used = new Map<string, number>();
+      let usedTotal = 0;
+      for (const payment of payments) {
+        const amount = parseFloat(payment.amount);
+        if (payment.allocations?.length) {
+          for (const a of payment.allocations) {
+            const line = (target.breakdown ?? []).find((b) => b.feeHeadId === a.feeHeadId);
+            if (!line) {
+              throw new BadRequestException(
+                `Month ${targetMonth} has no "${a.feeHeadName}" line, so this payment cannot be moved there. Cancel the payment instead.`,
+              );
+            }
+            const left = line.payable - (paidBy.get(a.feeHeadId) ?? 0) - (used.get(a.feeHeadId) ?? 0);
+            if (left + 0.001 < a.amount) {
+              throw new BadRequestException(
+                `"${a.feeHeadName}" in month ${targetMonth} has only ${toMoney(left).toFixed(2)} left to collect (needs ${a.amount}). It is probably already paid there - cancel the payment instead.`,
+              );
+            }
+            used.set(a.feeHeadId, (used.get(a.feeHeadId) ?? 0) + a.amount);
+          }
+        } else {
+          const room = parseFloat(target.payableAmount) - parseFloat(target.paidAmount) - usedTotal;
+          if (room + 0.001 < amount) {
+            throw new BadRequestException(
+              `Month ${targetMonth} has only ${toMoney(room).toFixed(2)} left to collect. Cancel the payment instead.`,
+            );
+          }
+        }
+        usedTotal += amount;
+      }
+
+      for (const payment of payments) {
+        payment.studentFeeId = target.id;
+        await manager.save(payment);
+      }
+      for (const fee of [source, target]) {
+        const row = await manager
+          .createQueryBuilder(Payment, 'p')
+          .select('COALESCE(SUM(p.amount),0)', 'total')
+          .where('p.student_fee_id = :id', { id: fee.id })
+          .andWhere('p.status = :s', { s: PaymentStatus.COMPLETED })
+          .getRawOne();
+        const paid = toMoney(parseFloat(row.total));
+        const payable = parseFloat(fee.payableAmount);
+        fee.paidAmount = paid.toFixed(2);
+        fee.status =
+          paid >= payable
+            ? StudentFeeStatus.PAID
+            : paid > 0
+              ? StudentFeeStatus.PARTIAL
+              : StudentFeeStatus.DUE;
+        await manager.save(fee);
+      }
+
+      adjustment.status = FeeAdjustmentStatus.APPLIED_MANUALLY;
+      adjustment.resolutionNote = `Payment(s) moved from month ${source.month} to month ${targetMonth}`;
+      adjustment.resolvedById = userId;
+      adjustment.resolvedAt = new Date();
+      await manager.save(adjustment);
+
+      // The earlier month is empty now: this voids it and refreshes the rest.
+      const reconciled = await this.reconcileStudentInManager(manager, student.id, { actorId: userId });
+      return {
+        moved: payments.length,
+        amount: toMoney(usedTotal),
+        fromMonth: source.month,
+        toMonth: targetMonth,
+        feeReconcile: reconciled.summary,
+      };
     });
   }
 }

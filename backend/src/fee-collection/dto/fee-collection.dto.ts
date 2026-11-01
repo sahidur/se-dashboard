@@ -229,3 +229,12 @@ export class ResolveFeeAdjustmentDto {
   @MaxLength(1000)
   note: string;
 }
+
+export class MoveAdjustmentPaymentsDto {
+  @ApiProperty({ example: 3, description: 'Month (1-12) to apply the payments to: the admission month or later' })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(12)
+  targetMonth: number;
+}
