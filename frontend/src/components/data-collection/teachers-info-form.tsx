@@ -18,7 +18,7 @@ import { ExportButtons, exportPayloadFromColumns } from '@/components/data-colle
 import { useFormDraft } from '@/hooks/use-form-draft';
 import { useAuthStore } from '@/store/auth-store';
 import api, { getErrorMessage } from '@/lib/api';
-import { formatBdPhone, isValidAcademicYear } from '@/lib/utils';
+import { formatBdPhone, isValidAcademicYear, formatDate, formatDateTime } from '@/lib/utils';
 import { useAcademicYearOptions } from '@/hooks/use-academic-year-options';
 import type { DcSchool, DcTeacherIndividual } from '@/types';
 
@@ -378,14 +378,7 @@ export function TeachersInfoForm({ schoolId }: Props) {
   const fmtList = (raw?: string) =>
     raw ? raw.split(',').map((s) => s.trim()).filter(Boolean).join(' • ') : '—';
 
-  const formatDateTime = (iso: string) =>
-    new Date(iso).toLocaleString('en-US', {
-      month: 'short', day: 'numeric', year: 'numeric',
-      hour: '2-digit', minute: '2-digit', hour12: true,
-    });
-
-  const fmtDate = (iso?: string | null) =>
-    iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
+  const fmtDate = (iso?: string | null) => (iso ? formatDate(iso) : '—');
 
   const teacherInfoColumns: TableColumn<DcTeacherIndividual>[] = [
     { key: 'academicYear', header: 'Academic Year', sortable: true },
@@ -807,8 +800,7 @@ export function TeachersInfoForm({ schoolId }: Props) {
               joiningDate: (v) => (v ? fmtDate(String(v)) : ''),
               lastWorkingDay: (v) => (v ? fmtDate(String(v)) : ''),
               separationType: (v) => (v ? String(v) : 'Active'),
-              createdAt: (v) =>
-                v ? new Date(String(v)).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }) : '',
+              createdAt: (v) => (v ? formatDateTime(String(v)) : ''),
             })}
           />
         }

@@ -10,6 +10,7 @@ import { Modal } from '@/components/ui/modal';
 import { Badge } from '@/components/ui/badge';
 import { Plus, Edit, Trash2, User } from 'lucide-react';
 import api, { getErrorMessage } from '@/lib/api';
+import { formatDate } from '@/lib/utils';
 import { Select, useAcademicYears, monthName, formatBDT, feeStatusBadge } from '@/components/fee/filters';
 
 interface StudentDetail {
@@ -301,7 +302,7 @@ export default function StudentProfilePage() {
                 {[
                   ['Student ID', student.admissionNumber],
                   ['Name', student.name],
-                  ['Date of Birth', student.dateOfBirth?.slice(0, 10) ?? '-'],
+                  ['Date of Birth', student.dateOfBirth ? formatDate(student.dateOfBirth) : '-'],
                   ['Gender', student.gender ?? '-'],
                   ['Guardian', student.guardianName ?? '-'],
                   ['Phone', student.guardianPhone ?? '-'],
@@ -324,10 +325,10 @@ export default function StudentProfilePage() {
                   ['Class', student.schoolClass?.name ?? '-'],
                   ['Section', student.section?.name ?? '-'],
                   ['Roll Number', student.rollNumber ?? '-'],
-                  ['Admission Date', student.admissionDate?.slice(0, 10) ?? '-'],
+                  ['Admission Date', student.admissionDate ? formatDate(student.admissionDate) : '-'],
                   ['Status', student.status],
                   ...(student.statusDate
-                    ? [[`${student.status} Date`, student.statusDate.slice(0, 10)]]
+                    ? [[`${student.status} Date`, formatDate(student.statusDate)]]
                     : []),
                 ].map(([k, v]) => (
                   <div key={k} className="flex justify-between gap-4">

@@ -20,7 +20,7 @@ import { ExportButtons, exportPayloadFromColumns } from '@/components/data-colle
 import { useFormDraft } from '@/hooks/use-form-draft';
 import { useAuthStore } from '@/store/auth-store';
 import api, { getErrorMessage } from '@/lib/api';
-import { isValidAcademicYear } from '@/lib/utils';
+import { isValidAcademicYear, formatDate } from '@/lib/utils';
 import { useAcademicYearOptions } from '@/hooks/use-academic-year-options';
 import type { DcSchool, DcAlumni } from '@/types';
 
@@ -258,9 +258,6 @@ export function AlumniForm({ schoolId }: Props) {
       setDeletingId(null);
     }
   };
-
-  const formatDate = (iso: string) =>
-    new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
   const alumniColumns: TableColumn<DcAlumni>[] = [
     { key: 'academicYear', header: 'Academic Year', sortable: true },
@@ -554,8 +551,7 @@ export function AlumniForm({ schoolId }: Props) {
               records,
               'alumni-information',
               {
-                createdAt: (v) =>
-                  v ? new Date(String(v)).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '',
+                createdAt: (v) => (v ? formatDate(String(v)) : ''),
               },
             )}
           />

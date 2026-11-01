@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
 import { Receipt, Printer, Ban, RotateCcw, ReceiptText, Calendar, BadgeCheck } from 'lucide-react';
 import api, { getErrorMessage } from '@/lib/api';
+import { formatDate } from '@/lib/utils';
 import { Select,
   useSchools,
   MonthSelect,
@@ -82,9 +83,6 @@ const initials = (name: string) =>
     .slice(0, 2)
     .map((p) => p[0]?.toUpperCase())
     .join('') || '?';
-
-const formatDate = (d: string) =>
-  new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 
 export default function PaymentHistoryPage() {
   const { data: schools = [] } = useSchools();

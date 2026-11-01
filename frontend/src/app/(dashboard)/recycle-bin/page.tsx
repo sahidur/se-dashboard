@@ -32,7 +32,7 @@ import {
   Wallet,
   CalendarDays,
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn, formatDateTime } from '@/lib/utils';
 
 interface RecycleBinItem {
   id: string;
@@ -616,14 +616,7 @@ export default function RecycleBinPage() {
                       </span>
                       {labels.meta && <span>{labels.meta}</span>}
                       <span>
-                        Deleted{' '}
-                        {new Date(item.deletedAt).toLocaleDateString('en-US', {
-                          month: 'short',
-                          day: 'numeric',
-                          year: 'numeric',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
+                        Deleted {formatDateTime(item.deletedAt)}
                       </span>
                     </div>
                   </div>

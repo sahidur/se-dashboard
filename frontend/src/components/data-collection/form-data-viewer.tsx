@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import api from '@/lib/api';
 import { buildCsv, buildExcelHtml, downloadContent } from '@/components/data-collection/export-buttons';
-import { displayGradeLabel, formatBdPhone, gradeSortIndex, resolveAssetUrl } from '@/lib/utils';
+import { displayGradeLabel, formatBdPhone, gradeSortIndex, resolveAssetUrl, formatDate } from '@/lib/utils';
 import type { FormCatalogItem, FormCategory } from './form-catalog';
 
 /* ─── Column handling ───────────────────────────────────── */
@@ -135,9 +135,7 @@ function formatValue(v: unknown, kind: FieldKind, key?: string): string {
   if (kind === 'boolean') return v ? 'Yes' : 'No';
   if (kind === 'date') {
     const d = new Date(String(v));
-    return isNaN(d.getTime())
-      ? String(v)
-      : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    return isNaN(d.getTime()) ? String(v) : formatDate(d);
   }
   if (kind === 'list') return (parseList(v) ?? [String(v)]).join(', ');
   if (kind === 'phone') return formatBdPhone(v);

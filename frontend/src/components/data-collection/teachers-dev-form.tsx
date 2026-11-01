@@ -18,7 +18,7 @@ import { ExportButtons } from '@/components/data-collection/export-buttons';
 import { useFormDraft } from '@/hooks/use-form-draft';
 import { useAuthStore } from '@/store/auth-store';
 import api, { getErrorMessage } from '@/lib/api';
-import { isValidAcademicYear } from '@/lib/utils';
+import { isValidAcademicYear, formatDateTime } from '@/lib/utils';
 import { useAcademicYearOptions } from '@/hooks/use-academic-year-options';
 import type { DcSchool, DcTeachersDevelopment, HeadTeacherLeadership } from '@/types';
 
@@ -319,12 +319,6 @@ export function TeachersDevForm({ schoolId }: Props) {
       setSaving(false);
     }
   };
-
-  const formatDateTime = (iso: string) =>
-    new Date(iso).toLocaleString('en-US', {
-      month: 'short', day: 'numeric', year: 'numeric',
-      hour: '2-digit', minute: '2-digit', hour12: true,
-    });
 
   const teacherDevColumns: TableColumn<DcTeachersDevelopment>[] = [
     { key: 'academicYear', header: 'Academic Year', sortable: true },

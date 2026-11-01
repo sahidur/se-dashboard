@@ -16,38 +16,33 @@ export function sanitizeCardClassName(className?: string) {
     .join(' ');
 }
 
+/** System-wide date format: DD-MM-YYYY. */
 export function formatDate(date: string | Date) {
-  return new Date(date).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
+  return new Date(date)
+    .toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })
+    .replace(/\//g, '-');
 }
 
 export function formatDateTime(date: string | Date) {
-  return new Date(date).toLocaleString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return `${formatDate(date)}, ${formatTime(date)}`;
 }
 
 /**
  * Exact timestamp rendered in Bangladesh Standard Time (UTC/GMT+6) with a
- * 12-hour AM/PM clock, e.g. "Aug 26, 2026, 9:45 AM".
+ * 12-hour AM/PM clock, e.g. "26-08-2026, 9:45 AM".
  */
 export function formatDateTimeBd(date: string | Date): string {
-  return new Date(date).toLocaleString('en-US', {
+  const d = new Date(date);
+  const day = d
+    .toLocaleDateString('en-GB', { timeZone: 'Asia/Dhaka', day: '2-digit', month: '2-digit', year: 'numeric' })
+    .replace(/\//g, '-');
+  const time = d.toLocaleTimeString('en-US', {
     timeZone: 'Asia/Dhaka',
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
     hour12: true,
   });
+  return `${day}, ${time}`;
 }
 
 /**
@@ -229,12 +224,7 @@ export function formatDayLabel(date: string | Date): string {
     a.getDate() === b.getDate();
   if (sameDay(d, today)) return 'Today';
   if (sameDay(d, yesterday)) return 'Yesterday';
-  return d.toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric',
-  });
+  return formatDate(d);
 }
 
 export function formatTime(date: string | Date): string {

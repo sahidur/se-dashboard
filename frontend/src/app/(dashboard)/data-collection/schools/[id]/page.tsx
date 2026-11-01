@@ -27,6 +27,7 @@ import {
   BookOpen,
 } from 'lucide-react';
 import api from '@/lib/api';
+import { formatDate } from '@/lib/utils';
 import type { DcDashboard } from '@/types';
 
 // Each card is a group that links to a sub-page with its own form-cards.
@@ -151,9 +152,7 @@ export default function SchoolDashboardPage() {
   const createdByName = school.createdBy
     ? `${school.createdBy.firstName} ${school.createdBy.lastName}`
     : null;
-  const createdDate = new Date(school.createdAt).toLocaleDateString('en-GB', {
-    day: 'numeric', month: 'short', year: 'numeric',
-  });
+  const createdDate = formatDate(school.createdAt);
 
   return (
     <>

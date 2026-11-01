@@ -4,6 +4,7 @@ import { Download, FileSpreadsheet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/store/auth-store';
 import { escapeCsvCell, safeSpreadsheetCell } from '@/lib/security';
+import { formatDateTime } from '@/lib/utils';
 
 /**
  * Shared confidential-data export helpers used by every data-collection
@@ -69,7 +70,7 @@ function disclaimerRows(): string[][] {
   const { user } = useAuthStore.getState();
   const downloadedBy = user ? `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() : '';
   const meta = [
-    `Generated on: ${new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`,
+    `Generated on: ${formatDateTime(new Date())}`,
     downloadedBy ? `Downloaded by: ${downloadedBy}` : 'Downloaded by: authorised internal user',
   ].join(' | ');
   return [
@@ -106,7 +107,7 @@ export function buildExcelHtml(payload: ExportPayload): string {
   const { user } = useAuthStore.getState();
   const downloadedBy = user ? `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() : '';
   const meta = banner(
-    `Generated on: ${new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`
+    `Generated on: ${formatDateTime(new Date())}`
       + (downloadedBy ? ` | Downloaded by: ${downloadedBy}` : ''),
     'background:#f9fafb;color:#374151;font-size:9pt;font-style:italic',
   );

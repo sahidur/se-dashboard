@@ -24,7 +24,7 @@ import {
   Info,
 } from 'lucide-react';
 import api, { getErrorMessage } from '@/lib/api';
-import { resolveAssetUrl } from '@/lib/utils';
+import { resolveAssetUrl, formatDate } from '@/lib/utils';
 import type { Survey, SurveyField, SurveySection, SurveyAnswer, GeoLocation, SchoolRecord } from '@/types';
 
 interface FieldAnswer {
@@ -925,7 +925,7 @@ export default function FillSurveyPage() {
                             </div>
                             <div className="flex items-center gap-1.5 text-green-700">
                               <Building2 size={14} className="shrink-0" />
-                              <span>Created: {new Date(selectedSchoolRecord.createdAt).toLocaleDateString()}</span>
+                              <span>Created: {formatDate(selectedSchoolRecord.createdAt)}</span>
                             </div>
                             {selectedSchoolRecord.metadata && Object.keys(selectedSchoolRecord.metadata).length > 0 && (
                               <>
@@ -989,7 +989,7 @@ export default function FillSurveyPage() {
                                   <p className="font-medium text-gray-900">{record.name}</p>
                                   <p className="text-xs text-gray-500 mt-0.5">
                                     {record.school ? `${record.school.name} · ` : ''}
-                                    Created {new Date(record.createdAt).toLocaleDateString()}
+                                    Created {formatDate(record.createdAt)}
                                   </p>
                                 </div>
                               </button>

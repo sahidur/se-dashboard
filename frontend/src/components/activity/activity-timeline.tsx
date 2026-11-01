@@ -19,7 +19,7 @@ import {
   Tablet,
   Trash2,
 } from 'lucide-react';
-import { cn, formatDayLabel, formatRelativeTime, formatTime, parseUserAgent, resolveAssetUrl } from '@/lib/utils';
+import { cn, formatDayLabel, formatRelativeTime, formatTime, formatDateTime, parseUserAgent, resolveAssetUrl } from '@/lib/utils';
 import type { AuditLogEntry } from '@/types';
 
 // ── Action + category presentation config ────────────────────────────────
@@ -161,7 +161,7 @@ const HIDDEN_FIELDS = new Set([
 function formatValue(value: any): string {
   if (value === null || value === undefined || value === '') return '—';
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
-  if (value instanceof Date) return new Date(value).toLocaleString();
+  if (value instanceof Date) return formatDateTime(value);
   if (typeof value === 'object') {
     if ('id' in value && Object.keys(value).length === 1) return String(value.id);
     try {

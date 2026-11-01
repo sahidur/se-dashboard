@@ -19,7 +19,7 @@ import { useFormDraft } from '@/hooks/use-form-draft';
 import { getGradeDisplayName } from '@/components/data-collection/student-performance-catalog';
 import { ALL_FEE_KEYS, getFeeFieldsForCategory, SCHOOL_CATEGORY_LABELS } from '@/components/data-collection/school-category-fields';
 import api, { getErrorMessage } from '@/lib/api';
-import { isValidAcademicYear, gradeEquals } from '@/lib/utils';
+import { isValidAcademicYear, gradeEquals, formatDateTime } from '@/lib/utils';
 import { useAcademicYearOptions } from '@/hooks/use-academic-year-options';
 import { useAuthStore } from '@/store/auth-store';
 import type { DcSchool, DcFeeStructure, DcFeeStructureLog } from '@/types';
@@ -285,12 +285,6 @@ export function FeeStructureForm({ schoolId }: Props) {
       setDeletingId(null);
     }
   };
-
-  const formatDateTime = (iso: string) =>
-    new Date(iso).toLocaleString('en-US', {
-      month: 'short', day: 'numeric', year: 'numeric',
-      hour: '2-digit', minute: '2-digit', hour12: true,
-    });
 
   const yearRecords = academicYear
     ? allRecords.filter((r) => Number(r.academicYear) === Number(academicYear))

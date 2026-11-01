@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
 import { Plus, Edit, Trash2, CalendarRange } from 'lucide-react';
 import api, { getErrorMessage } from '@/lib/api';
+import { formatDate } from '@/lib/utils';
 
 interface YearRow {
   id: string;
@@ -141,7 +142,7 @@ export default function AcademicYearsPage() {
                   <div>
                     <p className="font-semibold text-gray-900">{row.name}</p>
                     <p className="text-xs text-gray-500">
-                      {row.startDate ? row.startDate.slice(0, 10) : '—'} to {row.endDate ? row.endDate.slice(0, 10) : '—'}
+                      {row.startDate ? formatDate(row.startDate) : '—'} to {row.endDate ? formatDate(row.endDate) : '—'}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">

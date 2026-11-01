@@ -21,6 +21,7 @@ import {
   Activity,
 } from 'lucide-react';
 import api from '@/lib/api';
+import { formatDateTime } from '@/lib/utils';
 import type { DcDashboard, DcStudentsInfo } from '@/types';
 
 const MONTHS = [
@@ -141,14 +142,7 @@ export default function StudentsSubPage() {
     (a, b) => MONTHS.indexOf(a) - MONTHS.indexOf(b),
   );
 
-  // Format timestamp as "Jun 3, 2026 09:30 AM"
-  const formatDateTime = (iso: string) => {
-    const d = new Date(iso);
-    return d.toLocaleString('en-US', {
-      month: 'short', day: 'numeric', year: 'numeric',
-      hour: '2-digit', minute: '2-digit', hour12: true,
-    });
-  };
+  // Timestamps use the system-wide format: "DD-MM-YYYY, 9:30 AM"
 
   // Alternating light background per month group
   const uniqueMonthsSorted = [...new Set(filtered.map((r) => r.month))].sort(

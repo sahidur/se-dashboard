@@ -18,7 +18,7 @@ import { ExportButtons } from '@/components/data-collection/export-buttons';
 import { useFormDraft } from '@/hooks/use-form-draft';
 import { useAuthStore } from '@/store/auth-store';
 import api, { getErrorMessage } from '@/lib/api';
-import { isValidAcademicYear } from '@/lib/utils';
+import { isValidAcademicYear, formatDateTime } from '@/lib/utils';
 import { useAcademicYearOptions } from '@/hooks/use-academic-year-options';
 import { getFeeFieldsForCategory, SCHOOL_CATEGORY_LABELS } from '@/components/data-collection/school-category-fields';
 import type { DcSchool, DcRevenueMonthlyRecord } from '@/types';
@@ -239,11 +239,6 @@ export function RevenueMonthlyForm({ schoolId, mode }: Props) {
   };
 
   const formatAmount = (n: number) => new Intl.NumberFormat('en-BD').format(Number(n) || 0);
-  const formatDateTime = (iso: string) =>
-    new Date(iso).toLocaleString('en-US', {
-      month: 'short', day: 'numeric', year: 'numeric',
-      hour: '2-digit', minute: '2-digit', hour12: true,
-    });
 
   // Totals across the category's fee fields.
   const totalTarget = feeKeys.reduce((s, k) => s + (Number(form[`${k}Target`]) || 0), 0);

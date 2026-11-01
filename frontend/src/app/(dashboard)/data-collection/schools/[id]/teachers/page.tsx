@@ -13,6 +13,7 @@ import {
   TrendingUp, GraduationCap,
 } from 'lucide-react';
 import api from '@/lib/api';
+import { formatDateTime } from '@/lib/utils';
 import type { DcDashboard, DcTeacherIndividual, DcTeachersDevelopment } from '@/types';
 
 const MONTHS = [
@@ -92,12 +93,6 @@ export default function TeachersSubPage() {
 
   const fmtList = (raw?: string) =>
     raw ? raw.split(',').map((s) => s.trim()).filter(Boolean).join(' • ') : '—';
-
-  const formatDateTime = (iso: string) =>
-    new Date(iso).toLocaleString('en-US', {
-      month: 'short', day: 'numeric', year: 'numeric',
-      hour: '2-digit', minute: '2-digit', hour12: true,
-    });
 
   return (
     <>
