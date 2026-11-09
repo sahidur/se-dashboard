@@ -7,6 +7,7 @@ import type { Request, Response, NextFunction } from 'express';
 import * as jwt from 'jsonwebtoken';
 import * as cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
+import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import helmet from 'helmet';
 import { FilesService } from './files/files.service';
 
@@ -139,6 +140,12 @@ async function bootstrap() {
       },
     }),
   );
+
+  // Global error sanitisation (security assessment: PII + filesystem paths
+  // disclosed in error responses). Unhandled errors get a generic 500 with
+  // the real cause logged server-side only; known HttpExceptions keep their
+  // business message but are scrubbed of filesystem paths and internal keys.
+  app.useGlobalFilters(new AllExceptionsFilter());
 
   // Global serialization (respects @Exclude() decorators)
   app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));

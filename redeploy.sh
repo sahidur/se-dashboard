@@ -687,6 +687,13 @@ unset _origin_key _origin_val
 # shared bucket for all visitors and audit logs record the wrong IP.
 ensure_env TRUST_PROXY "1"
 
+# APP_ENV pins the backend to production semantics: without it Nest serves
+# raw error messages (TypeORM driver details embed SQL and personal data,
+# fs errors leak filesystem paths), Swagger is exposed and session cookies
+# lose their Secure default. deploy.sh writes it, but a fresh env built by
+# this script alone must not silently run in development mode.
+ensure_env APP_ENV "production"
+
 # Session cookie Secure flag. In production behind TLS, cookies should only be
 # sent over HTTPS. The backend auto-enables this when APP_ENV=production, but
 # an explicit value removes any ambiguity.
