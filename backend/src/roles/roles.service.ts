@@ -203,6 +203,28 @@ export class RolesService {
   }
 
   async findOne(id: string): Promise<Role> {
+    // Membership (the full users relation) is deliberately NOT loaded here:
+    // it would hand every member's email, phone and name to any holder of
+    // the modest `roles:read` permission — an unscoped, platform-wide user
+    // directory (security audit R1). Member listing lives behind
+    // GlobalAdminGuard: GET /roles/:id/members → findOneWithMembers().
+    const role = await this.rolesRepository.findOne({
+      where: { id },
+      relations: ['permissions'],
+    });
+    if (!role) {
+      throw new NotFoundException('Role not found');
+    }
+    return role;
+  }
+
+  /**
+   * Role membership directory — administrative capability only. The route is
+   * gated by GlobalAdminGuard; this method exists so the member data has a
+   * single, clearly-labelled source instead of being an unnoticed side
+   * effect of every GET /roles/:id.
+   */
+  async findOneWithMembers(id: string): Promise<Role> {
     const role = await this.rolesRepository.findOne({
       where: { id },
       relations: ['permissions', 'users'],

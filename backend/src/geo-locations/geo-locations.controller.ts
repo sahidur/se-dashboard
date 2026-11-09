@@ -16,6 +16,7 @@ import { GeoLocationsService } from './geo-locations.service';
 import { CreateGeoLocationDto, UpdateGeoLocationDto } from './dto/geo-location.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { AccessGuard } from '../auth/guards/access.guard';
+import { GlobalAdminGuard } from '../auth/guards/global-admin.guard';
 import { Permissions } from '../common/decorators/permissions.decorator';
 import { GeoLocationType } from './entities/geo-location.entity';
 
@@ -26,9 +27,15 @@ import { GeoLocationType } from './entities/geo-location.entity';
 export class GeoLocationsController {
   constructor(private readonly geoService: GeoLocationsService) {}
 
+  // Writes are admin-tier (GlobalAdminGuard, same pattern as the global fee
+  // catalog): the geo hierarchy is shared reference data that every tenant's
+  // user profiles point at — a school-level custom role granted the coarse
+  // geo-locations:update/delete permission must not be able to rename or
+  // soft-delete entries other tenants depend on. Reads stay open (no PII).
   @Post()
   @Permissions({ module: 'geo-locations', action: 'create' })
-  @ApiOperation({ summary: 'Create a geo location' })
+  @UseGuards(GlobalAdminGuard)
+  @ApiOperation({ summary: 'Create a geo location (admin)' })
   create(@Body() dto: CreateGeoLocationDto) {
     return this.geoService.create(dto);
   }
@@ -76,7 +83,8 @@ export class GeoLocationsController {
 
   @Patch(':id')
   @Permissions({ module: 'geo-locations', action: 'update' })
-  @ApiOperation({ summary: 'Update a geo location' })
+  @UseGuards(GlobalAdminGuard)
+  @ApiOperation({ summary: 'Update a geo location (admin)' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateGeoLocationDto,
@@ -86,7 +94,8 @@ export class GeoLocationsController {
 
   @Delete(':id')
   @Permissions({ module: 'geo-locations', action: 'delete' })
-  @ApiOperation({ summary: 'Delete a geo location' })
+  @UseGuards(GlobalAdminGuard)
+  @ApiOperation({ summary: 'Delete a geo location (admin)' })
   remove(@Param('id', ParseUUIDPipe) id: string) {
     return this.geoService.remove(id);
   }

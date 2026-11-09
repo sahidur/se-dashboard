@@ -439,11 +439,24 @@ export class SurveysService {
   ): Promise<Survey> {
     const survey = await this.findOne(id);
     await this.assertSurveyReadAccess(survey, userId, roles);
-    if (
-      survey.createdById !== userId &&
-      !this.isAdminRole(roles) &&
-      !(await this.hasPermission(userId, 'surveys', 'update'))
-    ) {
+    // Creator minimisation (security audit S1): the full createdBy entity
+    // would disclose the author's email, phone and lastLogin to ANY
+    // authenticated reader of a published survey. Only the display name is
+    // public — internal flows keep using survey.createdById.
+    if (survey.createdBy) {
+      survey.createdBy = {
+        id: survey.createdBy.id,
+        firstName: survey.createdBy.firstName,
+        lastName: survey.createdBy.lastName,
+      } as Survey['createdBy'];
+    }
+    // Assignment lists carry the full assigned User entities (names, emails,
+    // phones): they are management data for the survey's OWNER (or admin-tier
+    // roles) only. The write path already blocks peer `surveys:update`
+    // holders from touching other creators' surveys — the read must too
+    // (security audit S2), otherwise they could enumerate who was assigned
+    // to every other creator's form.
+    if (survey.createdById !== userId && !this.isAdminRole(roles)) {
       survey.assignments = [];
     }
     return survey;
@@ -1479,11 +1492,32 @@ export class SurveysService {
       }
       await this.assertSchoolRecordReadAccess(record, requesterId);
     }
-    return this.responsesRepository.find({
-      where: { schoolRecordId, isComplete: true },
-      relations: ['survey', 'answers', 'answers.field', 'respondent'],
-      order: { createdAt: 'DESC' },
-    });
+    // Respondent minimisation (security audit S3): full User entities would
+    // hand phone/designation/lastLogin to every school-records reader — the
+    // same column allowlist the bulk getResponses() already applies.
+    return this.responsesRepository
+      .createQueryBuilder('response')
+      .leftJoinAndSelect('response.survey', 'survey')
+      .leftJoinAndSelect('response.answers', 'answer')
+      .leftJoinAndSelect('answer.field', 'field')
+      .leftJoinAndSelect('response.respondent', 'respondent')
+      .select([
+        'response',
+        'survey.id',
+        'survey.title',
+        'answer',
+        'field.id',
+        'field.label',
+        'field.fieldType',
+        'respondent.id',
+        'respondent.firstName',
+        'respondent.lastName',
+        'respondent.email',
+      ])
+      .where('response.schoolRecordId = :schoolRecordId', { schoolRecordId })
+      .andWhere('response.isComplete = :isComplete', { isComplete: true })
+      .orderBy('response.createdAt', 'DESC')
+      .getMany();
   }
 
   // Transfer school record ownership

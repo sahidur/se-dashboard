@@ -15,6 +15,7 @@ import { CreateRoleDto } from './dto/create-role.dto';
 import { UpdateRoleDto } from './dto/update-role.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { AccessGuard } from '../auth/guards/access.guard';
+import { GlobalAdminGuard } from '../auth/guards/global-admin.guard';
 import { Permissions } from '../common/decorators/permissions.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 
@@ -48,6 +49,14 @@ export class RolesController {
   @ApiOperation({ summary: 'Get a role by ID' })
   async findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.rolesService.findOne(id);
+  }
+
+  @Get(':id/members')
+  @Permissions({ module: 'roles', action: 'read' })
+  @UseGuards(GlobalAdminGuard)
+  @ApiOperation({ summary: 'List role members (admin only — full user PII)' })
+  async findMembers(@Param('id', ParseUUIDPipe) id: string) {
+    return this.rolesService.findOneWithMembers(id);
   }
 
   @Patch(':id')
