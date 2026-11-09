@@ -183,20 +183,39 @@ test('school-level managers cannot manage users of other schools', async () => {
   assert.ok(ok.newPassword);
 });
 
-test('user detail hides other tenants and narrows shared footprints', async () => {
+// Policy update (authorization audit): cross-user reads — the bulk list AND
+// the detail view — are reserved for global administrators ('Super Admin' /
+// 'Admin'). A school-level actor must not read other users' PII even when a
+// custom role grants `users:read`; their own data stays on /users/me.
+
+test('user detail: only administrators may view other users', async () => {
   const people = {
     sa: { id: 'sa', roles: [roles.schoolAdmin], schools: [{ id: S1 }] },
-    t2: { id: 't2', roles: [roles.teacher], schools: [{ id: S2 }] },
-    tBoth: { id: 'tBoth', roles: [roles.teacher], schools: [{ id: S1 }, { id: S2 }] },
+    ad: { id: 'ad', roles: [roles.admin], schools: [] },
+    su: {
+      id: 'su',
+      roles: [{ id: 'r-su', name: 'Super Admin', hierarchy: 0, permissions: [] }],
+      schools: [{ id: S2 }],
+    },
   };
   const { svc } = usersSvc(people);
   svc.findOneById = async (id) => (people[id] ? { ...people[id], schools: [...people[id].schools] } : null);
-  assert.equal(await svc.findOneForViewer('t2', 'sa'), null);
-  const both = await svc.findOneForViewer('tBoth', 'sa');
-  assert.deepEqual(both.schools.map((s) => s.id), [S1]);
+
+  // Non-administrative actor: another user's profile is refused outright —
+  // tenant scoping alone must not become a one-by-one enumeration vector.
+  await assert.rejects(
+    svc.findOneForViewer('su', 'sa'),
+    { message: /Only administrators can view other users/ },
+  );
+  // Self-view is always available.
+  const self = await svc.findOneForViewer('sa', 'sa');
+  assert.equal(self.id, 'sa');
+  // A plain Admin viewing a more-privileged user: footprint hidden, not 404.
+  const su = await svc.findOneForViewer('su', 'ad');
+  assert.equal(su.schools, undefined);
 });
 
-test('user list for non-admins is restricted to their tenant (SQL)', async () => {
+test('user list: non-administrative actors refused; admins skip tenant scoping (SQL)', async () => {
   const ds = new DataSource({
     type: 'postgres',
     schema: 'bep',
@@ -215,14 +234,15 @@ test('user list for non-admins is restricted to their tenant (SQL)', async () =>
     },
   };
   const svc = new UsersService(repo, {}, { find: async () => [] }, {});
-  await svc.findAll(1, 20, 'bob', undefined, undefined, undefined, 'sa');
-  const [sql, params] = captured;
-  assert.match(sql, /"user_schools"/);
-  assert.match(sql, /NOT IN/);
-  assert.ok(params.includes('sa'));
-  assert.ok(params.includes(S1));
-  assert.ok(params.includes(3)); // strictly-below hierarchy bound
+  // A school-level actor (even holding users:read via a custom role) gets 403:
+  // the bulk user directory is an administrative capability, not a granted
+  // module permission that any role can carry.
+  await assert.rejects(
+    svc.findAll(1, 20, 'bob', undefined, undefined, undefined, 'sa'),
+    { message: /Only administrators can list users/ },
+  );
 
+  // Administrators get the unscoped query (global visibility by design).
   people.ad = { id: 'ad', roles: [roles.admin], schools: [] };
   await svc.findAll(1, 20, undefined, undefined, undefined, undefined, 'ad');
   assert.doesNotMatch(captured[0], /"user_schools"/);

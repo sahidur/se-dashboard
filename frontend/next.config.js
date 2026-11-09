@@ -30,10 +30,12 @@ const nextConfig = {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=()',
           },
-          // HSTS — enforce HTTPS for 1 year (enable in production behind HTTPS)
+          // HSTS — enforce HTTPS for 2 years, matching the nginx value. In
+          // production nginx hides this upstream copy and emits its own;
+          // this line keeps standalone/dev-next deployments covered.
           {
             key: 'Strict-Transport-Security',
-            value: 'max-age=31536000; includeSubDomains',
+            value: 'max-age=63072000; includeSubDomains',
           },
           // NOTE: the Content-Security-Policy header is set by src/proxy.ts
           // (nonce-based, per-request). Setting it here as well would emit TWO

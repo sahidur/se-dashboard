@@ -58,7 +58,10 @@ export class UsersController {
     @Query('searchEmail') searchEmail?: string,
     @CurrentUser('id') actorId?: string,
   ) {
-    // actorId scopes the list to the caller's tenant (admins see everyone).
+    // Requires the `users:read` permission (AccessGuard) AND a privileged
+    // admin role — the service enforces the latter (findAll throws 403 for
+    // non-admin callers): bulk retrieval of other users' PII must never be
+    // reachable by merely configuring a custom role with users:read.
     return this.usersService.findAll(page || 1, limit || 20, search, searchName, searchPhone, searchEmail, actorId);
   }
 
@@ -114,7 +117,9 @@ export class UsersController {
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser('id') viewerId: string,
   ) {
-    // PIN is only included for the account owner or a Super Admin.
+    // PIN is only included for the account owner or a Super Admin. Viewing
+    // ANOTHER user additionally requires a privileged admin role (service
+    // gate, same policy as the bulk list); self-views stay available here.
     const user = await this.usersService.findOneForViewer(id, viewerId);
     if (!user) {
       throw new NotFoundException('User not found');

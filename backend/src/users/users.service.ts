@@ -381,6 +381,22 @@ export class UsersService {
     const safePage = Number.isFinite(page) && page > 0 ? Math.floor(page) : 1;
     const safeLimit =
       Number.isFinite(limit) && limit > 0 ? Math.min(Math.floor(limit), 200) : 20;
+
+    // Bulk user directory = administrative capability (OWASP A01 – broken
+    // function-level authorization). AccessGuard only proves the caller holds
+    // SOME `users:read` grant — which can also come from a custom role built
+    // in Role Management or a role seed that predates this rule. That grant
+    // must not translate into a paginated directory of other people's names,
+    // emails and phone numbers. Cross-user reads are reserved for global
+    // administrators ('Super Admin'/'Admin'); every other authenticated user
+    // manages their own information through GET /users/me and
+    // PATCH /users/me/profile only.
+    const actor = actorId ? await this.actorPower(actorId) : null;
+    if (actorId && !actor?.holdsPrivilegedRole) {
+      throw new ForbiddenException(
+        'Only administrators can list users; your own profile is available via /users/me',
+      );
+    }
     const query = this.usersRepository
       .createQueryBuilder('user')
       .leftJoinAndSelect('user.roles', 'role')
@@ -451,7 +467,8 @@ export class UsersService {
     // and school-less users strictly below their own privilege level (e.g.
     // accounts they just created) — never other tenants' staff or admins.
     if (actorId) {
-      const actor = await this.actorPower(actorId);
+      // `actor` was already loaded for the bulk-list gate above — reuse it
+      // instead of querying it a second time.
       const scope = actor?.isSuperAdmin ? null : await this.schoolGrantScope(actorId);
       if (actor && scope && !scope.global) {
         const sharesSchool = this.usersRepository
@@ -553,6 +570,16 @@ export class UsersService {
     const user = await this.findOneById(id);
     if (!user) return null;
     if (user.id === viewerId) return this.toSelfView(user);
+    // Viewing ANOTHER user's profile is the same administrative capability as
+    // the bulk directory (same policy as findAll): otherwise a holder of
+    // `users:read` via a custom non-admin role could still enumerate
+    // colleagues one ID at a time even with the list endpoint closed.
+    const viewerPower = await this.actorPower(viewerId);
+    if (!viewerPower?.holdsPrivilegedRole) {
+      throw new ForbiddenException(
+        'Only administrators can view other users; your own profile is available via /users/me',
+      );
+    }
     const viewer = await this.usersRepository.findOne({
       where: { id: viewerId },
       relations: ['roles'],

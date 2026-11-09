@@ -25,7 +25,12 @@ export default function DashboardPage() {
     queries: [
       {
         queryKey: ['stats-users'],
-        queryFn: () => api.get('/users?limit=1').then((r) => r.data.meta.total as number),
+        queryFn: () =>
+          api.get('/users?limit=1')
+            .then((r) => r.data.meta.total as number)
+            // The backend restricts bulk user reads to administrators; a
+            // custom role holding users:read now gets 403 — degrade quietly.
+            .catch(() => 0 as number),
         enabled: isAdmin,
       },
       {

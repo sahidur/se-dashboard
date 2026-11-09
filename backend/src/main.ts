@@ -85,6 +85,29 @@ async function bootstrap() {
     app.set('trust proxy', Number.isFinite(hops) && hops > 0 ? hops : 1);
   }
 
+  const isProduction = process.env.APP_ENV === 'production';
+
+  // Transport security (plaintext-credentials finding): nginx redirects port
+  // 80 to HTTPS, but if the reverse proxy is ever misconfigured the backend
+  // must still refuse to exchange credentials or session cookies over
+  // plaintext. Only an EXPLICIT http:// seen by the trusted proxy is
+  // rejected; requests with no X-Forwarded-Proto at all (direct local
+  // connections — health checks, CLI tools on the box) pass through.
+  if (isProduction) {
+    app.use('/api', (req: Request, res: Response, next: NextFunction) => {
+      const proto = String(req.headers['x-forwarded-proto'] ?? '')
+        .split(',')[0]
+        .trim()
+        .toLowerCase();
+      if (proto === 'http') {
+        return res
+          .status(426)
+          .json({ message: 'HTTPS is required for API traffic' });
+      }
+      next();
+    });
+  }
+
   // Security headers (OWASP: A05 – Security Misconfiguration)
   app.use(
     helmet({
@@ -126,7 +149,7 @@ async function bootstrap() {
   // the fallback default (http://localhost:3000) must never silently apply —
   // an unset origin would either lock the API behind localhost or, worse,
   // advertise a plain-HTTP origin. Fail fast instead.
-  const isProduction = process.env.APP_ENV === 'production';
+  // (isProduction was computed before the security middleware above.)
   const corsOriginEnv = process.env.CORS_ORIGIN || (isProduction ? '' : 'http://localhost:3000');
   if (!corsOriginEnv) {
     logger.error(

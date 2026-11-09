@@ -223,76 +223,29 @@ NGINX
 ok "nginx hardening conf written (server_tokens off, auth/api rate limits)"
 
 if [[ "$HAS_CERT" == "false" ]]; then
-  warn "No SSL cert found – writing HTTP-only config so the site works on port 80"
-  warn "After DNS is pointed here, run certbot then re-run this script for HTTPS"
+  warn "No SSL cert found – writing TLS-bootstrap-only config"
+  warn "The app will NOT be reachable over plain HTTP: submitting the login"
+  warn "form (or any session traffic) in cleartext is interceptable by a MITM."
+  warn "Issue the certificate, then re-run this script to activate HTTPS:"
+  warn "  certbot certonly --webroot -w /var/www/certbot -d ${DOMAIN} --email <email> --agree-tos --non-interactive"
 
+  # Issuance-only vhost: serves ONLY the ACME challenge and 301-redirects
+  # everything else to HTTPS. It deliberately does NOT proxy the app —
+  # proxying the login form over plain HTTP transmits credentials in
+  # cleartext (the plaintext-credentials finding from the security
+  # assessment). The site stays unreachable until the HTTPS vhost is active.
   cat > /etc/nginx/sites-available/se360-http << NGINX
 server {
     listen 80;
     listen [::]:80;
     server_name ${DOMAIN};
 
+    # ACME challenge for certbot webroot plugin
     location /.well-known/acme-challenge/ { root /var/www/certbot; }
 
-    client_max_body_size 10M;
-    limit_conn se360_conn 40;
-
-    # /.well-known excluded: regex locations outrank the acme-challenge prefix.
-    location ~ /\.(?!well-known) { deny all; access_log off; log_not_found off; }
-
-    location /api/auth/ {
-        limit_req          zone=se360_auth burst=20 nodelay;
-        proxy_pass         http://127.0.0.1:${BACKEND_PORT}/api/auth/;
-        proxy_http_version 1.1;
-        proxy_set_header   Host              \$host;
-        proxy_set_header   X-Real-IP         \$remote_addr;
-        proxy_set_header   X-Forwarded-For   \$proxy_add_x_forwarded_for;
-        proxy_set_header   X-Forwarded-Proto \$scheme;
-        proxy_read_timeout 60s;
-    }
-
-    location /api/uploads/ {
-        proxy_pass         http://127.0.0.1:${BACKEND_PORT}/api/uploads/;
-        proxy_http_version 1.1;
-        proxy_set_header   Host              \$host;
-        proxy_set_header   X-Forwarded-Proto \$scheme;
-        add_header X-Content-Type-Options  "nosniff"                     always;
-        add_header Content-Security-Policy "default-src 'none'; sandbox" always;
-        add_header X-Frame-Options         "DENY"                        always;
-        add_header Cross-Origin-Resource-Policy "same-origin"            always;
-    }
-
-    location /api/ {
-        limit_req          zone=se360_api burst=60 nodelay;
-        proxy_pass         http://127.0.0.1:${BACKEND_PORT}/api/;
-        proxy_http_version 1.1;
-        proxy_set_header   Host              \$host;
-        proxy_set_header   X-Real-IP         \$remote_addr;
-        proxy_set_header   X-Forwarded-For   \$proxy_add_x_forwarded_for;
-        proxy_set_header   X-Forwarded-Proto \$scheme;
-        proxy_set_header   Upgrade           \$http_upgrade;
-        proxy_set_header   Connection        "upgrade";
-        proxy_read_timeout 120s;
-    }
-
-    location /_next/static/ {
-        proxy_pass   http://127.0.0.1:${FRONTEND_PORT}/_next/static/;
-        proxy_http_version 1.1;
-        proxy_set_header Host \$host;
-        add_header   Cache-Control "public, max-age=31536000, immutable" always;
-        access_log   off;
-    }
-
+    # Everything else: never serve or accept plaintext app traffic.
     location / {
-        proxy_pass         http://127.0.0.1:${FRONTEND_PORT};
-        proxy_http_version 1.1;
-        proxy_set_header   Host              \$host;
-        proxy_set_header   X-Real-IP         \$remote_addr;
-        proxy_set_header   X-Forwarded-For   \$proxy_add_x_forwarded_for;
-        proxy_set_header   X-Forwarded-Proto \$scheme;
-        proxy_set_header   Upgrade           \$http_upgrade;
-        proxy_set_header   Connection        "upgrade";
-        proxy_read_timeout 60s;
+        return 301 https://\$host\$request_uri;
     }
 }
 NGINX
@@ -312,6 +265,11 @@ ssl_session_timeout 1440m;
 ssl_session_tickets off;
 ssl_protocols TLSv1.2 TLSv1.3;
 ssl_prefer_server_ciphers off;
+# Mozilla "Intermediate" cipher suite: AEAD ciphers with forward secrecy
+# only (no CBC, no RC4, no 3DES). Applied only when certbot has not already
+# written its own (equivalent) options file.
+ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384;
+ssl_ecdh_curve X25519:secp256r1;
 OPTS
 
   cat > /etc/nginx/sites-available/se360 << NGINX
@@ -336,7 +294,9 @@ server {
     ssl_stapling_verify on;
     resolver            1.1.1.1 8.8.8.8 valid=300s;
 
-    add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;
+    # No "preload": it is a commitment to HTTPS on every subdomain and to the
+    # hstspreload.org list — add it only after that is actually done.
+    add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
     add_header X-Frame-Options "DENY" always;
     add_header X-Content-Type-Options "nosniff" always;
     # 0 on purpose: the legacy XSS auditor is itself exploitable and browsers
@@ -363,6 +323,23 @@ server {
         proxy_set_header   X-Forwarded-Proto \$scheme;
         proxy_read_timeout 60s;
         proxy_buffering    off;
+
+        # add_header in a location block discards the server-level ones, so
+        # the full set is repeated. Auth responses carry Set-Cookie tokens and
+        # must never be cached. Upstream (helmet) copies of the headers
+        # re-added here are hidden so exactly one of each kind is emitted.
+        proxy_hide_header Cache-Control;
+        proxy_hide_header X-Content-Type-Options;
+        proxy_hide_header X-Frame-Options;
+        proxy_hide_header Strict-Transport-Security;
+        proxy_hide_header X-XSS-Protection;
+        add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-XSS-Protection "0" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+        add_header Cache-Control "no-store" always;
     }
 
     location /api/uploads/ {
@@ -370,11 +347,20 @@ server {
         proxy_http_version 1.1;
         proxy_set_header   Host              \$host;
         proxy_set_header   X-Forwarded-Proto \$scheme;
+        # HSTS was missing here: having any add_header in this block discards
+        # the server-level set, so it must be repeated explicitly.
+        add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
         add_header X-Content-Type-Options  "nosniff"                     always;
         add_header Content-Security-Policy "default-src 'none'; sandbox" always;
         add_header X-Frame-Options         "DENY"                        always;
         add_header Cross-Origin-Resource-Policy "same-origin"            always;
         add_header Cache-Control           "private, max-age=300"        always;
+        # The backend also sends its own copies of these (helmet + the uploads
+        # static mount); hide them so the nginx set above is the only one.
+        proxy_hide_header X-Content-Type-Options;
+        proxy_hide_header Content-Security-Policy;
+        proxy_hide_header X-Frame-Options;
+        proxy_hide_header Strict-Transport-Security;
     }
 
     location /api/ {
@@ -389,14 +375,63 @@ server {
         proxy_set_header   Connection        "upgrade";
         proxy_read_timeout 120s;
         proxy_buffering    off;
+
+        # Authenticated API responses must never be cached. add_header in a
+        # location block discards the server-level ones, so the full set is
+        # repeated here. Upstream (helmet) copies of the re-added headers are
+        # hidden so each appears exactly once. CSP is NOT hidden: helmet's CSP
+        # passes through untouched.
+        proxy_hide_header Cache-Control;
+        proxy_hide_header X-Content-Type-Options;
+        proxy_hide_header X-Frame-Options;
+        proxy_hide_header Strict-Transport-Security;
+        proxy_hide_header X-XSS-Protection;
+        add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-XSS-Protection "0" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+        add_header Cache-Control "no-store" always;
     }
 
     location /_next/static/ {
         proxy_pass   http://127.0.0.1:${FRONTEND_PORT}/_next/static/;
         proxy_http_version 1.1;
         proxy_set_header Host \$host;
-        add_header   Cache-Control "public, max-age=31536000, immutable" always;
+        # These assets have unique hashes – safe to cache forever. add_header
+        # in a location block discards the server-level security headers, so
+        # they are repeated here; Next.js's own copies are hidden.
+        proxy_hide_header Cache-Control;
+        proxy_hide_header X-Frame-Options;
+        proxy_hide_header X-Content-Type-Options;
+        proxy_hide_header Strict-Transport-Security;
+        proxy_hide_header Referrer-Policy;
+        proxy_hide_header Permissions-Policy;
+        add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-XSS-Protection "0" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
         access_log   off;
+    }
+
+    location /_next/image {
+        proxy_pass   http://127.0.0.1:${FRONTEND_PORT}/_next/image;
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        # No add_header here: the block inherits the server-level security
+        # headers. Next.js sends its own copies — hidden so each appears once.
+        # Upstream Cache-Control is untouched: image caching depends on it.
+        proxy_hide_header X-Frame-Options;
+        proxy_hide_header X-Content-Type-Options;
+        proxy_hide_header Strict-Transport-Security;
+        proxy_hide_header Referrer-Policy;
+        proxy_hide_header Permissions-Policy;
     }
 
     location / {
@@ -409,6 +444,16 @@ server {
         proxy_set_header   Upgrade           \$http_upgrade;
         proxy_set_header   Connection        "upgrade";
         proxy_read_timeout 60s;
+
+        # Next.js emits duplicate copies of the security headers
+        # (next.config.js, kept as a dev/standalone fallback); hide the
+        # upstream ones so the server-level set is the only copy. CSP is NOT
+        # hidden: src/proxy.ts sets a per-request nonce CSP.
+        proxy_hide_header X-Frame-Options;
+        proxy_hide_header X-Content-Type-Options;
+        proxy_hide_header Strict-Transport-Security;
+        proxy_hide_header Referrer-Policy;
+        proxy_hide_header Permissions-Policy;
     }
 }
 NGINX

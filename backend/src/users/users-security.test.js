@@ -127,3 +127,81 @@ test('activity trail of more privileged users cannot be read by lower tiers', as
   await assert.rejects(service.getActivity('target', 'actor'), /more privileges/);
   assert.deepEqual(await service.getActivity('target2', 'actor'), []);
 });
+
+// Query-builder fake covering the chain used by UsersService.findAll().
+function makeListService({ actorById = {} } = {}) {
+  const usersRepo = {
+    findOne: async ({ where }) => {
+      if (where.email) return null;
+      return actorById[where.id] || null;
+    },
+    createQueryBuilder: () => {
+      const qb = {
+        leftJoinAndSelect() { return qb; },
+        select() { return qb; },
+        where() { return qb; },
+        andWhere() { return qb; },
+        orderBy() { return qb; },
+        skip() { return qb; },
+        take() { return qb; },
+        getManyAndCount: async () => [[], 0],
+      };
+      return qb;
+    },
+  };
+  return new UsersService(usersRepo, {}, {}, {});
+}
+
+test('bulk user listing is restricted to administrative roles (audit finding)', async () => {
+  // A custom role carries users:read — AccessGuard would pass the caller
+  // into the controller, but the service must still refuse the bulk
+  // directory of names/emails/phones to a non-administrative actor.
+  const hr = {
+    id: 'actor-hr',
+    roles: [{ name: 'HR Manager', hierarchy: 2, permissions: [] }],
+    schools: [{ id: a }],
+  };
+  const service = makeListService({ actorById: { [hr.id]: hr } });
+  await assert.rejects(
+    service.findAll(1, 20, undefined, undefined, undefined, undefined, hr.id),
+    /Only administrators can list users/,
+  );
+
+  // Privileged administrators keep full access.
+  const adminService = makeListService({ actorById: { [globalAdmin.id]: globalAdmin } });
+  const page = await adminService.findAll(1, 20, undefined, undefined, undefined, undefined, globalAdmin.id);
+  assert.deepEqual(page.data, []);
+
+  // System callers (CLI seeding, internal jobs) stay trusted.
+  const system = makeListService({});
+  assert.deepEqual((await system.findAll(1, 20)).data, []);
+});
+
+test('viewing another user by ID requires an administrative role', async () => {
+  const teacher = {
+    id: 'actor-teacher',
+    roles: [{ name: 'Teacher', hierarchy: 4, permissions: [] }],
+    schools: [],
+  };
+  const target = {
+    id: 'target-user',
+    firstName: 'T', lastName: 'U',
+    email: 't@example.org', phone: '+8801700000001',
+    roles: [{ name: 'Teacher', hierarchy: 4 }],
+    schools: [{ id: a }],
+  };
+  const service = makeListService({
+    actorById: { [teacher.id]: teacher, 'target-user': target },
+  });
+
+  // Own profile stays accessible by ID (self-view).
+  const self = await service.findOneForViewer(teacher.id, teacher.id);
+  assert.equal(self.id, teacher.id);
+
+  // Someone else's profile is refused even when users:read was granted
+  // through a custom role — prevents one-by-one enumeration of colleagues.
+  await assert.rejects(
+    service.findOneForViewer('target-user', teacher.id),
+    /Only administrators can view other users/,
+  );
+});
