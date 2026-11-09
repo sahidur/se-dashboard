@@ -666,13 +666,40 @@ export class UsersService {
       this.assertRolesWithinActorGrants(actor, newRoles);
     }
 
+    // Email change = ownership of the account's login identifier (security
+    // assessment). Without an ownership-verification flow, accepting a new
+    // email would let the unverified address log in with the previously
+    // configured password. Only global administrators ('Super Admin'/'Admin')
+    // may change an email; the self-service profile endpoint rejects email
+    // outright at the DTO level — this guard is the defence-in-depth layer
+    // for PATCH /users/:id (e.g. a custom role holding users:update).
     if (updateUserDto.email && updateUserDto.email !== user.email) {
+      if (actorId && !actor?.holdsPrivilegedRole) {
+        throw new ForbiddenException(
+          'Only administrators can change an email address',
+        );
+      }
       const existing = await this.usersRepository.findOne({
         where: { email: updateUserDto.email },
       });
       if (existing) {
         throw new ConflictException('Email already in use');
       }
+    }
+
+    // Designation is an organisational classification — same administrator-
+    // only rule as email (security assessment). Unchanged resubmissions pass
+    // so partial saves of other fields by non-admins are not broken; the
+    // self-service profile endpoint rejects designation at the DTO level.
+    if (
+      updateUserDto.designation !== undefined &&
+      updateUserDto.designation !== (user.designation ?? null) &&
+      actorId &&
+      !actor?.holdsPrivilegedRole
+    ) {
+      throw new ForbiddenException(
+        'Only administrators can change a designation',
+      );
     }
 
     Object.assign(user, {

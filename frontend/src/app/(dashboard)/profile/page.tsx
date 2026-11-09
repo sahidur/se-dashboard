@@ -162,7 +162,10 @@ export default function ProfilePage() {
       const payload = {
         firstName: profile.firstName,
         lastName: profile.lastName,
-        email: profile.email,
+        // Email and designation are intentionally omitted (security
+        // assessment): self-service changes are not allowed — email is the
+        // login identifier and designation is an administrator-assigned
+        // classification. Both are changed only via user management.
         phone: profile.phone,
         // /users/me returns the owner's own PIN, so an emptied field means the
         // user is clearing it (null). If no PIN was loaded, leave it untouched
@@ -172,7 +175,6 @@ export default function ProfilePage() {
           : me?.pin != null
             ? null
             : undefined,
-        designation: profile.designation || null,
         base: profile.base || null,
         geoLocationId: profile.geoLocationId || null,
       };
@@ -388,12 +390,17 @@ export default function ProfilePage() {
                     />
                   </div>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <Input
-                      label="Email"
-                      type="email"
-                      value={profile.email}
-                      onChange={(e) => setProfile({ ...profile, email: e.target.value })}
-                    />
+                    <div>
+                      <Input
+                        label="Email"
+                        type="email"
+                        value={profile.email}
+                        disabled
+                      />
+                      <p className="mt-1 text-xs text-gray-500">
+                        Email changes require administrator approval.
+                      </p>
+                    </div>
                     <Input
                       label="Phone"
                       value={profile.phone}
@@ -407,13 +414,18 @@ export default function ProfilePage() {
                       value={profile.pin}
                       onChange={(e) => setProfile({ ...profile, pin: e.target.value })}
                     />
-                    <Select
-                      label="Designation"
-                      value={profile.designation}
-                      onChange={(e) => setProfile({ ...profile, designation: e.target.value })}
-                      placeholder="Select designation"
-                      options={designationOptions}
-                    />
+                    <div>
+                      <Select
+                        label="Designation"
+                        value={profile.designation}
+                        disabled
+                        placeholder="Select designation"
+                        options={designationOptions}
+                      />
+                      <p className="mt-1 text-xs text-gray-500">
+                        Designation changes require administrator approval.
+                      </p>
+                    </div>
                   </div>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Input

@@ -38,10 +38,14 @@ import type { User, Role, GeoLocation, PaginatedResponse, UserDesignation } from
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 
 export default function UsersPage() {
-  const { hasPermission } = useAuthStore();
+  const { hasPermission, hasAnyRole } = useAuthStore();
   const canResetPassword = hasPermission('users', 'update');
   const canCreate = hasPermission('users', 'create');
   const canDelete = hasPermission('users', 'delete');
+  // Email and designation are administrator-assigned data (security
+  // assessment): only global administrators may change them — enforced
+  // server-side too.
+  const isAdminActor = hasAnyRole('Super Admin', 'Admin');
   const queryClient = useQueryClient();
 
   // Filters
@@ -236,7 +240,9 @@ export default function UsersPage() {
       const payload: Record<string, unknown> = {
         firstName: formData.firstName,
         lastName: formData.lastName,
-        email: formData.email,
+        // Email and designation only for administrators on edit (backend
+        // enforces the same rule); account creation always carries them.
+        email: !editingUser || isAdminActor ? formData.email : undefined,
         phone: formData.phone,
         roleIds: formData.roleIds,
         // Empty optional fields are sent as explicit null so the backend
@@ -247,7 +253,8 @@ export default function UsersPage() {
           : editingUser && pinVisible
             ? null
             : undefined,
-        designation: formData.designation || null,
+        designation:
+          !editingUser || isAdminActor ? formData.designation || null : undefined,
         base: formData.base || null,
         geoLocationId: formData.geoLocationId || null,
         profilePicture: formData.profilePicture || null,
@@ -681,12 +688,21 @@ export default function UsersPage() {
               onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
             />
           </div>
-          <Input
-            label="Email"
-            type="email"
-            value={formData.email}
-            onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-          />
+          {editingUser && !isAdminActor ? (
+            <div>
+              <Input label="Email" type="email" value={formData.email} disabled />
+              <p className="mt-1 text-xs text-gray-500">
+                Only administrators can change an email address.
+              </p>
+            </div>
+          ) : (
+            <Input
+              label="Email"
+              type="email"
+              value={formData.email}
+              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+            />
+          )}
           {!editingUser && (
             <Input
               label="Password"
@@ -715,13 +731,28 @@ export default function UsersPage() {
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Select
-              label="Designation"
-              placeholder="Select designation"
-              value={formData.designation}
-              onChange={(e) => setFormData({ ...formData, designation: e.target.value })}
-              options={designationOptions}
-            />
+            {editingUser && !isAdminActor ? (
+              <div>
+                <Select
+                  label="Designation"
+                  placeholder="Select designation"
+                  value={formData.designation}
+                  disabled
+                  options={designationOptions}
+                />
+                <p className="mt-1 text-xs text-gray-500">
+                  Only administrators can change a designation.
+                </p>
+              </div>
+            ) : (
+              <Select
+                label="Designation"
+                placeholder="Select designation"
+                value={formData.designation}
+                onChange={(e) => setFormData({ ...formData, designation: e.target.value })}
+                options={designationOptions}
+              />
+            )}
             <Input
               label="Base"
               value={formData.base}

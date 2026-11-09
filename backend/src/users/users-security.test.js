@@ -205,3 +205,72 @@ test('viewing another user by ID requires an administrative role', async () => {
     /Only administrators can view other users/,
   );
 });
+
+test('email and designation changes are restricted to administrators (audit finding)', async () => {
+  // A school-level holder of users:update manages users in its tenant, but
+  // the email address is the login identifier: changing it would let the
+  // unverified address log in with the previously configured password.
+  // Designation is an administrator-assigned classification.
+  const actor = {
+    id: 'actor-email',
+    roles: [{ name: 'School Admin', hierarchy: 3 }],
+    schools: [{ id: a }],
+  };
+  const target = {
+    id: 'target-email',
+    email: 'old@example.org',
+    designation: null,
+    roles: [{ name: 'Teacher', hierarchy: 4 }],
+    schools: [{ id: a }],
+  };
+  const { service } = makeService({
+    actorById: { 'actor-email': actor, 'target-email': target },
+  });
+  await assert.rejects(
+    service.update('target-email', { email: 'new@example.org' }, actor.id),
+    /Only administrators can change an email/,
+  );
+  await assert.rejects(
+    service.update('target-email', { designation: 'Senior Teacher' }, actor.id),
+    /Only administrators can change a designation/,
+  );
+  // Resubmitting the unchanged designation must NOT break partial saves.
+  const untouched = await service.update('target-email', { firstName: 'New' }, actor.id);
+  assert.equal(untouched.firstName, 'New');
+
+  // Administrators keep the ability.
+  const admin = makeService({
+    actorById: { [globalAdmin.id]: globalAdmin, 'target-email': target },
+  });
+  const saved = await admin.service.update(
+    'target-email',
+    { email: 'new@example.org', designation: 'Senior Teacher' },
+    globalAdmin.id,
+  );
+  assert.equal(saved.email, 'new@example.org');
+  assert.equal(saved.designation, 'Senior Teacher');
+});
+
+test('self-service profile updates reject email and designation changes at the DTO level', async () => {
+  const { plainToInstance } = require('class-transformer');
+  const { validate } = require('class-validator');
+  const { UpdateProfileDto } = require('./dto/update-profile.dto');
+
+  const dto = plainToInstance(UpdateProfileDto, {
+    firstName: 'A',
+    email: 'attacker@example.org',
+    designation: 'Senior Teacher',
+  });
+  // Same options the global ValidationPipe uses — email and designation are
+  // no longer part of the self-service allowlist, so they must surface as
+  // whitelist violations.
+  const errors = await validate(dto, { whitelist: true, forbidNonWhitelisted: true });
+  assert.ok(
+    errors.some((e) => e.property === 'email'),
+    'email must not be accepted by UpdateProfileDto',
+  );
+  assert.ok(
+    errors.some((e) => e.property === 'designation'),
+    'designation must not be accepted by UpdateProfileDto',
+  );
+});
