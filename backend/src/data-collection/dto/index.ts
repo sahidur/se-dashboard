@@ -315,7 +315,7 @@ export class CreateTeacherIndividualDto {
   @IsString() @IsNotEmpty() name: string;
 
   @IsString()
-  @IsIn(['Head Teacher', 'Assistant Head Teacher', 'Assistant Teacher', 'Junior Teacher'])
+  @IsIn(['Head Teacher', 'Assistant Head Teacher', 'Teacher', 'Junior Teacher'])
   designation: string;
 
   @IsString()

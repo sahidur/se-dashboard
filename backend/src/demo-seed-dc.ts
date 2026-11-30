@@ -130,11 +130,11 @@ const DEMO_SCHOOLS: DemoSchool[] = [
 
 const TEACHERS = [
   { name: 'Md. Anisur Rahman', designation: 'Head Teacher', gender: 'Male', qualification: 'Masters', experience: 14, subjects: 'Bangla, English', training: 'Basic, Leadership', score: 88 },
-  { name: 'Shahanaz Begum', designation: 'Assistant Teacher', gender: 'Female', qualification: 'Hons', experience: 9, subjects: 'Math, Science', training: 'Basic, Subject-based', score: 84 },
-  { name: 'Rashedul Karim', designation: 'Assistant Teacher', gender: 'Male', qualification: 'Hons', experience: 6, subjects: 'English', training: 'Subject-based', score: 71 },
-  { name: 'Fatema Khatun', designation: 'Assistant Teacher', gender: 'Female', qualification: 'HSC', experience: 4, subjects: 'Bangla', training: 'Basic', score: 64 },
+  { name: 'Shahanaz Begum', designation: 'Teacher', gender: 'Female', qualification: 'Hons', experience: 9, subjects: 'Math, Science', training: 'Basic, Subject-based', score: 84 },
+  { name: 'Rashedul Karim', designation: 'Teacher', gender: 'Male', qualification: 'Hons', experience: 6, subjects: 'English', training: 'Subject-based', score: 71 },
+  { name: 'Fatema Khatun', designation: 'Teacher', gender: 'Female', qualification: 'HSC', experience: 4, subjects: 'Bangla', training: 'Basic', score: 64 },
   { name: 'Tania Akter', designation: 'Junior Teacher', gender: 'Female', qualification: 'Hons', experience: 3, subjects: 'Science, Others', training: '', score: 57 },
-  { name: 'Jahangir Alam', designation: 'Assistant Teacher', gender: 'Male', qualification: 'Masters', experience: 12, subjects: 'Math', training: 'Basic, Subject-based', score: 90 },
+  { name: 'Jahangir Alam', designation: 'Teacher', gender: 'Male', qualification: 'Masters', experience: 12, subjects: 'Math', training: 'Basic, Subject-based', score: 90 },
 ];
 
 /** Deterministic per-school pseudo-random in [min, max]. */
