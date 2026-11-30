@@ -52,3 +52,37 @@ export function computeHeadWisePaid(
 
   return paid;
 }
+
+/**
+ * Merges a re-priced breakdown into a partially-paid fee's stored one.
+ * Heads with money collected keep their stored line untouched — payments,
+ * receipts and head-wise dues must stay aligned with what was billed when
+ * the money was taken. Every other head is taken from the rebuilt breakdown
+ * (current fee structure + current discounts): heads the structure no longer
+ * charges are dropped, heads it now charges are appended. Line order of the
+ * stored breakdown is preserved so unchanged rows compare equal.
+ */
+export function mergePartialBreakdown(
+  current: Breakdown,
+  rebuilt: Breakdown,
+  headPaid: Map<string, number>,
+): Breakdown {
+  const collected = (feeHeadId: string) => (headPaid.get(feeHeadId) ?? 0) > 0;
+  const rebuiltByHead = new Map(rebuilt.map((l) => [l.feeHeadId, l]));
+
+  const result: Breakdown = [];
+  const seen = new Set<string>();
+  for (const line of current) {
+    if (collected(line.feeHeadId)) {
+      result.push(line);
+    } else {
+      const fresh = rebuiltByHead.get(line.feeHeadId);
+      if (fresh) result.push(fresh);
+    }
+    seen.add(line.feeHeadId);
+  }
+  for (const line of rebuilt) {
+    if (!seen.has(line.feeHeadId)) result.push(line);
+  }
+  return result;
+}

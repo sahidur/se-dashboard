@@ -40,7 +40,7 @@ export class FeeMigrationReportsController {
   private readonly logger = new Logger(FeeMigrationReportsController.name);
 
   @Get()
-  @Permissions({ module: 'fee-collection', action: 'read' })
+  @Permissions({ module: 'fee-collection', action: 'read', resource: 'fee-adjustments' })
   @ApiOperation({ summary: 'List fee-migration review files (admin only, temporary)' })
   list() {
     const dir = reportDir();
@@ -56,7 +56,7 @@ export class FeeMigrationReportsController {
   }
 
   @Get(':name')
-  @Permissions({ module: 'fee-collection', action: 'read' })
+  @Permissions({ module: 'fee-collection', action: 'read', resource: 'fee-adjustments' })
   @ApiOperation({ summary: 'Download one fee-migration review file (admin only, temporary)' })
   download(
     @Param('name') name: string,

@@ -116,7 +116,7 @@ export class FeeManagementController {
   // ----- Fee Structure -----
 
   @Post('fee-structures')
-  @Permissions({ module: 'fee-management', action: 'create' })
+  @Permissions({ module: 'fee-management', action: 'create', resource: 'fee-structure' })
   @ApiOperation({ summary: 'Save the standard fee grid for a class + month' })
   saveStructure(
     @Body() dto: SaveFeeStructureDto,
@@ -126,7 +126,7 @@ export class FeeManagementController {
   }
 
   @Get('fee-structures')
-  @Permissions({ module: 'fee-management', action: 'read' })
+  @Permissions({ module: 'fee-management', action: 'read', resource: 'fee-structure' })
   @ApiOperation({ summary: 'Get fee structures for a class (optionally by months)' })
   findStructure(
     @Query('schoolId', ParseUUIDPipe) schoolId: string,

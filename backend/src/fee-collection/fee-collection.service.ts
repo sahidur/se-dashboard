@@ -42,7 +42,7 @@ import {
 } from '../fee-management/fee-calculation';
 import { AcademicYear } from '../fee-management/entities/academic-year.entity';
 import { loadFeeContexts, feeContextKey } from './fee-context';
-import { computeHeadWisePaid } from './head-wise-paid';
+import { computeHeadWisePaid, mergePartialBreakdown } from './head-wise-paid';
 
 @Injectable()
 export class FeeCollectionService {
@@ -229,11 +229,13 @@ export class FeeCollectionService {
   }
 
   /**
-   * Recalculates unpaid fee snapshots (status DUE, nothing collected) for a
+   * Recalculates not-fully-paid fee snapshots (status DUE or PARTIAL) for a
    * month against the CURRENT fee structure and discounts. Intentionally
    * overrides the snapshot-immutability of generated fees so a discount or
-   * structure added after generation can be reconciled without touching
-   * money already collected. Partial/paid/cancelled rows are never touched.
+   * structure added after generation can be reconciled. On partially-paid
+   * rows only the heads with nothing collected are re-priced — lines with
+   * collected money are never rewritten. Paid/overpaid/cancelled rows are
+   * never touched.
    */
   async recalculateFees(dto: GenerateFeesDto): Promise<{ updated: number; skipped: number }> {
     return this.dataSource.transaction((manager) =>
@@ -250,13 +252,14 @@ export class FeeCollectionService {
   }
 
   /**
-   * Recalculates one student's unpaid fee snapshots — every month of the
-   * academic year (or of one specific year) — against the current fee
+   * Recalculates one student's not-fully-paid fee snapshots — every month of
+   * the academic year (or of one specific year) — against the current fee
    * structure and discounts. Runs inside the discount create/update/remove
    * transaction so a discount added under the Student Discounts tab is
    * reflected in Monthly Collection immediately: generated snapshots are
    * otherwise never rewritten, because generateFees skips existing months.
-   * Partial/paid/cancelled rows are never touched.
+   * Partial rows are rebuilt only on the heads with nothing collected;
+   * paid/overpaid/cancelled rows are never touched.
    */
   async recalculateStudentFees(
     studentId: string,
@@ -272,21 +275,34 @@ export class FeeCollectionService {
     manager: EntityManager,
     dto: GenerateFeesDto,
   ): Promise<{ updated: number; skipped: number }> {
+    return this.recalculateScopeInManager(manager, dto);
+  }
+
+  /**
+   * Recalculates the not-fully-paid snapshots of a school/year scope — one
+   * month, or the whole year when no month is given (the ledger view reads
+   * every month at once). Shares the per-row logic with the month variant.
+   */
+  private async recalculateScopeInManager(
+    manager: EntityManager,
+    scope: { schoolId: string; academicYearId: string; month?: number; classId?: string },
+  ): Promise<{ updated: number; skipped: number }> {
     const fees = await manager.find(StudentFee, {
       where: {
-        schoolId: dto.schoolId,
-        academicYearId: dto.academicYearId,
-        month: dto.month,
-        paidAmount: '0.00',
-        status: StudentFeeStatus.DUE,
-        ...(dto.classId ? { classId: dto.classId } : {}),
+        schoolId: scope.schoolId,
+        academicYearId: scope.academicYearId,
+        ...(scope.month ? { month: scope.month } : {}),
+        // Partial rows too: a later head-level discount (e.g. Admission Fee
+        // after some heads were collected) must reach the month's invoice.
+        status: In([StudentFeeStatus.DUE, StudentFeeStatus.PARTIAL]),
+        ...(scope.classId ? { classId: scope.classId } : {}),
       },
     });
     if (fees.length === 0) return { updated: 0, skipped: 0 };
 
     const discounts = await manager.find(StudentDiscount, {
       where: {
-        academicYearId: dto.academicYearId,
+        academicYearId: scope.academicYearId,
         studentId: In(fees.map((f) => f.studentId)),
         isActive: true,
       },
@@ -320,8 +336,8 @@ export class FeeCollectionService {
       where: {
         studentId,
         ...(student?.schoolId ? { schoolId: student.schoolId } : {}),
-        paidAmount: '0.00',
-        status: StudentFeeStatus.DUE,
+        // Partial rows too — see recalculateMonthInManager.
+        status: In([StudentFeeStatus.DUE, StudentFeeStatus.PARTIAL]),
         ...(academicYearId ? { academicYearId } : {}),
       },
     });
@@ -364,9 +380,32 @@ export class FeeCollectionService {
     discounts: StudentDiscount[],
     contexts: Map<string, StudentFeeContext> = new Map(),
   ): Promise<{ updated: number; skipped: number }> {
+    // Completed payments per partially-paid fee: collected money pins its
+    // head's line, only the not-yet-collected heads are re-priced below.
+    const partialIds = fees
+      .filter((f) => toMoney(parseFloat(f.paidAmount)) > 0)
+      .map((f) => f.id);
+    const paymentsByFee = new Map<string, Payment[]>();
+    if (partialIds.length) {
+      const payments = await manager.find(Payment, {
+        where: { studentFeeId: In(partialIds), status: PaymentStatus.COMPLETED },
+      });
+      for (const p of payments) {
+        const list = paymentsByFee.get(p.studentFeeId) ?? [];
+        list.push(p);
+        paymentsByFee.set(p.studentFeeId, list);
+      }
+    }
+
     let updated = 0;
     let skipped = 0;
     for (const fee of fees) {
+      // Defensive re-check of the query-level scope: paid/overpaid/cancelled
+      // rows must never be rewritten even if a caller hands one in.
+      if (fee.status !== StudentFeeStatus.DUE && fee.status !== StudentFeeStatus.PARTIAL) {
+        skipped++;
+        continue;
+      }
       const ctx = contexts.get(feeContextKey(fee.studentId, fee.academicYearId)) ?? null;
       // Rows before the admission month are not rebuilt here (and not voided
       // either - that is the reconcile routine's explicit, audited job).
@@ -390,11 +429,27 @@ export class FeeCollectionService {
         (d) => d.academicYearId === fee.academicYearId,
       );
 
-      // No (schedule-applicable) structure row left for this month means the
-      // current structure no longer charges anything — clear the unpaid row.
-      const breakdown = rows.length
-        ? buildBreakdown(rows, applicableDiscounts, fee.studentId, fee.month)
-        : [];
+      const paid = toMoney(parseFloat(fee.paidAmount));
+      const headPaid =
+        paid > 0
+          ? computeHeadWisePaid(fee.breakdown ?? [], paymentsByFee.get(fee.id) ?? [])
+          : new Map<string, number>();
+
+      // Fully-unpaid rows rebuild wholesale. Partially-paid rows keep every
+      // line with collected money and re-price only the unpaid heads — this
+      // is how a discount added after generation reaches the invoice without
+      // ever moving money already collected. No structure row left for the
+      // month means the current structure no longer charges anything: an
+      // unpaid row is cleared, a partial one keeps only its collected lines.
+      let breakdown: StudentFee['breakdown'];
+      if (!rows.length) {
+        breakdown = paid > 0
+          ? (fee.breakdown ?? []).filter((l) => (headPaid.get(l.feeHeadId) ?? 0) > 0)
+          : [];
+      } else {
+        const rebuilt = buildBreakdown(rows, applicableDiscounts, fee.studentId, fee.month);
+        breakdown = paid > 0 ? mergePartialBreakdown(fee.breakdown ?? [], rebuilt, headPaid) : rebuilt;
+      }
       const totals = computeFeeTotals(breakdown);
 
       const unchanged =
@@ -406,10 +461,17 @@ export class FeeCollectionService {
         skipped++;
         continue;
       }
+      // Defensive: a recalculation must never push the payable below the
+      // money already collected (would only happen on corrupt legacy data).
+      if (paid > 0 && totals.payableAmount < paid) {
+        skipped++;
+        continue;
+      }
       fee.breakdown = breakdown;
       fee.baseAmount = totals.baseAmount.toFixed(2);
       fee.discountAmount = totals.discountAmount.toFixed(2);
       fee.payableAmount = totals.payableAmount.toFixed(2);
+      if (paid > 0) fee.status = this.deriveStatus(totals.payableAmount, paid);
       await manager.save(fee);
       updated++;
     }
@@ -425,11 +487,12 @@ export class FeeCollectionService {
    * Snapshots are generated once and never rewritten, so rows created before
    * a structure grid was saved or edited (Nursery students whose month-1 fees
    * were generated before their structure existed showed no heads at all)
-   * would render stale head lists and amounts forever. Reconcile the unpaid
-   * rows of exactly this view's scope (school + year + month + class) before
-   * reading: DUE rows are rebuilt from the current structure/discounts;
-   * partial/paid rows are never touched. Best-effort — a sync failure must
-   * never blank the collection grid.
+    * would render stale head lists and amounts forever. Reconcile the
+    * not-fully-paid rows of exactly this view's scope (school + year + month +
+    * class) before reading: DUE rows are rebuilt from the current
+    * structure/discounts; partial rows only on the heads with nothing
+    * collected; paid rows are never touched. Best-effort — a sync failure must
+    * never blank the collection grid.
    */
   async monthlyCollection(
     schoolId: string,
@@ -535,6 +598,226 @@ export class FeeCollectionService {
           : toMoney(previousDueByStudent.get(student.id) ?? 0),
       };
     });
+  }
+
+  /**
+   * The whole-year collection ledger: one row per student-month fee snapshot
+   * (every generated month at once, not a single selected month), paginated
+   * and searchable. The month/class/section filters narrow the rows; with no
+   * month filter every generated month of every active student is listed.
+   * Active students without any generated fee appear once as a "not
+   * generated" row; dropouts without any bill are left out.
+   *
+   * Like monthlyCollection, not-fully-paid rows are reconciled against the
+   * current structure/discounts before reading (best-effort) — the filtered
+   * month only when one is selected, otherwise the whole year in one pass.
+   */
+  async monthlyLedger(params: {
+    schoolId: string;
+    academicYearId: string;
+    month?: number;
+    classId?: string;
+    sectionId?: string;
+    search?: string;
+    page?: number;
+    pageSize?: number;
+  }): Promise<{
+    rows: {
+      student: {
+        id: string;
+        admissionNumber: string;
+        referenceNumber: string | null;
+        guardianPhone: string | null;
+        name: string;
+        rollNumber: number | null;
+        status?: string;
+        className: string | null;
+        sectionName: string | null;
+      };
+      fee: {
+        id: string;
+        month: number;
+        baseAmount: number;
+        discountAmount: number;
+        payableAmount: number;
+        paidAmount: number;
+        dueAmount: number;
+        status: string;
+        breakdown: StudentFee['breakdown'];
+      } | null;
+      previousDue: number;
+      totalDue: number;
+    }[];
+    total: number;
+    page: number;
+    pageSize: number;
+    totalPages: number;
+    totals: { base: number; discount: number; payable: number; paid: number; due: number; prev: number };
+  }> {
+    const page = Math.max(1, Math.floor(params.page ?? 1));
+    const pageSize = Math.min(500, Math.max(1, Math.floor(params.pageSize ?? 50)));
+    const month = params.month;
+
+    try {
+      await this.dataSource.transaction((manager) =>
+        this.recalculateScopeInManager(manager, {
+          schoolId: params.schoolId,
+          academicYearId: params.academicYearId,
+          month,
+          classId: params.classId,
+        }),
+      );
+    } catch (error) {
+      // sync is best-effort — the read below still returns the stored rows,
+      // but a failure must leave a trace (OWASP A09).
+      this.logger.warn(`Fee recalculation (ledger view) failed: ${(error as Error)?.message ?? error}`);
+    }
+
+    const candidates = await this.studentsRepo.find({
+      where: {
+        schoolId: params.schoolId,
+        status: In([StudentStatus.ACTIVE, StudentStatus.DROPOUT]),
+        deletedAt: IsNull(),
+        ...(params.classId ? { classId: params.classId } : {}),
+        ...(params.sectionId ? { sectionId: params.sectionId } : {}),
+      },
+      relations: ['schoolClass', 'section'],
+      order: { rollNumber: 'ASC', name: 'ASC' },
+    });
+    const zeroTotals = { base: 0, discount: 0, payable: 0, paid: 0, due: 0, prev: 0 };
+    if (candidates.length === 0) {
+      return { rows: [], total: 0, page, pageSize, totalPages: 0, totals: zeroTotals };
+    }
+
+    const studentIds = candidates.map((s) => s.id);
+    const fees = await this.feesRepo.find({
+      where: { academicYearId: params.academicYearId, studentId: In(studentIds) },
+    });
+
+    const feesByStudent = new Map<string, StudentFee[]>();
+    for (const fee of fees) {
+      const list = feesByStudent.get(fee.studentId) ?? [];
+      list.push(fee);
+      feesByStudent.set(fee.studentId, list);
+    }
+    for (const list of feesByStudent.values()) list.sort((a, b) => a.month - b.month);
+
+    const toStudentInfo = (student: Student) => ({
+      id: student.id,
+      admissionNumber: student.admissionNumber,
+      referenceNumber: student.referenceNumber ?? null,
+      guardianPhone: student.guardianPhone ?? null,
+      name: student.name,
+      rollNumber: student.rollNumber,
+      status: student.status,
+      className: student.schoolClass?.name ?? null,
+      sectionName: student.section?.name ?? null,
+    });
+
+    const rows: {
+      student: ReturnType<typeof toStudentInfo>;
+      fee: {
+        id: string;
+        month: number;
+        baseAmount: number;
+        discountAmount: number;
+        payableAmount: number;
+        paidAmount: number;
+        dueAmount: number;
+        status: string;
+        breakdown: StudentFee['breakdown'];
+      } | null;
+      previousDue: number;
+      totalDue: number;
+    }[] = [];
+
+    for (const student of candidates) {
+      const studentFees = feesByStudent.get(student.id) ?? [];
+      if (studentFees.length === 0) {
+        // Dropouts without any bill are irrelevant to collection.
+        if (student.status === StudentStatus.DROPOUT) continue;
+        rows.push({ student: toStudentInfo(student), fee: null, previousDue: 0, totalDue: 0 });
+        continue;
+      }
+
+      // Arrear from all earlier months of the year — computed from the
+      // student's full year (cancelled months excluded), independent of the
+      // month filter, so each row shows the true previous due.
+      const billable = studentFees.filter((f) => f.status !== StudentFeeStatus.CANCELLED);
+      const previousDueByMonth = new Map<number, number>();
+      let running = 0;
+      for (const fee of billable) {
+        previousDueByMonth.set(fee.month, running);
+        const due = toMoney(parseFloat(fee.payableAmount) - parseFloat(fee.paidAmount));
+        if (due > 0) running = toMoney(running + due);
+      }
+
+      for (const fee of billable) {
+        if (month && fee.month !== month) continue;
+        const dueAmount = toMoney(parseFloat(fee.payableAmount) - parseFloat(fee.paidAmount));
+        const previousDue = previousDueByMonth.get(fee.month) ?? 0;
+        rows.push({
+          student: toStudentInfo(student),
+          fee: {
+            id: fee.id,
+            month: fee.month,
+            baseAmount: parseFloat(fee.baseAmount),
+            discountAmount: parseFloat(fee.discountAmount),
+            payableAmount: parseFloat(fee.payableAmount),
+            paidAmount: parseFloat(fee.paidAmount),
+            dueAmount,
+            status: fee.status,
+            breakdown: fee.breakdown,
+          },
+          previousDue,
+          totalDue: toMoney(previousDue + dueAmount),
+        });
+      }
+    }
+
+    // Search matches any one of: name, roll, admission number (ID), reference
+    // number or guardian phone — case-insensitive substring (same rule the
+    // old client-side filter used, now applied before pagination so pages and
+    // the Excel export always agree).
+    const q = (params.search ?? '').trim().toLowerCase().slice(0, 100);
+    const filtered = q
+      ? rows.filter((r) => {
+          const s = r.student;
+          return (
+            (s.name ?? '').toLowerCase().includes(q) ||
+            (s.admissionNumber ?? '').toLowerCase().includes(q) ||
+            (s.rollNumber != null && String(s.rollNumber).includes(q)) ||
+            (s.referenceNumber ?? '').toLowerCase().includes(q) ||
+            (s.guardianPhone ?? '').toLowerCase().includes(q)
+          );
+        })
+      : rows;
+
+    const totals = filtered.reduce(
+      (acc, r) => {
+        acc.base += r.fee?.baseAmount ?? 0;
+        acc.discount += r.fee?.discountAmount ?? 0;
+        acc.payable += r.fee?.payableAmount ?? 0;
+        acc.paid += r.fee?.paidAmount ?? 0;
+        acc.due += r.fee?.dueAmount ?? 0;
+        acc.prev += r.previousDue;
+        return acc;
+      },
+      { ...zeroTotals },
+    );
+
+    const total = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const safePage = Math.min(page, totalPages);
+    const start = (safePage - 1) * pageSize;
+    return {
+      rows: filtered.slice(start, start + pageSize),
+      total,
+      page: safePage,
+      pageSize,
+      totalPages,
+      totals,
+    };
   }
 
   // ---------- Payments ----------

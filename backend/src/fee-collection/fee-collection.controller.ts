@@ -39,14 +39,14 @@ export class FeeCollectionController {
   ) {}
 
   @Post('generate')
-  @Permissions({ module: 'fee-collection', action: 'create' })
+  @Permissions({ module: 'fee-collection', action: 'create', resource: 'monthly-collection' })
   @ApiOperation({ summary: 'Generate monthly fee snapshots for active students' })
   generate(@Body() dto: GenerateFeesDto) {
     return this.service.generateFees(dto);
   }
 
   @Post('recalculate')
-  @Permissions({ module: 'fee-collection', action: 'create' })
+  @Permissions({ module: 'fee-collection', action: 'create', resource: 'monthly-collection' })
   @ApiOperation({
     summary:
       'Recalculate unpaid fee snapshots against the current structure/discounts (paid months untouched)',
@@ -56,7 +56,7 @@ export class FeeCollectionController {
   }
 
   @Get('monthly')
-  @Permissions({ module: 'fee-collection', action: 'read' })
+  @Permissions({ module: 'fee-collection', action: 'read', resource: 'monthly-collection' })
   @ApiOperation({ summary: 'Monthly collection list for a class/section' })
   monthly(
     @Query('schoolId', ParseUUIDPipe) schoolId: string,
@@ -75,8 +75,39 @@ export class FeeCollectionController {
     );
   }
 
+  @Get('monthly-ledger')
+  @Permissions({ module: 'fee-collection', action: 'read', resource: 'monthly-collection' })
+  @ApiOperation({
+    summary:
+      'Paginated student-month fee ledger for a school/year (month/class/section/search filters optional)',
+  })
+  monthlyLedger(
+    @Query('schoolId', ParseUUIDPipe) schoolId: string,
+    @Query('academicYearId', ParseUUIDPipe) academicYearId: string,
+    @Query('month', new ParseIntPipe({ optional: true })) month?: number,
+    @Query('classId', new ParseUUIDPipe({ optional: true })) classId?: string,
+    @Query('sectionId', new ParseUUIDPipe({ optional: true })) sectionId?: string,
+    @Query('search') search?: string,
+    @Query('page', new ParseIntPipe({ optional: true })) page?: number,
+    @Query('pageSize', new ParseIntPipe({ optional: true })) pageSize?: number,
+  ) {
+    if (month != null && (month < 1 || month > 12)) {
+      throw new BadRequestException('Month must be between 1 and 12');
+    }
+    return this.service.monthlyLedger({
+      schoolId,
+      academicYearId,
+      month,
+      classId: classId || undefined,
+      sectionId: sectionId || undefined,
+      search: search || undefined,
+      page,
+      pageSize,
+    });
+  }
+
   @Post('payments')
-  @Permissions({ module: 'fee-collection', action: 'create' })
+  @Permissions({ module: 'fee-collection', action: 'create', resource: 'monthly-collection' })
   @ApiOperation({ summary: 'Collect a payment (full or partial) and issue a receipt' })
   collect(
     @Body() dto: CollectPaymentDto,
@@ -86,14 +117,14 @@ export class FeeCollectionController {
   }
 
   @Get('payments')
-  @Permissions({ module: 'fee-collection', action: 'read' })
+  @Permissions({ module: 'fee-collection', action: 'read', resource: 'payment-history' })
   @ApiOperation({ summary: 'Payment history' })
   listPayments(@Query() query: ListPaymentsQueryDto) {
     return this.service.listPayments(query);
   }
 
   @Post('payments/:id/cancel')
-  @Permissions({ module: 'fee-collection', action: 'delete' })
+  @Permissions({ module: 'fee-collection', action: 'delete', resource: 'payment-history' })
   @ApiOperation({ summary: 'Cancel a payment (void receipt, roll back paid amount)' })
   cancel(
     @Param('id', ParseUUIDPipe) id: string,
@@ -104,14 +135,14 @@ export class FeeCollectionController {
   }
 
   @Get('payments/:id/receipt')
-  @Permissions({ module: 'fee-collection', action: 'read' })
+  @Permissions({ module: 'fee-collection', action: 'read', resource: 'payment-history' })
   @ApiOperation({ summary: 'Receipt details for reprint' })
   receipt(@Param('id', ParseUUIDPipe) id: string) {
     return this.service.findReceipt(id);
   }
 
   @Get('receipts')
-  @Permissions({ module: 'fee-collection', action: 'read' })
+  @Permissions({ module: 'fee-collection', action: 'read', resource: 'payment-history' })
   @ApiOperation({ summary: 'Search receipts of a school' })
   receipts(
     @Query('schoolId', ParseUUIDPipe) schoolId: string,
@@ -152,14 +183,14 @@ export class FeeCollectionController {
   }
 
   @Get('adjustments')
-  @Permissions({ module: 'fee-collection', action: 'read' })
+  @Permissions({ module: 'fee-collection', action: 'read', resource: 'fee-adjustments' })
   @ApiOperation({ summary: 'Money flagged for Finance review after fee reconciliation' })
   adjustments(@Query() query: ListFeeAdjustmentsQueryDto) {
     return this.reconcileService.listAdjustments(query);
   }
 
   @Post('adjustments/:id/move-payments')
-  @Permissions({ module: 'fee-collection', action: 'delete' })
+  @Permissions({ module: 'fee-collection', action: 'delete', resource: 'fee-adjustments' })
   @ApiOperation({
     summary:
       'Apply the payments of a pre-admission month to the admission month (or later). Receipts and amounts stay unchanged.',
@@ -173,7 +204,7 @@ export class FeeCollectionController {
   }
 
   @Post('adjustments/:id/resolve')
-  @Permissions({ module: 'fee-collection', action: 'update' })
+  @Permissions({ module: 'fee-collection', action: 'update', resource: 'fee-adjustments' })
   @ApiOperation({ summary: 'Record how Finance resolved a flagged adjustment' })
   resolveAdjustment(
     @Param('id', ParseUUIDPipe) id: string,

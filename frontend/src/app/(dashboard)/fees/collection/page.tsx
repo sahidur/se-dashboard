@@ -11,13 +11,15 @@ import {
   HandCoins,
   Printer,
   BadgeCheck,
+  Download,
 } from 'lucide-react';
+import * as XLSX from 'xlsx';
 import api, { getErrorMessage } from '@/lib/api';
 import { formatDate } from '@/lib/utils';
 import { Select,
   useSchools,
   useAcademicYears,
-  MonthSelect,
+  MONTHS,
   formatBDT,
   monthName,
   feeStatusBadge,
@@ -29,7 +31,7 @@ interface ClassRow {
   sections: { id: string; name: string; isActive: boolean }[];
 }
 
-interface CollectionRow {
+interface LedgerRow {
   student: {
     id: string;
     admissionNumber: string;
@@ -41,8 +43,9 @@ interface CollectionRow {
     className: string | null;
     sectionName: string | null;
   };
-  currentFee: {
+  fee: {
     id: string;
+    month: number;
     baseAmount: number;
     discountAmount: number;
     payableAmount: number;
@@ -53,6 +56,14 @@ interface CollectionRow {
   } | null;
   previousDue: number;
   totalDue: number;
+}
+
+interface PageMeta {
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  totals: { base: number; discount: number; payable: number; paid: number; due: number; prev: number };
 }
 
 interface HeadDue {
@@ -80,23 +91,34 @@ interface ReceiptData {
   fee: { month: number; payableAmount: string; paidAmount: string; baseAmount: string; discountAmount: string };
 }
 
+// The Excel export always fetches the full filtered list page by page, so
+// the sheet never depends on what happens to be rendered on screen.
+const EXPORT_PAGE_SIZE = 200;
+const PAGE_SIZE_OPTIONS = [25, 50, 100, 200];
+
 export default function MonthlyCollectionPage() {
   const { data: schools = [] } = useSchools();
   const { data: years = [] } = useAcademicYears();
 
+  // No school is auto-selected — the user picks one first.
   const [schoolId, setSchoolId] = useState('');
   const [academicYearId, setAcademicYearId] = useState('');
-  const [month, setMonth] = useState(String(new Date().getMonth() + 1));
+  // '' = all months (the ledger lists every generated month).
+  const [month, setMonth] = useState('');
   const [classId, setClassId] = useState('');
   const [sectionId, setSectionId] = useState('');
   const [classes, setClasses] = useState<ClassRow[]>([]);
 
-  const [rows, setRows] = useState<CollectionRow[]>([]);
+  const [rows, setRows] = useState<LedgerRow[]>([]);
+  const [meta, setMeta] = useState<PageMeta | null>(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(50);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [search, setSearch] = useState('');
+  const [exporting, setExporting] = useState(false);
 
-  const [collectTarget, setCollectTarget] = useState<CollectionRow | null>(null);
+  const [collectTarget, setCollectTarget] = useState<LedgerRow | null>(null);
   // One idempotency key per payment attempt on a fee: a double click or a
   // retried request replays the original payment instead of posting twice.
   const idempotencyRef = useRef<{ feeId: string; key: string } | null>(null);
@@ -105,7 +127,7 @@ export default function MonthlyCollectionPage() {
   const [loadingDues, setLoadingDues] = useState(false);
   const [amountNotice, setAmountNotice] = useState('');
   const [collectForm, setCollectForm] = useState({
-    paymentMethod: 'cash',
+    paymentMethod: 'mfs',
     transactionRef: '',
     bankName: '',
     paymentTransactionId: '',
@@ -116,10 +138,13 @@ export default function MonthlyCollectionPage() {
   const [receipt, setReceipt] = useState<ReceiptData | null>(null);
   const [feeHeadInfo, setFeeHeadInfo] = useState<Record<string, { installmentAllowed: boolean; feeSchedule: string }>>({});
 
-  // Derived defaults (no setState inside effects)
-  const activeSchoolId = schoolId || (schools[0]?.id ?? '');
-  const activeYearId =
-    (academicYearId || (years.find((y) => y.status === 'active') ?? years[0])?.id) ?? '';
+  // Year defaults to the current calendar year, then the active year.
+  const activeSchoolId = schoolId;
+  const currentYearName = String(new Date().getFullYear());
+  const defaultYearId =
+    (years.find((y) => y.name === currentYearName) ?? years.find((y) => y.status === 'active') ?? years[0])?.id ?? '';
+  const activeYearId = academicYearId || defaultYearId;
+  const activeYearName = years.find((y) => y.id === activeYearId)?.name ?? '';
 
   useEffect(() => {
     api
@@ -132,12 +157,13 @@ export default function MonthlyCollectionPage() {
       .catch(() => setFeeHeadInfo({}));
   }, []);
 
-  // Reset class/section when the school changes (render-time adjustment)
+  // Reset class/section/page when the school changes (render-time adjustment)
   const [lastSchool, setLastSchool] = useState(activeSchoolId);
   if (lastSchool !== activeSchoolId) {
     setLastSchool(activeSchoolId);
     setClassId('');
     setSectionId('');
+    setPage(1);
   }
 
   useEffect(() => {
@@ -148,20 +174,42 @@ export default function MonthlyCollectionPage() {
       .catch(() => setClasses([]));
   }, [activeSchoolId]);
 
-  const loadCollection = async () => {
-    if (!activeSchoolId || !activeYearId || !classId) {
+  const buildParams = (p: number, size: number) => {
+    const params = new URLSearchParams({
+      schoolId: activeSchoolId,
+      academicYearId: activeYearId,
+      page: String(p),
+      pageSize: String(size),
+    });
+    if (month) params.set('month', month);
+    if (classId) params.set('classId', classId);
+    if (sectionId) params.set('sectionId', sectionId);
+    if (search.trim()) params.set('search', search.trim());
+    return params;
+  };
+
+  const loadLedger = async () => {
+    if (!activeSchoolId || !activeYearId) {
       setRows([]);
+      setMeta(null);
       return;
     }
     setLoading(true);
     setMessage('');
     try {
-      const params = new URLSearchParams({ schoolId: activeSchoolId, academicYearId: activeYearId, month, classId });
-      if (sectionId) params.set('sectionId', sectionId);
-      const { data } = await api.get(`/fee-collection/monthly?${params.toString()}`);
-      setRows(data);
+      const { data } = await api.get(`/fee-collection/monthly-ledger?${buildParams(page, pageSize)}`);
+      setRows(data.rows ?? []);
+      setMeta({
+        total: data.total ?? 0,
+        page: data.page ?? page,
+        pageSize: data.pageSize ?? pageSize,
+        totalPages: data.totalPages ?? 0,
+        totals: data.totals,
+      });
+      if (data.page !== page) setPage(data.page);
     } catch (error) {
       setRows([]);
+      setMeta(null);
       setMessage(getErrorMessage(error, 'Failed to load collection list'));
     } finally {
       setLoading(false);
@@ -170,35 +218,41 @@ export default function MonthlyCollectionPage() {
 
   useEffect(() => {
     // Deferred to a microtask so the loader's setState is not synchronous
-    // within the effect (react-hooks/set-state-in-effect).
-    void Promise.resolve().then(loadCollection);
+    // within the effect (react-hooks/set-state-in-effect). A short debounce
+    // keeps typing in the search box from firing a request per keystroke.
+    const delay = search ? 300 : 0;
+    const t = setTimeout(() => {
+      void Promise.resolve().then(loadLedger);
+    }, delay);
+    return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSchoolId, activeYearId, month, classId, sectionId]);
+  }, [activeSchoolId, activeYearId, month, classId, sectionId, search, page, pageSize]);
 
   const sectionOptions = useMemo(() => {
     const cls = classes.find((c) => c.id === classId);
     return (cls?.sections ?? []).map((s) => ({ value: s.id, label: s.name }));
   }, [classes, classId]);
 
-  const openCollect = async (row: CollectionRow) => {
+  const openCollect = async (row: LedgerRow) => {
+    if (!row.fee) return;
     setCollectTarget(row);
     setHeadDues([]);
     setHeadAllocs({});
     setAmountNotice('');
     setCollectForm({
-      paymentMethod: 'cash',
+      paymentMethod: 'mfs',
       transactionRef: row.student.referenceNumber ?? '',
       bankName: '',
       paymentTransactionId: '',
       paymentDate: new Date().toISOString().slice(0, 10),
     });
-    if (!row.currentFee || !activeYearId) return;
+    if (!activeYearId) return;
     setLoadingDues(true);
     try {
       const { data } = await api.get(
         `/fee-collection/students/${row.student.id}/dues-by-head?academicYearId=${activeYearId}`,
       );
-      const monthEntry = (data.months ?? []).find((m: { id: string }) => m.id === row.currentFee?.id);
+      const monthEntry = (data.months ?? []).find((m: { id: string }) => m.id === row.fee?.id);
       const dues: HeadDue[] = monthEntry?.heads ?? [];
       setHeadDues(dues);
       const allocs: Record<string, { checked: boolean; amount: string }> = {};
@@ -206,13 +260,15 @@ export default function MonthlyCollectionPage() {
       setHeadAllocs(allocs);
     } catch {
       // fallback: distribute the month's remaining due proportionally
-      const payableTotal = row.currentFee.breakdown.reduce((s, b) => s + b.payable, 0);
+      const currentFee = row.fee;
+      if (!currentFee) return;
+      const payableTotal = currentFee.breakdown.reduce((s, b) => s + b.payable, 0);
       const allocs: Record<string, { checked: boolean; amount: string }> = {};
-      for (const b of row.currentFee.breakdown) {
+      for (const b of currentFee.breakdown) {
         const share = payableTotal > 0 ? b.payable / payableTotal : 0;
         allocs[b.feeHeadId] = {
           checked: true,
-          amount: String(Math.round(row.currentFee.dueAmount * share * 100) / 100),
+          amount: String(Math.round(currentFee.dueAmount * share * 100) / 100),
         };
       }
       setHeadAllocs(allocs);
@@ -247,7 +303,7 @@ export default function MonthlyCollectionPage() {
   );
 
   const handleCollect = async () => {
-    if (!collectTarget?.currentFee) return;
+    if (!collectTarget?.fee) return;
     if (selectedAllocations.length === 0 || allocTotal <= 0) {
       alert('Select at least one fee head to pay');
       return;
@@ -260,7 +316,7 @@ export default function MonthlyCollectionPage() {
         return;
       }
     }
-    const feeId = collectTarget.currentFee.id;
+    const feeId = collectTarget.fee.id;
     if (idempotencyRef.current?.feeId !== feeId && typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
       idempotencyRef.current = { feeId, key: crypto.randomUUID() };
     }
@@ -284,7 +340,7 @@ export default function MonthlyCollectionPage() {
         fee: data.fee,
       });
       setCollectTarget(null);
-      loadCollection();
+      loadLedger();
     } catch (error) {
       alert(getErrorMessage(error, 'Payment failed'));
     } finally {
@@ -292,37 +348,67 @@ export default function MonthlyCollectionPage() {
     }
   };
 
-  // Search matches any one of: name, roll, admission number (ID), reference
-  // number or guardian phone — case-insensitive substring.
-  const filteredRows = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter((r) => {
-      const s = r.student;
-      return (
-        (s.name ?? '').toLowerCase().includes(q) ||
-        (s.admissionNumber ?? '').toLowerCase().includes(q) ||
-        (s.rollNumber != null && String(s.rollNumber).includes(q)) ||
-        (s.referenceNumber ?? '').toLowerCase().includes(q) ||
-        (s.guardianPhone ?? '').toLowerCase().includes(q)
-      );
-    });
-  }, [rows, search]);
+  const exportExcel = async () => {
+    if (!activeSchoolId || !activeYearId) return;
+    setExporting(true);
+    try {
+      // Fetch every page of the current filter (school, year, month, class,
+      // section and search all included) so the sheet holds the whole
+      // filtered list, not just the visible page.
+      const first = await api.get(`/fee-collection/monthly-ledger?${buildParams(1, EXPORT_PAGE_SIZE)}`);
+      const all: LedgerRow[] = [...(first.data.rows ?? [])];
+      const totalPages: number = first.data.totalPages ?? 1;
+      for (let p = 2; p <= totalPages; p++) {
+        const { data } = await api.get(`/fee-collection/monthly-ledger?${buildParams(p, EXPORT_PAGE_SIZE)}`);
+        all.push(...(data.rows ?? []));
+      }
 
-  const totals = useMemo(() => {
-    return filteredRows.reduce(
-      (acc, r) => {
-        acc.base += r.currentFee?.baseAmount ?? 0;
-        acc.discount += r.currentFee?.discountAmount ?? 0;
-        acc.payable += r.currentFee?.payableAmount ?? 0;
-        acc.paid += r.currentFee?.paidAmount ?? 0;
-        acc.due += r.currentFee?.dueAmount ?? 0;
-        acc.prev += r.previousDue;
-        return acc;
-      },
-      { base: 0, discount: 0, payable: 0, paid: 0, due: 0, prev: 0 },
-    );
-  }, [filteredRows]);
+      const header = [
+        'Student', 'Admission No', 'Reference No', 'Class', 'Section', 'Roll',
+        'Guardian Phone', 'Month', 'Gross Fee', 'Discount', 'Payable', 'Paid',
+        'Due', 'Previous Due', 'Total Due', 'Status',
+      ];
+      const aoa: (string | number)[][] = [
+        header,
+        ...all.map((r) => [
+          r.student.name,
+          r.student.admissionNumber,
+          r.student.referenceNumber ?? '',
+          r.student.className ?? '',
+          r.student.sectionName ?? '',
+          r.student.rollNumber ?? '',
+          r.student.guardianPhone ?? '',
+          r.fee ? monthName(r.fee.month) : 'Not generated',
+          r.fee?.baseAmount ?? 0,
+          r.fee?.discountAmount ?? 0,
+          r.fee?.payableAmount ?? 0,
+          r.fee?.paidAmount ?? 0,
+          r.fee?.dueAmount ?? 0,
+          r.previousDue,
+          r.totalDue,
+          r.fee?.status ?? 'not generated',
+        ]),
+      ];
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws['!cols'] = [
+        { wch: 24 }, { wch: 14 }, { wch: 14 }, { wch: 12 }, { wch: 12 }, { wch: 8 },
+        { wch: 16 }, { wch: 12 }, { wch: 12 }, { wch: 10 }, { wch: 12 }, { wch: 12 },
+        { wch: 10 }, { wch: 13 }, { wch: 12 }, { wch: 12 },
+      ];
+      XLSX.utils.book_append_sheet(wb, ws, 'Monthly Collection');
+      // Server-provided label, sanitized so it can never carry path characters.
+      const safeYear = (activeYearName || 'export').replace(/[^A-Za-z0-9._-]+/g, '-');
+      XLSX.writeFile(wb, `monthly-collection-${safeYear}.xlsx`);
+    } catch (error) {
+      alert(getErrorMessage(error, 'Excel export failed'));
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const totals = meta?.totals;
+  const showTable = !!activeSchoolId && !!activeYearId;
 
   return (
     <>
@@ -330,64 +416,85 @@ export default function MonthlyCollectionPage() {
         title="Monthly Collection"
         subtitle="Generate fees and collect monthly payments"
         actions={
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={!activeSchoolId || !activeYearId}
-            onClick={async () => {
-              try {
-                const body = {
-                  schoolId: activeSchoolId,
-                  academicYearId: activeYearId,
-                  month: parseInt(month, 10),
-                  classId: classId || undefined,
-                };
-                const { data } = await api.post('/fee-collection/generate', body);
-                // Generate skips months that already exist — the recalculate
-                // pass is what makes later discount/structure changes show up
-                // on unpaid rows of the already-generated months.
-                let refreshed = '';
-                try {
-                  const { data: recalc } = await api.post('/fee-collection/recalculate', body);
-                  if (recalc?.updated) refreshed = `, refreshed ${recalc.updated} unpaid record(s)`;
-                } catch {
-                  // recalculation is best-effort — generation result still stands
+          <>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={!showTable || exporting}
+              onClick={exportExcel}
+            >
+              <Download size={14} className="mr-1" /> {exporting ? 'Preparing…' : 'Download Excel'}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={!showTable || !month}
+              title={!month ? 'Select a month to generate fees' : undefined}
+              onClick={async () => {
+                if (!month) {
+                  alert('Select a month to generate fees');
+                  return;
                 }
-                const failedCount = Array.isArray(data.failed) ? data.failed.length : 0;
-                const failedDetail = failedCount
-                  ? ` — failed: ${data.failed.map((f: { admissionNumber: string; reason: string }) => `${f.admissionNumber} (${f.reason})`).join('; ')}`
-                  : '';
-                const notAdmittedNote = data.notAdmitted
-                  ? `, ${data.notAdmitted} student(s) not yet admitted in this month skipped`
-                  : '';
-                setMessage(`Generated ${data.created} fee record(s) (${data.skipped} already existed${notAdmittedNote})${refreshed}.${failedDetail}`);
-                loadCollection();
-              } catch (error) {
-                alert(getErrorMessage(error, 'Fee generation failed'));
-              }
-            }}
-          >
-            Generate / Refresh Fees
-          </Button>
+                try {
+                  const body = {
+                    schoolId: activeSchoolId,
+                    academicYearId: activeYearId,
+                    month: parseInt(month, 10),
+                    classId: classId || undefined,
+                  };
+                  const { data } = await api.post('/fee-collection/generate', body);
+                  // Generate skips months that already exist — the recalculate
+                  // pass is what makes later discount/structure changes show up
+                  // on unpaid rows of the already-generated months.
+                  let refreshed = '';
+                  try {
+                    const { data: recalc } = await api.post('/fee-collection/recalculate', body);
+                    if (recalc?.updated) refreshed = `, refreshed ${recalc.updated} unpaid record(s)`;
+                  } catch {
+                    // recalculation is best-effort — generation result still stands
+                  }
+                  const failedCount = Array.isArray(data.failed) ? data.failed.length : 0;
+                  const failedDetail = failedCount
+                    ? ` — failed: ${data.failed.map((f: { admissionNumber: string; reason: string }) => `${f.admissionNumber} (${f.reason})`).join('; ')}`
+                    : '';
+                  const notAdmittedNote = data.notAdmitted
+                    ? `, ${data.notAdmitted} student(s) not yet admitted in this month skipped`
+                    : '';
+                  setMessage(`Generated ${data.created} fee record(s) (${data.skipped} already existed${notAdmittedNote})${refreshed}.${failedDetail}`);
+                  loadLedger();
+                } catch (error) {
+                  alert(getErrorMessage(error, 'Fee generation failed'));
+                }
+              }}
+            >
+              Generate / Refresh Fees
+            </Button>
+          </>
         }
       />
       <div className="page-container">
         <Card className="mb-4">
           <CardContent className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-6">
-            <Select label="School" value={activeSchoolId} onChange={setSchoolId} placeholder="Select school" options={schools.map((s) => ({ value: s.id, label: s.name }))} />
-            <Select label="Academic Year" value={activeYearId} onChange={setAcademicYearId} placeholder="Select year" options={years.map((y) => ({ value: y.id, label: y.name }))} />
-            <MonthSelect value={month} onChange={setMonth} />
+            <Select label="School" value={activeSchoolId} onChange={(v) => { setSchoolId(v); setPage(1); }} placeholder="Select school" options={schools.map((s) => ({ value: s.id, label: s.name }))} />
+            <Select label="Academic Year" value={activeYearId} onChange={(v) => { setAcademicYearId(v); setPage(1); }} placeholder="Select year" options={years.map((y) => ({ value: y.id, label: `${y.name}${y.status === 'active' ? ' (active)' : ''}` }))} />
+            <Select
+              label="Month"
+              value={month}
+              onChange={(v) => { setMonth(v); setPage(1); }}
+              options={[{ value: '', label: 'All months' }, ...MONTHS.map((m) => ({ value: String(m.value), label: m.label }))]}
+            />
             <Select
               label="Class"
               value={classId}
               onChange={(v) => {
                 setClassId(v);
                 setSectionId('');
+                setPage(1);
               }}
-              placeholder="Select class"
+              placeholder="All classes"
               options={classes.map((c) => ({ value: c.id, label: c.name }))}
             />
-            <Select label="Section" value={sectionId} onChange={setSectionId} placeholder="All sections" options={sectionOptions} />
+            <Select label="Section" value={sectionId} onChange={(v) => { setSectionId(v); setPage(1); }} placeholder="All sections" options={sectionOptions} />
             <Input
               label="Search"
               value={search}
@@ -399,8 +506,10 @@ export default function MonthlyCollectionPage() {
 
         {message && <p className="mb-3 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">{message}</p>}
 
-        {!classId ? (
-          <p className="py-12 text-center text-sm text-gray-400">Select a class to list students</p>
+        {!activeSchoolId ? (
+          <p className="py-12 text-center text-sm text-gray-400">Select a school to list the monthly collection</p>
+        ) : !activeYearId ? (
+          <p className="py-12 text-center text-sm text-gray-400">Select an academic year</p>
         ) : loading ? (
           <div className="flex h-40 items-center justify-center">
             <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
@@ -414,6 +523,7 @@ export default function MonthlyCollectionPage() {
                     <tr>
                       <th className="px-4 py-3">Student</th>
                       <th className="px-4 py-3">Reference No</th>
+                      <th className="px-4 py-3">Month</th>
                       <th className="px-4 py-3">Gross Total Fee</th>
                       <th className="px-4 py-3">Discount</th>
                       <th className="px-4 py-3">Payable</th>
@@ -426,12 +536,10 @@ export default function MonthlyCollectionPage() {
                   </thead>
                   <tbody className="divide-y">
                     {rows.length === 0 ? (
-                      <tr><td colSpan={10} className="px-4 py-12 text-center text-gray-400">No students — add students or generate fees</td></tr>
-                    ) : filteredRows.length === 0 ? (
-                      <tr><td colSpan={10} className="px-4 py-12 text-center text-gray-400">No students match your search</td></tr>
+                      <tr><td colSpan={11} className="px-4 py-12 text-center text-gray-400">No students — add students or generate fees</td></tr>
                     ) : (
-                      filteredRows.map((row) => (
-                        <tr key={row.student.id} className="hover:bg-gray-50">
+                      rows.map((row) => (
+                        <tr key={`${row.student.id}-${row.fee?.month ?? 'none'}`} className="hover:bg-gray-50">
                           <td className="px-4 py-3">
                             <p className="font-medium text-gray-900">
                               {row.student.name}
@@ -447,25 +555,30 @@ export default function MonthlyCollectionPage() {
                             </p>
                           </td>
                           <td className="px-4 py-3 font-mono text-xs">{row.student.referenceNumber ?? '-'}</td>
-                          <td className="px-4 py-3">{row.currentFee ? formatBDT(row.currentFee.baseAmount) : '-'}</td>
-                          <td className="px-4 py-3">{row.currentFee ? formatBDT(row.currentFee.discountAmount) : '-'}</td>
-                          <td className="px-4 py-3">{row.currentFee ? formatBDT(row.currentFee.payableAmount) : '-'}</td>
-                          <td className="px-4 py-3">{row.currentFee ? formatBDT(row.currentFee.paidAmount) : '-'}</td>
-                          <td className={`px-4 py-3 font-medium ${row.currentFee && row.currentFee.dueAmount > 0 ? 'text-red-600' : ''}`}>
-                            {row.currentFee ? formatBDT(row.currentFee.dueAmount) : '-'}
+                          <td className="px-4 py-3">{row.fee ? monthName(row.fee.month) : '-'}</td>
+                          <td className="px-4 py-3">{row.fee ? formatBDT(row.fee.baseAmount) : '-'}</td>
+                          <td className="px-4 py-3">{row.fee ? formatBDT(row.fee.discountAmount) : '-'}</td>
+                          <td className="px-4 py-3">{row.fee ? formatBDT(row.fee.payableAmount) : '-'}</td>
+                          <td className="px-4 py-3">{row.fee ? formatBDT(row.fee.paidAmount) : '-'}</td>
+                          <td className={`px-4 py-3 font-medium ${row.fee && row.fee.dueAmount > 0 ? 'text-red-600' : ''}`}>
+                            {row.fee ? formatBDT(row.fee.dueAmount) : '-'}
                           </td>
                           <td className={`px-4 py-3 ${row.previousDue > 0 ? 'font-medium text-orange-600' : ''}`}>
                             {formatBDT(row.previousDue)}
                           </td>
                           <td className="px-4 py-3">
-                            {row.currentFee && (
-                              <span className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${feeStatusBadge(row.currentFee.status)}`}>
-                                {row.currentFee.status}
+                            {row.fee ? (
+                              <span className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${feeStatusBadge(row.fee.status)}`}>
+                                {row.fee.status}
+                              </span>
+                            ) : (
+                              <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-500">
+                                not generated
                               </span>
                             )}
                           </td>
                           <td className="px-4 py-3">
-                            {row.currentFee && row.currentFee.dueAmount > 0 && (
+                            {row.fee && row.fee.dueAmount > 0 && (
                               <Button size="sm" onClick={() => openCollect(row)}>
                                 <HandCoins size={14} className="mr-1" /> Collect
                               </Button>
@@ -475,10 +588,11 @@ export default function MonthlyCollectionPage() {
                       ))
                     )}
                   </tbody>
-                  {filteredRows.length > 0 && (
+                  {totals && rows.length > 0 && (
                     <tfoot className="border-t bg-gray-50 text-sm font-semibold">
                       <tr>
-                        <td className="px-4 py-2">Total</td>
+                        <td className="px-4 py-2">Total (all pages)</td>
+                        <td className="px-4 py-2"></td>
                         <td className="px-4 py-2"></td>
                         <td className="px-4 py-2">{formatBDT(totals.base)}</td>
                         <td className="px-4 py-2">{formatBDT(totals.discount)}</td>
@@ -492,6 +606,35 @@ export default function MonthlyCollectionPage() {
                   )}
                 </table>
               </div>
+              {meta && meta.total > 0 && (
+                <div className="flex flex-col items-center justify-between gap-3 border-t px-4 py-3 text-sm sm:flex-row">
+                  <p className="text-gray-500">
+                    Showing {(meta.page - 1) * meta.pageSize + 1}–{Math.min(meta.page * meta.pageSize, meta.total)} of {meta.total} record(s)
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <select
+                      className="h-8 rounded-lg border border-gray-300 bg-white px-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/15"
+                      value={String(pageSize)}
+                      onChange={(e) => {
+                        setPageSize(parseInt(e.target.value, 10));
+                        setPage(1);
+                      }}
+                      aria-label="Rows per page"
+                    >
+                      {PAGE_SIZE_OPTIONS.map((n) => (
+                        <option key={n} value={n}>{n} / page</option>
+                      ))}
+                    </select>
+                    <Button size="sm" variant="outline" disabled={meta.page <= 1} onClick={() => setPage(meta.page - 1)}>
+                      Previous
+                    </Button>
+                    <span className="text-xs text-gray-500">Page {meta.page} of {meta.totalPages}</span>
+                    <Button size="sm" variant="outline" disabled={meta.page >= meta.totalPages} onClick={() => setPage(meta.page + 1)}>
+                      Next
+                    </Button>
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
         )}
@@ -507,9 +650,9 @@ export default function MonthlyCollectionPage() {
               </p>
               <p className="text-gray-500">
                 {collectTarget.student.className} · Section {collectTarget.student.sectionName ?? '-'} ·{' '}
-                {monthName(parseInt(month, 10))}
+                {collectTarget.fee ? monthName(collectTarget.fee.month) : ''}
               </p>
-              {collectTarget.currentFee && (
+              {collectTarget.fee && (
                 <div className="mt-3">
                   {loadingDues ? (
                     <p className="py-2 text-xs text-gray-400">Loading head-wise dues…</p>
