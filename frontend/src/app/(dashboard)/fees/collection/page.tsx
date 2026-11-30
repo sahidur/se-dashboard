@@ -94,7 +94,7 @@ interface ReceiptData {
 // The Excel export always fetches the full filtered list page by page, so
 // the sheet never depends on what happens to be rendered on screen.
 const EXPORT_PAGE_SIZE = 200;
-const PAGE_SIZE_OPTIONS = [25, 50, 100, 200];
+const PAGE_SIZE_OPTIONS = [10, 25, 50, 100, 200];
 
 export default function MonthlyCollectionPage() {
   const { data: schools = [] } = useSchools();
@@ -112,7 +112,7 @@ export default function MonthlyCollectionPage() {
   const [rows, setRows] = useState<LedgerRow[]>([]);
   const [meta, setMeta] = useState<PageMeta | null>(null);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(50);
+  const [pageSize, setPageSize] = useState(10);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [search, setSearch] = useState('');
