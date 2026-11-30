@@ -363,14 +363,18 @@ export default function MonthlyCollectionPage() {
         all.push(...(data.rows ?? []));
       }
 
+      // The ledger is always fetched for the one selected school, so the
+      // school name is the same on every exported row.
+      const schoolName = schools.find((s) => s.id === activeSchoolId)?.name ?? '';
       const header = [
-        'Student', 'Admission No', 'Reference No', 'Class', 'Section', 'Roll',
-        'Guardian Phone', 'Month', 'Gross Fee', 'Discount', 'Payable', 'Paid',
-        'Due', 'Previous Due', 'Total Due', 'Status',
+        'School', 'Student', 'Admission No', 'Reference No', 'Class', 'Section',
+        'Roll', 'Guardian Phone', 'Month', 'Gross Fee', 'Discount', 'Payable',
+        'Paid', 'Due', 'Previous Due', 'Total Due', 'Status',
       ];
       const aoa: (string | number)[][] = [
         header,
         ...all.map((r) => [
+          schoolName,
           r.student.name,
           r.student.admissionNumber,
           r.student.referenceNumber ?? '',
@@ -392,9 +396,9 @@ export default function MonthlyCollectionPage() {
       const wb = XLSX.utils.book_new();
       const ws = XLSX.utils.aoa_to_sheet(aoa);
       ws['!cols'] = [
-        { wch: 24 }, { wch: 14 }, { wch: 14 }, { wch: 12 }, { wch: 12 }, { wch: 8 },
-        { wch: 16 }, { wch: 12 }, { wch: 12 }, { wch: 10 }, { wch: 12 }, { wch: 12 },
-        { wch: 10 }, { wch: 13 }, { wch: 12 }, { wch: 12 },
+        { wch: 30 }, { wch: 24 }, { wch: 14 }, { wch: 14 }, { wch: 12 }, { wch: 12 },
+        { wch: 8 }, { wch: 16 }, { wch: 12 }, { wch: 12 }, { wch: 10 }, { wch: 12 },
+        { wch: 12 }, { wch: 10 }, { wch: 13 }, { wch: 12 }, { wch: 12 },
       ];
       XLSX.utils.book_append_sheet(wb, ws, 'Monthly Collection');
       // Server-provided label, sanitized so it can never carry path characters.
