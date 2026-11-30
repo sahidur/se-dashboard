@@ -425,6 +425,28 @@ export class FeeCollectionService {
         ctx,
         fee.month,
       );
+      // A recalculation must never degrade to the legacy month-only selection
+      // for rows that carry admission-rule billing: such rows hold catch-up
+      // heads (e.g. an Admission Fee billed in the admission month) that the
+      // legacy selection does not produce, and rebuilding without the context
+      // silently DELETES that billing — a real money loss, not a re-price
+      // (this exact sequence once stripped a paid February package down to
+      // three monthly heads). So:
+      //  - rules on + context missing (student/year unresolvable): skip the
+      //    row entirely — only the reconcile may touch it;
+      //  - rules off (legacy mode): rows whose stored heads exceed the legacy
+      //    selection were billed under the rules — leave them to the reconcile
+      //    too; plain legacy rows still re-price normally.
+      if (!ctx) {
+        const selectedHeadIds = new Set(rows.map((r) => r.feeHeadId));
+        const hasRuleDrivenHeads = (fee.breakdown ?? []).some(
+          (l) => !selectedHeadIds.has(l.feeHeadId),
+        );
+        if (isAdmissionRulesEnabled() || hasRuleDrivenHeads) {
+          skipped++;
+          continue;
+        }
+      }
       const applicableDiscounts = discounts.filter(
         (d) => d.academicYearId === fee.academicYearId,
       );
