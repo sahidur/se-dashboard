@@ -45,6 +45,8 @@ interface NavItem {
   href: string;
   icon: React.ElementType;
   module?: string | string[]; // permission module(s) to check (array = OR)
+  /** Optional per-page resource — a page-scoped grant unlocks just this item. */
+  resource?: string;
   exact?: boolean;
 }
 
@@ -134,24 +136,28 @@ const navigation: NavEntry[] = [
         href: '/fees/collection',
         icon: HandCoins,
         module: 'fee-collection',
+        resource: 'monthly-collection',
       },
       {
         label: 'Payment History',
         href: '/fees/payments',
         icon: Receipt,
         module: 'fee-collection',
+        resource: 'payment-history',
       },
       {
         label: 'Fee Adjustments',
         href: '/fees/adjustments',
         icon: ClipboardCheck,
         module: 'fee-collection',
+        resource: 'fee-adjustments',
       },
       {
         label: 'Fee Structure',
         href: '/fees/structure',
         icon: FileSpreadsheet,
         module: ['fee-collection', 'fee-management'],
+        resource: 'fee-structure',
       },
       {
         label: 'Fee Heads',
@@ -178,42 +184,49 @@ const navigation: NavEntry[] = [
         href: '/reports/collection',
         icon: BarChart3,
         module: 'finance-reports',
+        resource: 'collection-report',
       },
       {
         label: 'Due Report',
         href: '/reports/dues',
         icon: AlertTriangle,
         module: 'finance-reports',
+        resource: 'dues-report',
       },
       {
         label: 'Class/Section-wise Collection',
         href: '/reports/class-wise',
         icon: BookOpen,
         module: 'finance-reports',
+        resource: 'class-wise-report',
       },
       {
         label: 'Fee Head Report',
         href: '/reports/fee-heads',
         icon: Tag,
         module: 'finance-reports',
+        resource: 'fee-head-report',
       },
       {
         label: 'Actual Target vs Actual Collected',
         href: '/reports/revenue',
         icon: Wallet,
         module: 'finance-reports',
+        resource: 'revenue-report',
       },
       {
         label: 'Planned Revenue Target',
         href: '/reports/planned-revenue',
         icon: Target,
         module: 'finance-reports',
+        resource: 'planned-revenue-report',
       },
       {
         label: 'Student Fee Ledger',
         href: '/reports/student-ledger',
         icon: FileText,
         module: 'finance-reports',
+        resource: 'student-ledger-report',
       },
     ],
   },
@@ -353,15 +366,17 @@ export function Sidebar({
     setExpandedGroups((prev) => ({ ...prev, [label]: !prev[label] }));
   };
 
-  const canAccess = (item: { module?: string | string[] }) => {
+  const canAccess = (item: { module?: string | string[]; resource?: string }) => {
     // Items without a module restriction are visible to all authenticated users
     if (!item.module) return true;
     // Super Admin always sees everything
     if (hasAnyRole('Super Admin')) return true;
     // Every other item is purely permission-driven via Role Management.
-    // An array means OR — any one granted module unlocks the item.
+    // An array means OR — any one granted module unlocks the item. A
+    // page-scoped grant (module+resource) unlocks just that page; an
+    // umbrella module grant unlocks every page of the module.
     const modules = Array.isArray(item.module) ? item.module : [item.module];
-    return modules.some((m) => hasPermission(m, 'read'));
+    return modules.some((m) => hasPermission(m, 'read', item.resource));
   };
 
   const isActive = (href: string) =>

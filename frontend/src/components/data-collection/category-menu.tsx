@@ -65,6 +65,8 @@ interface MenuChildLink {
   href: string;
   icon: LucideIcon;
   module: string | string[]; // permission module(s) to check (array = OR)
+  /** Optional per-page resource — a page-scoped grant unlocks just this link. */
+  resource?: string;
 }
 
 interface MenuLinkCategory {
@@ -84,10 +86,10 @@ const LINK_CATEGORIES: MenuLinkCategory[] = [
     color: 'from-amber-500 to-amber-600',
     ring: 'ring-amber-100',
     children: [
-      { label: 'Monthly Collection', href: '/fees/collection', icon: HandCoins, module: 'fee-collection' },
-      { label: 'Payment History', href: '/fees/payments', icon: Receipt, module: 'fee-collection' },
-      { label: 'Fee Adjustments', href: '/fees/adjustments', icon: ClipboardCheck, module: 'fee-collection' },
-      { label: 'Fee Structure', href: '/fees/structure', icon: FileSpreadsheet, module: ['fee-collection', 'fee-management'] },
+      { label: 'Monthly Collection', href: '/fees/collection', icon: HandCoins, module: 'fee-collection', resource: 'monthly-collection' },
+      { label: 'Payment History', href: '/fees/payments', icon: Receipt, module: 'fee-collection', resource: 'payment-history' },
+      { label: 'Fee Adjustments', href: '/fees/adjustments', icon: ClipboardCheck, module: 'fee-collection', resource: 'fee-adjustments' },
+      { label: 'Fee Structure', href: '/fees/structure', icon: FileSpreadsheet, module: ['fee-collection', 'fee-management'], resource: 'fee-structure' },
       { label: 'Fee Heads', href: '/fees/fee-heads', icon: Tag, module: ['fee-collection', 'fee-management'] },
       { label: 'Academic Years', href: '/fees/academic-years', icon: CalendarRange, module: ['fee-collection', 'fee-management'] },
     ],
@@ -99,13 +101,13 @@ const LINK_CATEGORIES: MenuLinkCategory[] = [
     color: 'from-sky-500 to-sky-600',
     ring: 'ring-sky-100',
     children: [
-      { label: 'Collection Report', href: '/reports/collection', icon: BarChart3, module: 'finance-reports' },
-      { label: 'Due Report', href: '/reports/dues', icon: AlertTriangle, module: 'finance-reports' },
-      { label: 'Class/Section-wise Collection', href: '/reports/class-wise', icon: BookOpen, module: 'finance-reports' },
-      { label: 'Fee Head Report', href: '/reports/fee-heads', icon: Tag, module: 'finance-reports' },
-      { label: 'Actual Target vs Actual Collected', href: '/reports/revenue', icon: Wallet, module: 'finance-reports' },
-      { label: 'Planned Revenue Target', href: '/reports/planned-revenue', icon: Target, module: 'finance-reports' },
-      { label: 'Student Fee Ledger', href: '/reports/student-ledger', icon: FileText, module: 'finance-reports' },
+      { label: 'Collection Report', href: '/reports/collection', icon: BarChart3, module: 'finance-reports', resource: 'collection-report' },
+      { label: 'Due Report', href: '/reports/dues', icon: AlertTriangle, module: 'finance-reports', resource: 'dues-report' },
+      { label: 'Class/Section-wise Collection', href: '/reports/class-wise', icon: BookOpen, module: 'finance-reports', resource: 'class-wise-report' },
+      { label: 'Fee Head Report', href: '/reports/fee-heads', icon: Tag, module: 'finance-reports', resource: 'fee-head-report' },
+      { label: 'Actual Target vs Actual Collected', href: '/reports/revenue', icon: Wallet, module: 'finance-reports', resource: 'revenue-report' },
+      { label: 'Planned Revenue Target', href: '/reports/planned-revenue', icon: Target, module: 'finance-reports', resource: 'planned-revenue-report' },
+      { label: 'Student Fee Ledger', href: '/reports/student-ledger', icon: FileText, module: 'finance-reports', resource: 'student-ledger-report' },
     ],
   },
 ];
@@ -171,13 +173,13 @@ export function CategoryMenu({ schoolId, schoolName, schoolCode, schoolCategory 
 
   // Finance-module link categories: visible only when the role can read at
   // least one of the destinations (array = OR, same rule as the sidebar).
-  const canReadModule = (m: string | string[]) => {
+  const canReadModule = (m: string | string[], resource?: string) => {
     const modules = Array.isArray(m) ? m : [m];
-    return modules.some((mod) => hasPermission(mod, 'read'));
+    return modules.some((mod) => hasPermission(mod, 'read', resource));
   };
   const visibleLinkCategories = LINK_CATEGORIES.map((cat) => ({
     ...cat,
-    children: cat.children.filter((c) => canReadModule(c.module)),
+    children: cat.children.filter((c) => canReadModule(c.module, c.resource)),
   })).filter((cat) => cat.children.length > 0);
 
   const clearTimers = () => {

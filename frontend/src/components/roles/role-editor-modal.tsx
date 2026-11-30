@@ -17,6 +17,13 @@ import {
   ALL_DC_FORM_RESOURCES,
   groupDcFormResources,
 } from '@/lib/data-collection-forms';
+import {
+  FEE_COLLECTION_PAGES,
+  FEE_MANAGEMENT_PAGES,
+  FINANCE_REPORT_PAGES,
+  PAGE_RESOURCES_BY_MODULE,
+  type PagePermission,
+} from '@/lib/fee-page-permissions';
 
 const MODULE_GROUPS: {
   label: string;
@@ -27,6 +34,8 @@ const MODULE_GROUPS: {
     description?: string;
     /** Optional per-question resource — grant is scoped to module+resource. */
     resource?: string;
+    /** Menu pages grantable individually (module+resource scoped). */
+    pages?: PagePermission[];
   }[];
 }[] = [
   {
@@ -95,19 +104,22 @@ const MODULE_GROUPS: {
         key: 'fee-management',
         label: 'Fee Management',
         description:
-          'Academic years, fee heads, class fee structure grids, and student discounts',
+          'Academic years, fee heads, class fee structure grids, and student discounts. Expand for per-page grants — an umbrella grant covers every page.',
+        pages: FEE_MANAGEMENT_PAGES,
       },
       {
         key: 'fee-collection',
         label: 'Fee Collection',
         description:
-          'Generate monthly fee snapshots, collect payments, receipts, and student dues. "Delete" = cancel a payment / void a receipt.',
+          'Generate monthly fee snapshots, collect payments, receipts, and student dues. "Delete" = cancel a payment / void a receipt. Expand to grant the Monthly Collection, Payment History or Fee Adjustments pages individually.',
+        pages: FEE_COLLECTION_PAGES,
       },
       {
         key: 'finance-reports',
         label: 'Finance Reports',
         description:
-          'Collection, dues, class-wise, fee-head, revenue and student ledger reports. "Create" = save AOP planned revenue targets.',
+          'Collection, dues, class-wise, fee-head, revenue and student ledger reports. "Create" = save AOP planned revenue targets. Expand to grant each report page individually.',
+        pages: FINANCE_REPORT_PAGES,
       },
     ],
   },
@@ -245,7 +257,9 @@ export function RoleEditorModal({
 }: RoleEditorModalProps) {
   const [tab, setTab] = useState<'details' | 'permissions'>('details');
   const [search, setSearch] = useState('');
-  const [dcFormsExpanded, setDcFormsExpanded] = useState(false);
+  const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({});
+  const toggleModuleExpanded = (key: string) =>
+    setExpandedModules((prev) => ({ ...prev, [key]: !prev[key] }));
 
   // State resets are handled by the parent remounting this component via a
   // `key` whenever the modal is opened.
@@ -482,14 +496,15 @@ export function RoleEditorModal({
                           group.modules.some((m) => {
                             if (p.module !== m.key) return false;
                             if (m.resource) return p.resource === m.resource;
-                            // Umbrella module rows match wildcard grants;
-                            // the data-collection row also aggregates its
-                            // per-form grants (per-question grants belong
-                            // to their own group).
+                            // Umbrella module rows match wildcard grants and
+                            // aggregate their granular grants: per-form DC
+                            // grants (per-question grants belong to their own
+                            // group) and per-page fee/finance grants.
                             return (
                               !p.resource ||
                               (p.module === 'data-collection' &&
-                                !PER_QUESTION_RESOURCES.has(p.resource))
+                                !PER_QUESTION_RESOURCES.has(p.resource)) ||
+                              (PAGE_RESOURCES_BY_MODULE[p.module]?.has(p.resource) ?? false)
                             );
                           }),
                         ).length
@@ -510,13 +525,14 @@ export function RoleEditorModal({
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
-                              {module.key === 'data-collection' && !module.resource ? (
+                              {(module.key === 'data-collection' && !module.resource) ||
+                              module.pages ? (
                                 <button
                                   type="button"
-                                  onClick={() => setDcFormsExpanded((v) => !v)}
+                                  onClick={() => toggleModuleExpanded(module.key)}
                                   className="flex items-center gap-1 text-left text-sm font-semibold text-gray-800 hover:text-brand-700"
                                 >
-                                  {dcFormsExpanded ? (
+                                  {expandedModules[module.key] ? (
                                     <ChevronDown size={14} className="text-gray-400" />
                                   ) : (
                                     <ChevronRight size={14} className="text-gray-400" />
@@ -580,8 +596,74 @@ export function RoleEditorModal({
                           </div>
                         </div>
 
+                        {/* Per-page grants (Fee Collection / Finance Reports pages) */}
+                        {module.pages && expandedModules[module.key] && (
+                          <div className="bg-teal-50/30 px-4 py-3">
+                            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                              {module.pages.map((page) => (
+                                <div
+                                  key={page.resource}
+                                  className={cn(
+                                    'flex items-center justify-between gap-2 rounded-xl border bg-white px-3 py-2 transition-colors',
+                                    hasAnyAction(module.key, page.resource)
+                                      ? 'border-teal-200'
+                                      : 'border-gray-100',
+                                  )}
+                                >
+                                  <div className="min-w-0">
+                                    <p className="truncate text-xs font-semibold text-gray-700">
+                                      {page.label}
+                                    </p>
+                                    {page.description && (
+                                      <p className="hidden truncate text-[10px] text-gray-400 sm:block">
+                                        {page.description}
+                                      </p>
+                                    )}
+                                  </div>
+                                  <div className="flex shrink-0 gap-1">
+                                    {ACTIONS.map((action) => (
+                                      <label key={action} className="cursor-pointer">
+                                        <input
+                                          type="checkbox"
+                                          className="peer sr-only"
+                                          checked={hasPermission(
+                                            module.key,
+                                            action,
+                                            page.resource,
+                                          )}
+                                          onChange={() =>
+                                            togglePermission(
+                                              module.key,
+                                              action,
+                                              page.resource,
+                                            )
+                                          }
+                                        />
+                                        <span
+                                          className={cn(
+                                            'flex h-6 w-6 select-none items-center justify-center rounded-md border border-gray-200 text-[9px] font-bold uppercase text-gray-400 transition-all hover:scale-110',
+                                            ACTION_STYLES[action],
+                                          )}
+                                          title={`${action} — ${page.label}`}
+                                        >
+                                          {action[0]}
+                                        </span>
+                                      </label>
+                                    ))}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                            <p className="mt-2 text-[10px] leading-relaxed text-teal-700/70">
+                              Page-scoped grants unlock exactly that menu page. The
+                              umbrella {module.label} row above covers every page at
+                              once — tick it instead to grant the whole module.
+                            </p>
+                          </div>
+                        )}
+
                         {/* Per-form DC resources */}
-                        {module.key === 'data-collection' && !module.resource && dcFormsExpanded && (
+                        {module.key === 'data-collection' && !module.resource && expandedModules[module.key] && (
                           <div className="bg-violet-50/30 px-4 py-3">
                             {Object.entries(DC_FORM_GROUPS).map(
                               ([groupName, forms]) => (
@@ -697,8 +779,8 @@ export function RoleEditorModal({
         {/* Sticky footer */}
         <div className="flex items-center justify-between gap-3 border-t border-gray-100 bg-gray-50/80 px-5 py-4 sm:px-7">
           <p className="hidden text-xs text-gray-400 sm:block">
-            {ALL_DC_FORM_RESOURCES.length}+ granular grants · changes are
-            recorded in the audit trail
+            {ALL_DC_FORM_RESOURCES.length + FEE_COLLECTION_PAGES.length + FEE_MANAGEMENT_PAGES.length + FINANCE_REPORT_PAGES.length}+ granular
+            grants · changes are recorded in the audit trail
           </p>
           <div className="flex w-full gap-3 sm:w-auto">
             <Button variant="outline" onClick={onClose} className="flex-1 sm:flex-none">
