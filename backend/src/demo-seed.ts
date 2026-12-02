@@ -269,7 +269,6 @@ async function seedDemoData() {
             establishedYear: 2010,
             governmentApproval: true,
             totalTeachers: 8,
-            totalStudents: 60,
             isActive: true,
           },
           adminId,

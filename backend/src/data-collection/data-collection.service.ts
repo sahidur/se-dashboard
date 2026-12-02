@@ -54,6 +54,7 @@ import {
   UpsertFormDraftDto,
 } from './dto';
 import { StudentFee, StudentFeeStatus } from '../fee-collection/entities/student-fee.entity';
+import { Student } from '../students/entities/student.entity';
 import { AcademicYear } from '../fee-management/entities/academic-year.entity';
 import { FinanceReportsService } from '../fee-collection/finance-reports.service';
 import { UsersService } from '../users/users.service';
@@ -111,6 +112,7 @@ export class DataCollectionService {
     @InjectRepository(DcActivityParticipation) private activityPartRepo: Repository<DcActivityParticipation>,
     @InjectRepository(DcEventParticipation) private eventPartRepo: Repository<DcEventParticipation>,
     @InjectRepository(DcFormDraft) private formDraftRepo: Repository<DcFormDraft>,
+    @InjectRepository(Student) private studentCountRepo: Repository<Student>,
     @InjectRepository(StudentFee) private studentFeeRepo: Repository<StudentFee>,
     @InjectRepository(AcademicYear) private academicYearRepo: Repository<AcademicYear>,
     private financeReportsService: FinanceReportsService,
@@ -228,6 +230,28 @@ export class DataCollectionService {
 
   // ===================== School CRUD =====================
 
+  /**
+   * `total_students` on a school is OWNED by the Students module: it is always
+   * the live count of registered (non soft-deleted) students and can never be
+   * set or edited through the school API. Every school response is stamped
+   * with the freshly counted value here.
+   */
+  private async applyLiveStudentCounts(schools: DcSchool[]): Promise<void> {
+    if (schools.length === 0) return;
+    const rows = await this.studentCountRepo
+      .createQueryBuilder('student')
+      .select('student.schoolId', 'schoolId')
+      .addSelect('COUNT(*)', 'total')
+      .where('student.schoolId IN (:...ids)', { ids: schools.map((s) => s.id) })
+      .andWhere('student.deletedAt IS NULL')
+      .groupBy('student.schoolId')
+      .getRawMany<{ schoolId: string; total: string }>();
+    const counts = new Map(rows.map((r) => [r.schoolId, Number(r.total)]));
+    for (const school of schools) {
+      school.totalStudents = counts.get(school.id) ?? 0;
+    }
+  }
+
   async createSchool(dto: CreateDcSchoolDto, userId: string): Promise<DcSchool> {
     // Auto-generate code if not provided
     const code = dto.code || `SCH-${Date.now().toString(36).toUpperCase()}`;
@@ -265,22 +289,28 @@ export class DataCollectionService {
             { ...w, name: ILike(likeContains(search)) },
             { ...w, code: ILike(likeContains(search)) },
           ]);
-      return this.schoolRepo.find({
+      const found = await this.schoolRepo.find({
         where: searchClauses,
         relations,
         order: { createdAt: 'DESC' },
       });
+      await this.applyLiveStudentCounts(found);
+      return found;
     }
 
-    return this.schoolRepo.find({
+    const found = await this.schoolRepo.find({
       where: admin ? {} : baseWhere,
       relations,
       order: { createdAt: 'DESC' },
     });
+    await this.applyLiveStudentCounts(found);
+    return found;
   }
 
   async findOneSchool(id: string, userId: string, roles: string[]): Promise<DcSchool> {
-    return this.validateSchoolAccess(id, userId, roles);
+    const school = await this.validateSchoolAccess(id, userId, roles);
+    await this.applyLiveStudentCounts([school]);
+    return school;
   }
 
   /**

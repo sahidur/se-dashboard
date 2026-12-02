@@ -12,6 +12,7 @@ import { likeContains } from '../common/utils/like-utils';
 import { Student, StudentStatus, StudentGender } from './entities/student.entity';
 import { SchoolClass } from './entities/school-class.entity';
 import { SchoolSection } from './entities/section.entity';
+import { DcSchool } from '../data-collection/entities/dc-school.entity';
 import {
   FeeReconcileService,
   ReconcileSummary,
@@ -64,9 +65,26 @@ export class StudentsService {
     private readonly classesRepo: Repository<SchoolClass>,
     @InjectRepository(SchoolSection)
     private readonly sectionsRepo: Repository<SchoolSection>,
+    @InjectRepository(DcSchool)
+    private readonly dcSchoolsRepo: Repository<DcSchool>,
     @Optional()
     private readonly feeReconcile?: FeeReconcileService,
   ) {}
+
+  /**
+   * Keeps `dc_schools.total_students` truthful: the school's student counter
+   * is derived from the registered (non soft-deleted) student list, never
+   * from a manual entry. Called inside the caller's transaction when one is
+   * available.
+   */
+  private async syncSchoolStudentCount(
+    manager: EntityManager,
+    schoolId?: string | null,
+  ): Promise<void> {
+    if (!schoolId) return;
+    const total = await manager.count(Student, { where: { schoolId } });
+    await manager.update(DcSchool, schoolId, { totalStudents: total });
+  }
 
   /**
    * Re-applies the admission-date fee rules to one student inside the caller's
@@ -283,6 +301,7 @@ export class StudentsService {
         }),
       );
       const feeReconcile = await this.reconcileFees(manager, saved.id, userId);
+      await this.syncSchoolStudentCount(manager, saved.schoolId);
       return feeReconcile ? Object.assign(saved, { feeReconcile }) : saved;
     });
   }
@@ -364,6 +383,7 @@ export class StudentsService {
     };
 
     const { studentType, ...rest } = dto;
+    const oldSchoolId = student.schoolId;
     Object.assign(student, rest);
 
     this.normalizeStatusDetails(student, dto, before.status);
@@ -406,7 +426,12 @@ export class StudentsService {
       feeRelevantChange && !!this.feeReconcile && isAdmissionRulesEnabled();
 
     if (!this.feeReconcile || (!dropoutChange && !admissionRulesChange)) {
-      return this.studentsRepo.save(student);
+      const saved = await this.studentsRepo.save(student);
+      await this.syncSchoolStudentCount(this.dcSchoolsRepo.manager, saved.schoolId);
+      if (oldSchoolId && oldSchoolId !== saved.schoolId) {
+        await this.syncSchoolStudentCount(this.dcSchoolsRepo.manager, oldSchoolId);
+      }
+      return saved;
     }
     // Admission date / type / class / year / dropout changed: recalculate the
     // student's dues in the same transaction so the two can never disagree.
@@ -416,6 +441,10 @@ export class StudentsService {
         ? await this.feeReconcile!.applyDropoutCutoff(manager, id, { actorId: userId ?? null })
         : undefined;
       const feeReconcile = await this.reconcileFees(manager, id, userId);
+      await this.syncSchoolStudentCount(manager, saved.schoolId);
+      if (oldSchoolId && oldSchoolId !== saved.schoolId) {
+        await this.syncSchoolStudentCount(manager, oldSchoolId);
+      }
       const extra: { feeReconcile?: ReconcileSummary; dropoutFees?: DropoutCutoffSummary } = {};
       if (feeReconcile) extra.feeReconcile = feeReconcile;
       if (dropoutFees) extra.dropoutFees = dropoutFees;
@@ -468,6 +497,7 @@ export class StudentsService {
     // Students with financial history must not be hard-deleted; the whole
     // entity is soft-deleted here, keeping all payments/fees intact.
     await this.studentsRepo.softRemove(student);
+    await this.syncSchoolStudentCount(this.dcSchoolsRepo.manager, student.schoolId);
   }
 
   // ---------- Promotion / Transfer ----------
@@ -545,7 +575,13 @@ export class StudentsService {
     // This endpoint has no date/comment input: the transfer happens today.
     student.statusDate = new Date();
     student.statusComment = null;
-    return this.studentsRepo.save(student);
+    const previousSchoolId = student.schoolId;
+    const saved = await this.studentsRepo.save(student);
+    await this.syncSchoolStudentCount(this.dcSchoolsRepo.manager, saved.schoolId);
+    if (previousSchoolId && previousSchoolId !== saved.schoolId) {
+      await this.syncSchoolStudentCount(this.dcSchoolsRepo.manager, previousSchoolId);
+    }
+    return saved;
   }
 
   // ---------- Bulk upload ----------
@@ -757,6 +793,9 @@ export class StudentsService {
     // Late admissions get the months their class already has. Failures here
     // must not undo an import that is already committed - they are logged and
     // the dues can be re-applied per student.
+    if (inserted > 0) {
+      await this.syncSchoolStudentCount(this.dcSchoolsRepo.manager, dto.schoolId);
+    }
     if (inserted > 0 && this.feeReconcile && isAdmissionRulesEnabled()) {
       const saved = await this.studentsRepo.find({
         where: {

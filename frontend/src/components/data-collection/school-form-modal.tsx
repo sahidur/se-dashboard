@@ -113,7 +113,6 @@ const emptyForm = {
   upazila: '',
   governmentApproval: '',
   totalTeachers: '',
-  totalStudents: '',
   gradeCoverage: [] as string[],
 };
 
@@ -175,7 +174,6 @@ export function SchoolFormModal({
           governmentApproval:
             school.governmentApproval == null ? '' : school.governmentApproval ? 'yes' : 'no',
           totalTeachers: school.totalTeachers != null ? String(school.totalTeachers) : '',
-          totalStudents: school.totalStudents != null ? String(school.totalStudents) : '',
           gradeCoverage: parseGradeCoverage(school.gradeCoverage, school.schoolCategory || ''),
         });
       } else {
@@ -254,7 +252,6 @@ export function SchoolFormModal({
         governmentApproval:
           form.governmentApproval === '' ? undefined : form.governmentApproval === 'yes',
         totalTeachers: form.totalTeachers ? Number(form.totalTeachers) : undefined,
-        totalStudents: form.totalStudents ? Number(form.totalStudents) : undefined,
         gradeCoverage: form.gradeCoverage.length > 0 ? form.gradeCoverage.join(', ') : undefined,
       };
       if (school) {
@@ -457,13 +454,17 @@ export function SchoolFormModal({
             />
           </div>
           <div>
-            <label className={labelClass}>Total Number of Students</label>
+            <label className={labelClass}>
+              Total Number of Students
+              <span className="ml-2 text-xs font-normal text-gray-400">(auto-calculated)</span>
+            </label>
             <input
-              type="number"
-              value={form.totalStudents}
-              onChange={(e) => setForm({ ...form, totalStudents: e.target.value })}
-              placeholder="0"
-              className={selectClass}
+              type="text"
+              value={school ? String(school.totalStudents ?? 0) : '0'}
+              readOnly
+              disabled
+              className={`${selectClass} cursor-not-allowed bg-gray-50 text-gray-500`}
+              title="Derived from the registered student list — not editable"
             />
           </div>
         </div>

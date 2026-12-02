@@ -94,10 +94,9 @@ export class CreateDcSchoolDto {
   @IsNumber()
   totalTeachers?: number;
 
-  @IsOptional()
-  @Type(() => Number)
-  @IsNumber()
-  totalStudents?: number;
+  // `totalStudents` is deliberately NOT accepted here: it is derived from the
+  // registered student list (edu_students) and is never client-editable.
+  // The global whitelist+forbidNonWhitelisted pipe rejects attempts to send it.
 
   @IsOptional()
   @IsString()
