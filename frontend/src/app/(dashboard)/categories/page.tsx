@@ -118,8 +118,8 @@ export default function CategoriesPage() {
 
   if (loading) {
     return (
-      <div className="flex h-64 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
+      <div className="flex h-64 items-center justify-center" role="status" aria-live="polite">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" aria-hidden="true" />
       </div>
     );
   }
@@ -131,7 +131,7 @@ export default function CategoriesPage() {
         subtitle="Manage categories used in surveys"
         actions={
           <Button size="sm" onClick={openCreate}>
-            <Plus size={16} className="mr-1" /> Add Category
+            <Plus size={16} className="mr-1" aria-hidden="true" /> Add Category
           </Button>
         }
       />
@@ -145,7 +145,7 @@ export default function CategoriesPage() {
                 Create categories to organize your surveys.
               </p>
               <Button size="sm" className="mt-4" onClick={openCreate}>
-                <Plus size={14} className="mr-1" /> Create First Category
+                <Plus size={14} className="mr-1" aria-hidden="true" /> Create First Category
               </Button>
             </div>
           ) : (
@@ -157,6 +157,7 @@ export default function CategoriesPage() {
                       <GripVertical
                         size={16}
                         className="text-gray-300 cursor-grab"
+                        aria-hidden="true"
                       />
                       <div
                         className={`flex h-9 w-9 items-center justify-center rounded-lg ${
@@ -202,9 +203,10 @@ export default function CategoriesPage() {
                       </button>
                       <button
                         onClick={() => openEdit(cat)}
-                        className="rounded p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                        aria-label="Edit category"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-400 hover:bg-gray-100 hover:text-gray-600"
                       >
-                        <Edit size={16} />
+                        <Edit size={16} aria-hidden="true" />
                       </button>
                       <button
                         onClick={() =>
@@ -214,9 +216,10 @@ export default function CategoriesPage() {
                             name: cat.name,
                           })
                         }
-                        className="rounded p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-400 hover:bg-red-50 hover:text-red-600"
+                        aria-label="Delete category"
                       >
-                        <Trash2 size={16} />
+                        <Trash2 size={16} aria-hidden="true" />
                       </button>
                     </div>
                   </CardContent>
@@ -242,10 +245,11 @@ export default function CategoriesPage() {
             onChange={(e) => setForm({ ...form, name: e.target.value })}
           />
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-gray-700">
+            <label htmlFor="category-description" className="mb-1.5 block text-sm font-medium text-gray-700">
               Description
             </label>
             <textarea
+              id="category-description"
               placeholder="Optional description"
               value={form.description}
               onChange={(e) =>

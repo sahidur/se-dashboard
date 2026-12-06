@@ -399,7 +399,7 @@ export function MonitoringWizard({ form, schoolId, schoolName, existing, onSubmi
       <div>
         {step > HEADER_STEP ? (
           <Button type="button" variant="outline" onClick={prev} className="w-full min-h-10 sm:w-auto">
-            <ChevronLeft className="mr-1 h-4 w-4" /> Back
+            <ChevronLeft className="mr-1 h-4 w-4" aria-hidden="true" /> Back
           </Button>
         ) : (
           onCancel && (
@@ -411,11 +411,11 @@ export function MonitoringWizard({ form, schoolId, schoolName, existing, onSubmi
         {step < REVIEW_STEP ? (
           <Button type="button" onClick={next} className="w-full sm:w-auto">
             {step === ATTACH_STEP - 1 ? 'Add files & remarks' : step === ATTACH_STEP ? 'Review & finish' : 'Next'}
-            <ChevronRight className="ml-1 h-4 w-4" />
+            <ChevronRight className="ml-1 h-4 w-4" aria-hidden="true" />
           </Button>
         ) : (
           <Button type="button" onClick={handleSubmit} loading={submitting} className="w-full sm:w-auto">
-            <Send className="mr-1.5 h-4 w-4" />
+            <Send className="mr-1.5 h-4 w-4" aria-hidden="true" />
             {existing ? 'Update feedback' : 'Submit feedback'}
           </Button>
         )}
@@ -537,10 +537,10 @@ export function MonitoringWizard({ form, schoolId, schoolName, existing, onSubmi
                             opt.badge,
                           )}
                         >
-                          <Check className="h-3 w-3" />
+                          <Check className="h-3 w-3" aria-hidden="true" />
                         </span>
                       )}
-                      <Icon className={cn('h-5 w-5 sm:h-6 sm:w-6', !selected && 'text-gray-400')} />
+                      <Icon className={cn('h-5 w-5 sm:h-6 sm:w-6', !selected && 'text-gray-400')} aria-hidden="true" />
                       <span className="text-sm font-bold sm:text-base">{opt.shortLabel}</span>
                       <span className="hidden text-[11px] font-medium opacity-70 sm:block">{opt.subLabel}</span>
                     </button>
@@ -554,6 +554,7 @@ export function MonitoringWizard({ form, schoolId, schoolName, existing, onSubmi
                 onChange={(e) => setComment(currentQuestion.ind.code, e.target.value)}
                 rows={3}
                 maxLength={2000}
+                aria-label="Indicator comment"
                 placeholder={
                   currentAnswer!.result === 'no'
                     ? `Explain why you rated "No" — required, minimum ${MIN_NO_COMMENT_LENGTH} characters…`
@@ -615,9 +616,10 @@ export function MonitoringWizard({ form, schoolId, schoolName, existing, onSubmi
                         <button
                           type="button"
                           onClick={() => removeQuestionAttachment(currentQuestion.ind.code, a.key)}
-                          className="absolute right-1.5 top-1.5 rounded-full bg-black/50 p-1 text-white transition-opacity hover:bg-black/70"
+                          className="absolute right-1.5 top-1.5 inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/50 text-white transition-opacity hover:bg-black/70 tap-target-sm"
+                          aria-label="Remove attachment"
                         >
-                          <Trash2 className="h-3 w-3" />
+                          <Trash2 className="h-3 w-3" aria-hidden="true" />
                         </button>
                       </div>
                     ))}
@@ -640,14 +642,14 @@ export function MonitoringWizard({ form, schoolId, schoolName, existing, onSubmi
                 className="flex w-full items-center justify-between rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-medium text-gray-700 shadow-sm transition-colors hover:bg-gray-50"
               >
                 <span className="flex items-center gap-2">
-                  <History className="h-4 w-4 text-brand-600" />
+                  <History className="h-4 w-4 text-brand-600" aria-hidden="true" />
                   Previous feedback for this question
                 </span>
                 <span className="flex items-center gap-2">
                   <span className="rounded-full bg-brand-100 px-2 py-0.5 text-xs font-semibold text-brand-700">
                     {currentEntryCount}
                   </span>
-                  <ChevronDown className={cn('h-4 w-4 text-gray-400 transition-transform duration-300', mobileHistoryOpen && 'rotate-180')} />
+                  <ChevronDown className={cn('h-4 w-4 text-gray-400 transition-transform duration-300', mobileHistoryOpen && 'rotate-180')} aria-hidden="true" />
                 </span>
               </button>
               {mobileHistoryOpen && (
@@ -747,9 +749,10 @@ export function MonitoringWizard({ form, schoolId, schoolName, existing, onSubmi
                       <button
                         type="button"
                         onClick={() => removeAttachment(a.key)}
-                        className="absolute right-1.5 top-1.5 rounded-full bg-black/50 p-1 text-white opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100"
+                        className="absolute right-1.5 top-1.5 inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/50 text-white opacity-100 transition-opacity tap-target-sm sm:opacity-0 sm:group-hover:opacity-100"
+                        aria-label="Remove attachment"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                     </div>
                   ))}
@@ -846,7 +849,7 @@ function StepChip({ label, title, active, done, onClick }: { label: string; titl
           : 'bg-gray-100 text-gray-500 hover:bg-gray-200',
       )}
     >
-      {done && !active ? <CheckCircle2 className="h-3 w-3" /> : <Circle className="h-3 w-3" />}
+      {done && !active ? <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> : <Circle className="h-3 w-3" aria-hidden="true" />}
       {label}
     </button>
   );
@@ -895,10 +898,12 @@ function GradeMultiSelect({ value, onChange }: { value: string[]; onChange: (v: 
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
+        aria-label="Grade(s) observed"
+        aria-expanded={open}
         className="flex min-h-10 w-full items-center justify-between rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-left text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
       >
         <span className={cn('flex flex-1 flex-wrap items-center gap-1', value.length === 0 && 'text-gray-400')}>
-          <GraduationCap className="h-4 w-4 shrink-0 text-gray-400" />
+          <GraduationCap className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
           {value.length === 0 ? (
             'Select grade(s)…'
           ) : (
@@ -908,16 +913,17 @@ function GradeMultiSelect({ value, onChange }: { value: string[]; onChange: (v: 
                 <span
                   role="button"
                   tabIndex={0}
+                  aria-label={`Remove grade ${g}`}
                   onClick={(e) => { e.stopPropagation(); toggle(g); }}
-                  className="hover:text-brand-900"
+                  className="tap-target-sm hover:text-brand-900"
                 >
-                  <X className="h-3 w-3" />
+                  <X className="h-3 w-3" aria-hidden="true" />
                 </span>
               </span>
             ))
           )}
         </span>
-        <ChevronDown className={cn('ml-1 h-4 w-4 shrink-0 text-gray-400 transition-transform', open && 'rotate-180')} />
+        <ChevronDown className={cn('ml-1 h-4 w-4 shrink-0 text-gray-400 transition-transform', open && 'rotate-180')} aria-hidden="true" />
       </button>
       {open && (
         <div className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-lg animate-fadeIn">
@@ -937,7 +943,7 @@ function GradeMultiSelect({ value, onChange }: { value: string[]; onChange: (v: 
                   'flex h-4 w-4 items-center justify-center rounded border',
                   selected ? 'border-brand-600 bg-brand-600 text-white' : 'border-gray-300',
                 )}>
-                  {selected && <Check className="h-3 w-3" />}
+                  {selected && <Check className="h-3 w-3" aria-hidden="true" />}
                 </span>
                 {g.label}
               </button>

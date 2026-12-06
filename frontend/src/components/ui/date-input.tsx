@@ -1,7 +1,8 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
+import { RequiredMark, splitRequiredLabel } from '@/components/ui/input';
 
 export interface DateInputProps {
   label?: string;
@@ -14,6 +15,7 @@ export interface DateInputProps {
   max?: string;
   disabled?: boolean;
   error?: string;
+  required?: boolean;
   className?: string;
   placeholder?: string;
 }
@@ -64,9 +66,15 @@ export function DateInput({
   max,
   disabled,
   error,
+  required,
   className,
   placeholder = 'DD-MM-YYYY',
 }: DateInputProps) {
+  const autoId = useId();
+  const inputId = id ?? autoId;
+  const { text: labelText, isRequired: labelRequires } = splitRequiredLabel(label);
+  const isRequired = required || labelRequires;
+  const errorId = error ? `${inputId}-error` : undefined;
   const [text, setText] = useState(() => isoToDmy(value));
   const [prevValue, setPrevValue] = useState(value);
   const nativeRef = useRef<HTMLInputElement>(null);
@@ -111,16 +119,21 @@ export function DateInput({
   return (
     <div className="w-full">
       {label && (
-        <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-gray-700">
-          {label}
+        <label htmlFor={inputId} className="mb-1.5 block text-sm font-medium text-gray-700">
+          {labelText}
+          {isRequired && <RequiredMark />}
         </label>
       )}
       <div className="relative">
         <input
           type="text"
-          id={id}
+          id={inputId}
           inputMode="numeric"
           autoComplete="off"
+          required={isRequired || undefined}
+          aria-required={isRequired || undefined}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={errorId}
           value={text}
           onChange={(e) => setText(maskDmy(e.target.value))}
           onBlur={commit}
@@ -133,7 +146,7 @@ export function DateInput({
           placeholder={placeholder}
           disabled={disabled}
           className={cn(
-            'flex h-10 w-full rounded-lg border border-gray-300 bg-white py-2 pl-3 pr-9 text-sm placeholder:text-gray-400 transition-all duration-150 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/15 disabled:cursor-not-allowed disabled:opacity-50',
+            'flex h-11 w-full rounded-lg border border-gray-300 bg-white py-2 pl-3 pr-9 text-sm placeholder:text-gray-400 transition-all duration-150 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/15 disabled:cursor-not-allowed disabled:opacity-50',
             error && 'border-red-500 focus:border-red-500 focus:ring-red-500/20',
             className,
           )}
@@ -154,7 +167,7 @@ export function DateInput({
           tabIndex={-1}
           aria-label="Open calendar"
           onClick={openPicker}
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-gray-400 hover:text-gray-600"
+          className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-gray-400 hover:text-gray-600"
         >
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
             <rect width="18" height="18" x="3" y="4" rx="2" />
@@ -162,7 +175,11 @@ export function DateInput({
           </svg>
         </button>
       </div>
-      {error && <p className="mt-1 text-xs text-red-500">{error}</p>}
+      {error && (
+        <p id={errorId} role="alert" className="mt-1 text-xs text-red-600">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

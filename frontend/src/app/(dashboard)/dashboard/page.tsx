@@ -73,7 +73,7 @@ export default function DashboardPage() {
       title: 'Total Surveys',
       value: stats.totalSurveys ?? '—',
       icon: ClipboardList,
-      color: 'text-purple-600 bg-purple-100',
+      color: 'text-brand-600 bg-brand-100',
       show: true,
     },
     {
@@ -107,13 +107,13 @@ export default function DashboardPage() {
                 <div
                   className={`flex h-12 w-12 items-center justify-center rounded-xl ${stat.color}`}
                 >
-                  <stat.icon size={24} />
+                  <stat.icon size={24} aria-hidden="true" />
                 </div>
                 <div>
                   <p className="text-sm text-gray-500">{stat.title}</p>
                   <p className="text-2xl font-bold text-gray-900">
                     {loading ? (
-                      <span className="inline-block h-7 w-12 animate-pulse rounded bg-gray-200" />
+                      <span className="inline-block h-7 w-12 animate-pulse rounded bg-gray-200" aria-hidden="true" />
                     ) : (
                       stat.value
                     )}
@@ -129,7 +129,7 @@ export default function DashboardPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <TrendingUp size={20} className="text-brand-600" />
+                <TrendingUp size={20} className="text-brand-600" aria-hidden="true" />
                 Quick Actions
               </CardTitle>
             </CardHeader>
@@ -140,7 +140,7 @@ export default function DashboardPage() {
                     href="/surveys/create"
                     className="flex items-center gap-3 rounded-lg border border-gray-200 p-3 transition-colors hover:bg-gray-50"
                   >
-                    <ClipboardList size={20} className="text-purple-600" />
+                    <ClipboardList size={20} className="text-brand-600" aria-hidden="true" />
                     <div>
                       <p className="text-sm font-medium text-gray-900">
                         Create New Survey
@@ -156,7 +156,7 @@ export default function DashboardPage() {
                     href="/users"
                     className="flex items-center gap-3 rounded-lg border border-gray-200 p-3 transition-colors hover:bg-gray-50"
                   >
-                    <Users size={20} className="text-blue-600" />
+                    <Users size={20} className="text-blue-600" aria-hidden="true" />
                     <div>
                       <p className="text-sm font-medium text-gray-900">
                         Manage Users
@@ -172,7 +172,7 @@ export default function DashboardPage() {
                     href="/data-collection/school-information"
                     className="flex items-center gap-3 rounded-lg border border-gray-200 p-3 transition-colors hover:bg-gray-50"
                   >
-                    <School size={20} className="text-green-600" />
+                    <School size={20} className="text-green-600" aria-hidden="true" />
                     <div>
                       <p className="text-sm font-medium text-gray-900">
                         View Schools
@@ -190,7 +190,7 @@ export default function DashboardPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <BarChart3 size={20} className="text-brand-600" />
+                <BarChart3 size={20} className="text-brand-600" aria-hidden="true" />
                 Recent Activity
               </CardTitle>
             </CardHeader>

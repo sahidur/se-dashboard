@@ -161,7 +161,7 @@ export function PasskeyManager() {
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
             <Fingerprint size={20} />
           </div>
           <div className="min-w-0">
@@ -173,7 +173,7 @@ export function PasskeyManager() {
         </div>
         {supported && (
           <Button size="sm" onClick={handleEnroll} loading={enrolling}>
-            <Plus size={14} className="mr-1.5" /> Add Passkey
+            <Plus size={14} className="mr-1.5" aria-hidden="true" /> Add Passkey
           </Button>
         )}
       </div>
@@ -190,8 +190,8 @@ export function PasskeyManager() {
           <p className="text-sm">This browser does not support passkeys.</p>
         </div>
       ) : loading ? (
-        <div className="flex h-24 items-center justify-center">
-          <div className="h-6 w-6 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
+        <div role="status" aria-live="polite" className="flex h-24 items-center justify-center">
+          <div className="h-6 w-6 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" aria-hidden="true" />
         </div>
       ) : passkeys.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-gray-200 py-10 text-center text-gray-400">
@@ -202,7 +202,7 @@ export function PasskeyManager() {
         <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200">
           {passkeys.map((pk) => (
             <li key={pk.id} className="flex items-center gap-3 px-4 py-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
                 {pk.deviceType === 'multiDevice' ? (
                   <RefreshCw size={16} />
                 ) : (
@@ -216,6 +216,7 @@ export function PasskeyManager() {
                       autoFocus
                       value={editName}
                       onChange={(e) => setEditName(e.target.value)}
+                      aria-label="Passkey name"
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') saveRename(pk.id);
                         if (e.key === 'Escape') setEditingId(null);
@@ -224,17 +225,19 @@ export function PasskeyManager() {
                     />
                     <button
                       onClick={() => saveRename(pk.id)}
-                      className="rounded-lg p-1.5 text-green-600 hover:bg-green-50"
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-green-600 hover:bg-green-50"
                       title="Save"
+                      aria-label="Save"
                     >
-                      <Check size={15} />
+                      <Check size={15} aria-hidden="true" />
                     </button>
                     <button
                       onClick={() => setEditingId(null)}
-                      className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100"
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-400 hover:bg-gray-100"
                       title="Cancel"
+                      aria-label="Cancel"
                     >
-                      <X size={15} />
+                      <X size={15} aria-hidden="true" />
                     </button>
                   </div>
                 ) : (
@@ -260,17 +263,19 @@ export function PasskeyManager() {
                 <div className="flex shrink-0 items-center gap-1">
                   <button
                     onClick={() => startRename(pk)}
-                    className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-400 hover:bg-gray-100 hover:text-gray-600"
                     title="Rename"
+                    aria-label="Rename"
                   >
-                    <Pencil size={14} />
+                    <Pencil size={14} aria-hidden="true" />
                   </button>
                   <button
                     onClick={() => handleRemove(pk)}
-                    className="rounded-lg p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-500"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-400 hover:bg-red-50 hover:text-red-500"
                     title="Remove"
+                    aria-label="Remove"
                   >
-                    <Trash2 size={14} />
+                    <Trash2 size={14} aria-hidden="true" />
                   </button>
                 </div>
               )}

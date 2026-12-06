@@ -57,8 +57,8 @@ export default function StudentPerformanceHubPage() {
     return (
       <>
         <Header title="Student Performance" />
-        <div className="flex items-center justify-center py-32">
-          <div className="h-12 w-12 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
+        <div role="status" aria-live="polite" className="flex items-center justify-center py-32">
+          <div aria-hidden="true" className="h-12 w-12 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
         </div>
       </>
     );
@@ -71,7 +71,7 @@ export default function StudentPerformanceHubPage() {
         subtitle={school?.name}
         actions={
           <Button variant="outline" onClick={() => router.push(`/data-collection/schools/${id}/performance`)}>
-            <ArrowLeft size={16} className="mr-1.5" />
+            <ArrowLeft size={16} aria-hidden="true" className="mr-1.5" />
             <span className="hidden sm:inline">Back to Pedagogical Performance</span>
             <span className="sm:hidden">Back</span>
           </Button>

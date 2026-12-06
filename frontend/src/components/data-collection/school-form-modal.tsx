@@ -280,7 +280,10 @@ export function SchoolFormModal({
       <div className="space-y-4">
         {/* Name */}
         <Input
-          label="Name of the School *"
+          label="Name of the School"
+          required
+          id="school-name"
+          name="schoolName"
           value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}
           placeholder="e.g. BRAC Primary School Dhaka"
@@ -289,8 +292,10 @@ export function SchoolFormModal({
         {/* Category / Type / Establishment Year */}
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <label className={labelClass}>School Category</label>
+            <label htmlFor="school-category" className={labelClass}>School Category</label>
             <select
+              id="school-category"
+              name="schoolCategory"
               value={form.schoolCategory}
               onChange={(e) => {
                 const category = e.target.value;
@@ -313,8 +318,10 @@ export function SchoolFormModal({
             </select>
           </div>
           <div>
-            <label className={labelClass}>School Type</label>
+            <label htmlFor="school-type" className={labelClass}>School Type</label>
             <select
+              id="school-type"
+              name="schoolType"
               value={form.schoolType}
               onChange={(e) => setForm({ ...form, schoolType: e.target.value })}
               className={selectClass}
@@ -325,9 +332,13 @@ export function SchoolFormModal({
             </select>
           </div>
           <div>
-            <label className={labelClass}>School Establishment Year</label>
+            <label htmlFor="school-established-year" className={labelClass}>School Establishment Year</label>
             <input
               type="number"
+              id="school-established-year"
+              name="establishedYear"
+              min="1990"
+              max="2100"
               value={form.establishedYear}
               onChange={(e) => setForm({ ...form, establishedYear: e.target.value })}
               placeholder="e.g. 2010"
@@ -339,8 +350,10 @@ export function SchoolFormModal({
         {/* Cascading Location */}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <label className={labelClass}>Area</label>
+            <label htmlFor="school-area" className={labelClass}>Area</label>
             <select
+              id="school-area"
+              name="area"
               value={form.areaId}
               onChange={(e) => {
                 setForm({
@@ -363,8 +376,10 @@ export function SchoolFormModal({
             </select>
           </div>
           <div>
-            <label className={labelClass}>Division</label>
+            <label htmlFor="school-division" className={labelClass}>Division</label>
             <select
+              id="school-division"
+              name="division"
               value={form.divisionId}
               onChange={(e) => {
                 const selected = divisions.find((d) => d.id === e.target.value);
@@ -388,8 +403,10 @@ export function SchoolFormModal({
             </select>
           </div>
           <div>
-            <label className={labelClass}>District</label>
+            <label htmlFor="school-district" className={labelClass}>District</label>
             <select
+              id="school-district"
+              name="district"
               value={form.districtId}
               onChange={(e) => {
                 const selected = districts.find((d) => d.id === e.target.value);
@@ -411,8 +428,10 @@ export function SchoolFormModal({
             </select>
           </div>
           <div>
-            <label className={labelClass}>Upazila</label>
+            <label htmlFor="school-upazila" className={labelClass}>Upazila</label>
             <select
+              id="school-upazila"
+              name="upazila"
               value={form.upazilaId}
               onChange={(e) => {
                 const selected = upazilas.find((u) => u.id === e.target.value);
@@ -432,8 +451,10 @@ export function SchoolFormModal({
         {/* Government Approval / Teachers / Students */}
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <label className={labelClass}>Government Approval Status</label>
+            <label htmlFor="school-gov-approval" className={labelClass}>Government Approval Status</label>
             <select
+              id="school-gov-approval"
+              name="governmentApproval"
               value={form.governmentApproval}
               onChange={(e) => setForm({ ...form, governmentApproval: e.target.value })}
               className={selectClass}
@@ -444,9 +465,12 @@ export function SchoolFormModal({
             </select>
           </div>
           <div>
-            <label className={labelClass}>Total Number of Teachers</label>
+            <label htmlFor="school-total-teachers" className={labelClass}>Total Number of Teachers</label>
             <input
               type="number"
+              id="school-total-teachers"
+              name="totalTeachers"
+              min="0"
               value={form.totalTeachers}
               onChange={(e) => setForm({ ...form, totalTeachers: e.target.value })}
               placeholder="0"
@@ -454,55 +478,65 @@ export function SchoolFormModal({
             />
           </div>
           <div>
-            <label className={labelClass}>
+            <label htmlFor="school-total-students" className={labelClass}>
               Total Number of Students
               <span className="ml-2 text-xs font-normal text-gray-400">(auto-calculated)</span>
             </label>
             <input
               type="text"
-              value={school ? String(school.totalStudents ?? 0) : '0'}
+              id="school-total-students"
+              name="totalStudents"
               readOnly
+              aria-readonly="true"
               disabled
+              value={school ? String(school.totalStudents ?? 0) : '0'}
               className={`${selectClass} cursor-not-allowed bg-gray-50 text-gray-500`}
-              title="Derived from the registered student list — not editable"
             />
           </div>
         </div>
 
-        {/* Grade Coverage — multi-select */}
-        <div>
-          <label className={labelClass}>
+        {/* Grade Coverage — multi-select (real checkboxes so the state is
+            announced by screen readers and toggleable from the keyboard) */}
+        <fieldset>
+          <legend className={labelClass}>
             Grade Coverage
             <span className="ml-2 text-xs font-normal text-gray-400">(select all that apply)</span>
-          </label>
+          </legend>
           <div className="flex flex-wrap gap-2">
             {gradeCoverageOptions(form.schoolCategory).map((g) => {
               const checked = form.gradeCoverage.includes(g);
               return (
-                <button
+                <label
                   key={g}
-                  type="button"
-                  onClick={() => {
-                    setForm((prev) => ({
-                      ...prev,
-                      gradeCoverage: prev.gradeCoverage.includes(g)
-                        ? prev.gradeCoverage.filter((x) => x !== g)
-                        : [...prev.gradeCoverage, g],
-                    }));
-                  }}
-                  className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-all ${
+                  className={`flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-all focus-within:outline-none focus-within:ring-2 focus-within:ring-brand-500 focus-within:ring-offset-2 ${
                     checked
                       ? 'border-brand-500 bg-brand-50 text-brand-700 shadow-sm'
                       : 'border-gray-200 bg-white text-gray-600 hover:border-brand-300 hover:bg-brand-50/40'
                   }`}
                 >
+                  <input
+                    type="checkbox"
+                    name="gradeCoverage"
+                    value={g}
+                    checked={checked}
+                    onChange={() => {
+                      setForm((prev) => ({
+                        ...prev,
+                        gradeCoverage: prev.gradeCoverage.includes(g)
+                          ? prev.gradeCoverage.filter((x) => x !== g)
+                          : [...prev.gradeCoverage, g],
+                      }));
+                    }}
+                    className="sr-only"
+                  />
                   <span
+                    aria-hidden="true"
                     className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border-2 transition-colors ${
                       checked ? 'border-brand-500 bg-brand-500' : 'border-gray-300'
                     }`}
                   >
                     {checked && (
-                      <svg className="h-2.5 w-2.5 text-white" fill="none" viewBox="0 0 12 12">
+                      <svg className="h-2.5 w-2.5 text-white" fill="none" viewBox="0 0 12 12" aria-hidden="true">
                         <path
                           d="M2 6l3 3 5-5"
                           stroke="currentColor"
@@ -514,11 +548,11 @@ export function SchoolFormModal({
                     )}
                   </span>
                   {g}
-                </button>
+                </label>
               );
             })}
           </div>
-        </div>
+        </fieldset>
 
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="outline" onClick={onClose}>

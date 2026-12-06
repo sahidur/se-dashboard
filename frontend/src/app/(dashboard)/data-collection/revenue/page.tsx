@@ -72,17 +72,20 @@ export default function RevenuePage() {
     } catch (e) { alert(getErrorMessage(e, 'Error')); } finally { setSaving(false); }
   };
 
-  const moneyField = (label: string, key: string) => (
-    <div>
-      <label className="mb-1 block text-sm font-medium text-gray-700">{label}</label>
-      <div className="relative">
-        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">৳</span>
-        <input type="number" min="0" step="0.01" value={(form as any)[key]}
-          onChange={(e) => setForm({ ...form, [key]: parseFloat(e.target.value) || 0 })}
-          className="w-full rounded-lg border border-gray-300 pl-7 pr-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
+  const moneyField = (label: string, key: string) => {
+    const id = `rev-${key.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()}`;
+    return (
+      <div>
+        <label htmlFor={id} className="mb-1 block text-sm font-medium text-gray-700">{label}</label>
+        <div className="relative">
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400" aria-hidden="true">৳</span>
+          <input id={id} type="number" min="0" step="0.01" value={(form as any)[key]}
+            onChange={(e) => setForm({ ...form, [key]: parseFloat(e.target.value) || 0 })}
+            className="w-full rounded-lg border border-gray-300 pl-7 pr-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   const surplus = form.totalAnnualRevenue - form.totalExpenditure;
 
@@ -94,7 +97,7 @@ export default function RevenuePage() {
         {!schoolId ? (
           <Card><CardContent className="py-16 text-center"><Wallet size={48} className="mx-auto mb-3 text-gray-300" /><p className="text-gray-500">Select a school to fill revenue data.</p></CardContent></Card>
         ) : loading ? (
-          <div className="flex justify-center py-16"><div className="h-10 w-10 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" /></div>
+          <div className="flex justify-center py-16" role="status" aria-live="polite"><div className="h-10 w-10 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" aria-hidden="true" /></div>
         ) : (
           <Card className="overflow-hidden">
             <CardHeader>
@@ -128,10 +131,11 @@ export default function RevenuePage() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">
+                  <label htmlFor="rev-academic-year" className="mb-1 block text-sm font-medium text-gray-700">
                     Academic Year <span className="text-red-500">*</span>
                   </label>
                   <select
+                    id="rev-academic-year"
                     value={academicYear}
                     onChange={(e) => setAcademicYear(e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
@@ -142,8 +146,8 @@ export default function RevenuePage() {
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">Fee Collection Rate (%)</label>
-                  <input type="number" min="0" max="100" step="0.01" value={form.feeCollectionRate} onChange={(e) => setForm({ ...form, feeCollectionRate: parseFloat(e.target.value) || 0 })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
+                  <label htmlFor="rev-fee-collection-rate" className="mb-1 block text-sm font-medium text-gray-700">Fee Collection Rate (%)</label>
+                  <input id="rev-fee-collection-rate" type="number" min="0" max="100" step="0.01" value={form.feeCollectionRate} onChange={(e) => setForm({ ...form, feeCollectionRate: parseFloat(e.target.value) || 0 })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
                 </div>
               </div>
 
@@ -177,13 +181,13 @@ export default function RevenuePage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">Remarks</label>
-                <textarea rows={3} value={form.remarks} onChange={(e) => setForm({ ...form, remarks: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
+                <label htmlFor="rev-remarks" className="mb-1 block text-sm font-medium text-gray-700">Remarks</label>
+                <textarea id="rev-remarks" rows={3} value={form.remarks} onChange={(e) => setForm({ ...form, remarks: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
               </div>
 
               <div className="flex items-center justify-end gap-3 border-t pt-4">
                 {saved && <span className="flex items-center gap-1 text-sm text-green-600"><CheckCircle2 size={16} /> Saved!</span>}
-                <Button onClick={handleSubmit} loading={saving} className="min-w-[140px]"><Save size={16} className="mr-1.5" />{existing ? 'Update' : 'Submit'}</Button>
+                <Button onClick={handleSubmit} loading={saving} className="min-w-[140px]"><Save size={16} className="mr-1.5" aria-hidden="true" />{existing ? 'Update' : 'Submit'}</Button>
               </div>
             </CardContent>
           </Card>

@@ -169,14 +169,15 @@ export function AssignSchoolsModal({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search school by name or code..."
+            aria-label="Search school by name or code"
             className="h-9 w-full rounded-lg border border-gray-200 pl-8 pr-3 text-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
           />
         </div>
 
         <div className="max-h-72 overflow-y-auto rounded-lg border border-gray-200">
           {isLoading ? (
-            <div className="flex h-32 items-center justify-center">
-              <div className="h-6 w-6 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
+            <div role="status" aria-live="polite" className="flex h-32 items-center justify-center">
+              <div className="h-6 w-6 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" aria-hidden="true" />
             </div>
           ) : availableSchools.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-10 text-gray-400">

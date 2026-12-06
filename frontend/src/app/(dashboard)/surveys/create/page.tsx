@@ -277,7 +277,7 @@ export default function CreateSurveyPage() {
               onClick={() => router.push('/surveys')}
               className="gap-1.5"
             >
-              <ArrowLeft size={16} /> Back
+              <ArrowLeft size={16} aria-hidden="true" /> Back
             </Button>
             <Button
               variant="outline"
@@ -285,7 +285,7 @@ export default function CreateSurveyPage() {
               onClick={() => handleSave('draft')}
               loading={saving}
             >
-              <Save size={16} className="mr-1" /> <span className="hidden sm:inline">Save Draft</span><span className="sm:hidden">Save</span>
+              <Save size={16} className="mr-1" aria-hidden="true" /> <span className="hidden sm:inline">Save Draft</span><span className="sm:hidden">Save</span>
             </Button>
             <Button
               size="sm"
@@ -314,10 +314,11 @@ export default function CreateSurveyPage() {
                 }
               />
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                <label htmlFor="create-survey-description" className="mb-1.5 block text-sm font-medium text-gray-700">
                   Description
                 </label>
                 <textarea
+                  id="create-survey-description"
                   placeholder="Describe the purpose of this survey"
                   value={survey.description}
                   onChange={(e) =>
@@ -329,8 +330,9 @@ export default function CreateSurveyPage() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-gray-700">Category</label>
+                  <label htmlFor="create-survey-category" className="mb-1.5 block text-sm font-medium text-gray-700">Category</label>
                   <select
+                    id="create-survey-category"
                     value={survey.category}
                     onChange={(e) => setSurvey({ ...survey, category: e.target.value })}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
@@ -359,10 +361,11 @@ export default function CreateSurveyPage() {
 
               {/* School-Linked Survey Settings */}
               <div className="border-t pt-4 mt-2">
-                <label className="mb-2 block text-sm font-medium text-gray-700">
+                <label htmlFor="create-survey-linked-entity-type" className="mb-2 block text-sm font-medium text-gray-700">
                   Linked Entity Type
                 </label>
                 <select
+                  id="create-survey-linked-entity-type"
                   value={survey.linkedEntityType}
                   onChange={(e) =>
                     setSurvey({
@@ -416,10 +419,11 @@ export default function CreateSurveyPage() {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3 flex-1">
-                    <Layers size={18} className="text-brand-500" />
+                    <Layers size={18} className="text-brand-500" aria-hidden="true" />
                     <input
                       type="text"
                       value={section.title}
+                      aria-label={`Section ${sIdx + 1} title`}
                       onChange={(e) =>
                         updateSection(sIdx, { title: e.target.value })
                       }
@@ -431,23 +435,26 @@ export default function CreateSurveyPage() {
                     <button
                       onClick={() => moveSection(sIdx, 'up')}
                       disabled={sIdx === 0}
-                      className="rounded p-1 text-gray-400 hover:bg-gray-100 disabled:opacity-30"
+                      aria-label="Move section up"
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-400 hover:bg-gray-100 disabled:opacity-30"
                     >
-                      <ArrowUp size={14} />
+                      <ArrowUp size={14} aria-hidden="true" />
                     </button>
                     <button
                       onClick={() => moveSection(sIdx, 'down')}
                       disabled={sIdx === sections.length - 1}
-                      className="rounded p-1 text-gray-400 hover:bg-gray-100 disabled:opacity-30"
+                      aria-label="Move section down"
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-400 hover:bg-gray-100 disabled:opacity-30"
                     >
-                      <ArrowDown size={14} />
+                      <ArrowDown size={14} aria-hidden="true" />
                     </button>
                     {sections.length > 1 && (
                       <button
                         onClick={() => removeSection(sIdx)}
-                        className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-red-600"
+                        aria-label="Remove section"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-400 hover:bg-gray-100 hover:text-red-600"
                       >
-                        <Trash2 size={14} />
+                        <Trash2 size={14} aria-hidden="true" />
                       </button>
                     )}
                   </div>
@@ -455,6 +462,7 @@ export default function CreateSurveyPage() {
                 <input
                   type="text"
                   value={section.description}
+                  aria-label={`Section ${sIdx + 1} description`}
                   onChange={(e) =>
                     updateSection(sIdx, { description: e.target.value })
                   }
@@ -473,6 +481,7 @@ export default function CreateSurveyPage() {
                         <GripVertical
                           size={16}
                           className="cursor-grab text-gray-400"
+                          aria-hidden="true"
                         />
                         <span className="text-sm font-medium text-gray-500">
                           Q{fIdx + 1}
@@ -482,22 +491,25 @@ export default function CreateSurveyPage() {
                         <button
                           onClick={() => moveField(sIdx, fIdx, 'up')}
                           disabled={fIdx === 0}
-                          className="rounded p-1 text-gray-400 hover:bg-gray-100 disabled:opacity-30"
+                          aria-label="Move question up"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-400 hover:bg-gray-100 disabled:opacity-30"
                         >
-                          <ArrowUp size={14} />
+                          <ArrowUp size={14} aria-hidden="true" />
                         </button>
                         <button
                           onClick={() => moveField(sIdx, fIdx, 'down')}
                           disabled={fIdx === section.fields.length - 1}
-                          className="rounded p-1 text-gray-400 hover:bg-gray-100 disabled:opacity-30"
+                          aria-label="Move question down"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-400 hover:bg-gray-100 disabled:opacity-30"
                         >
-                          <ArrowDown size={14} />
+                          <ArrowDown size={14} aria-hidden="true" />
                         </button>
                         <button
                           onClick={() => removeField(sIdx, fIdx)}
-                          className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-red-600"
+                          aria-label="Remove question"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-400 hover:bg-gray-100 hover:text-red-600"
                         >
-                          <Trash2 size={14} />
+                          <Trash2 size={14} aria-hidden="true" />
                         </button>
                       </div>
                     </div>
@@ -514,10 +526,11 @@ export default function CreateSurveyPage() {
                           }
                         />
                         <div>
-                          <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                          <label htmlFor={`create-survey-field-type-${sIdx}-${fIdx}`} className="mb-1.5 block text-sm font-medium text-gray-700">
                             Field Type
                           </label>
                           <select
+                            id={`create-survey-field-type-${sIdx}-${fIdx}`}
                             value={field.fieldType}
                             onChange={(e) =>
                               updateField(sIdx, fIdx, {
@@ -599,6 +612,7 @@ export default function CreateSurveyPage() {
                               <input
                                 type="text"
                                 value={opt}
+                                aria-label={`Option ${optIdx + 1}`}
                                 onChange={(e) =>
                                   updateOption(
                                     sIdx,
@@ -614,9 +628,10 @@ export default function CreateSurveyPage() {
                                 onClick={() =>
                                   removeOption(sIdx, fIdx, optIdx)
                                 }
-                                className="text-gray-400 hover:text-red-500"
+                                aria-label={`Remove option ${optIdx + 1}`}
+                                className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-400 hover:text-red-500"
                               >
-                                <Trash2 size={14} />
+                                <Trash2 size={14} aria-hidden="true" />
                               </button>
                             </div>
                           ))}
@@ -625,7 +640,7 @@ export default function CreateSurveyPage() {
                             size="sm"
                             onClick={() => addOption(sIdx, fIdx)}
                           >
-                            <Plus size={14} className="mr-1" /> Add Option
+                            <Plus size={14} className="mr-1" aria-hidden="true" /> Add Option
                           </Button>
                         </div>
                       )}
@@ -664,7 +679,7 @@ export default function CreateSurveyPage() {
                   className="w-full"
                   onClick={() => addField(sIdx)}
                 >
-                  <Plus size={16} className="mr-2" /> Add Field
+                  <Plus size={16} className="mr-2" aria-hidden="true" /> Add Field
                 </Button>
               </CardContent>
             </Card>
@@ -676,7 +691,7 @@ export default function CreateSurveyPage() {
             className="w-full border-dashed border-2"
             onClick={addSection}
           >
-            <Layers size={16} className="mr-2" /> Add Section
+            <Layers size={16} className="mr-2" aria-hidden="true" /> Add Section
           </Button>
         </div>
       </div>

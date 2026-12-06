@@ -69,12 +69,12 @@ export default function FeeHeadReportPage() {
               <table className="modern-table">
                 <thead className="border-b bg-gray-50 text-left text-xs uppercase text-gray-500">
                   <tr>
-                    <th className="px-4 py-3">Fee Head</th>
-                    <th className="px-4 py-3">Base</th>
-                    <th className="px-4 py-3">Discount</th>
-                    <th className="px-4 py-3">Payable</th>
-                    <th className="px-4 py-3">Collected</th>
-                    <th className="px-4 py-3">Due</th>
+                    <th scope="col" className="px-4 py-3">Fee Head</th>
+                    <th scope="col" className="px-4 py-3">Base</th>
+                    <th scope="col" className="px-4 py-3">Discount</th>
+                    <th scope="col" className="px-4 py-3">Payable</th>
+                    <th scope="col" className="px-4 py-3">Collected</th>
+                    <th scope="col" className="px-4 py-3">Due</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -18,6 +18,10 @@ interface SearchableSelectProps {
   emptyMessage?: string;
   invalid?: boolean;
   className?: string;
+  /** Visible label rendered above the trigger and associated with it. */
+  label?: string;
+  /** Accessible name when no visible label is rendered. */
+  ariaLabel?: string;
 }
 
 export function SearchableSelect({
@@ -29,7 +33,12 @@ export function SearchableSelect({
   emptyMessage = 'No matches found',
   invalid = false,
   className,
+  label,
+  ariaLabel,
 }: SearchableSelectProps) {
+  const autoId = useId();
+  const triggerId = `ss-${autoId}`;
+  const listboxId = `${triggerId}-listbox`;
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [highlighted, setHighlighted] = useState(0);
@@ -100,56 +109,82 @@ export function SearchableSelect({
 
   return (
     <div ref={rootRef} className={cn('relative', className)}>
+      {label && (
+        <label
+          htmlFor={triggerId}
+          className="mb-1.5 block text-sm font-medium text-gray-700"
+        >
+          {label}
+        </label>
+      )}
       <button
         type="button"
+        id={triggerId}
+        aria-label={!label ? ariaLabel ?? placeholder : undefined}
         onClick={() => (open ? setOpen(false) : openPanel())}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-controls={open ? listboxId : undefined}
+        aria-invalid={invalid || undefined}
         className={cn(
-          'flex h-10 w-full items-center justify-between gap-2 rounded-lg border bg-white px-3 py-2 text-left text-sm transition-all duration-150 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/15',
+          'flex h-11 w-full items-center justify-between gap-2 rounded-lg border bg-white px-3 py-2 text-left text-sm transition-all duration-150 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/15',
           invalid ? 'border-red-400' : 'border-gray-300',
         )}
       >
         <span className={cn('truncate', !selectedLabel && 'text-gray-400')}>
           {selectedLabel || placeholder}
         </span>
-        <ChevronDown size={14} className={cn('shrink-0 text-gray-400 transition-transform', open && 'rotate-180')} />
+        <ChevronDown size={14} aria-hidden="true" className={cn('shrink-0 text-gray-400 transition-transform', open && 'rotate-180')} />
       </button>
       {open && (
         <div className="absolute left-0 right-0 z-30 mt-1 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg">
           <div className="border-b border-gray-100 p-2">
             <div className="relative">
-              <Search size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
+              <Search size={13} aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
                 ref={searchRef}
+                role="combobox"
+                aria-expanded="true"
+                aria-controls={listboxId}
+                aria-activedescendant={
+                  filtered[highlighted] ? `${listboxId}-opt-${highlighted}` : undefined
+                }
                 value={query}
                 onChange={(e) => { setQuery(e.target.value); setHighlighted(0); }}
                 onKeyDown={onKeyDown}
                 placeholder={searchPlaceholder}
-                className="h-8 w-full rounded-md border border-gray-200 bg-white pl-7 pr-2 text-xs focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15"
+                aria-label={searchPlaceholder}
+                className="h-11 w-full rounded-md border border-gray-200 bg-white pl-7 pr-2 text-xs focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15"
               />
             </div>
           </div>
-          <ul ref={listRef} role="listbox" className="max-h-56 overflow-y-auto py-1">
+          <ul
+            ref={listRef}
+            id={listboxId}
+            role="listbox"
+            aria-label={label ?? ariaLabel ?? 'Options'}
+            className="max-h-56 overflow-y-auto py-1"
+          >
             {filtered.length === 0 && (
               <li className="px-3 py-4 text-center text-xs text-gray-400">{emptyMessage}</li>
             )}
             {filtered.map((opt, i) => (
-              <li key={opt.value}>
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => select(opt)}
-                  onMouseEnter={() => setHighlighted(i)}
-                  className={cn(
-                    'flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-sm',
-                    i === highlighted ? 'bg-brand-50 text-brand-700' : 'text-gray-700',
-                    opt.value === value && 'font-semibold',
-                  )}
-                >
-                  <span className="truncate">{opt.label}</span>
-                  {opt.value === value && <Check size={13} className="shrink-0 text-brand-600" />}
-                </button>
+              <li
+                key={opt.value}
+                id={`${listboxId}-opt-${i}`}
+                role="option"
+                aria-selected={opt.value === value}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => select(opt)}
+                onMouseEnter={() => setHighlighted(i)}
+                className={cn(
+                  'flex min-h-[44px] cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm',
+                  i === highlighted ? 'bg-brand-50 text-brand-700' : 'text-gray-700',
+                  opt.value === value && 'font-semibold',
+                )}
+              >
+                <span className="truncate">{opt.label}</span>
+                {opt.value === value && <Check size={13} aria-hidden="true" className="shrink-0 text-brand-600" />}
               </li>
             ))}
           </ul>

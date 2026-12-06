@@ -48,7 +48,7 @@ const STATUS_BADGE: Record<string, string> = {
   open: 'bg-amber-100 text-amber-800',
   refunded: 'bg-emerald-100 text-emerald-800',
   applied_manually: 'bg-sky-100 text-sky-800',
-  waived: 'bg-violet-100 text-violet-800',
+  waived: 'bg-brand-100 text-brand-800',
   dismissed: 'bg-gray-100 text-gray-600',
 };
 
@@ -214,7 +214,7 @@ export default function FeeAdjustmentsPage() {
                     <span className="flex shrink-0 items-center gap-3">
                       <span className="text-xs text-gray-400">{(f.size / 1024).toFixed(1)} KB</span>
                       <Button size="sm" variant="outline" onClick={() => downloadFile(f.name)} className="gap-1.5">
-                        <Download size={13} /> Download
+                        <Download size={13} aria-hidden="true" /> Download
                       </Button>
                     </span>
                   </li>
@@ -274,13 +274,13 @@ export default function FeeAdjustmentsPage() {
               <table className="modern-table text-sm">
                 <thead className="border-b bg-gray-50 text-left text-[11px] uppercase tracking-wide text-gray-500">
                   <tr>
-                    <th className="px-4 py-3 font-semibold">School</th>
-                    <th className="px-4 py-3 font-semibold">Student</th>
-                    <th className="px-4 py-3 font-semibold">Month</th>
-                    <th className="px-4 py-3 font-semibold">Issue</th>
-                    <th className="px-4 py-3 text-right font-semibold">Amount</th>
-                    <th className="px-4 py-3 font-semibold">Status</th>
-                    <th className="px-4 py-3 text-center font-semibold">Action</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">School</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Student</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Month</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Issue</th>
+                    <th scope="col" className="px-4 py-3 text-right font-semibold">Amount</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Status</th>
+                    <th scope="col" className="px-4 py-3 text-center font-semibold">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -304,7 +304,7 @@ export default function FeeAdjustmentsPage() {
                     </tr>
                   ) : (
                     rows.map((r) => (
-                      <tr key={r.id} className="hover:bg-indigo-50/50">
+                      <tr key={r.id} className="hover:bg-brand-50/50">
                         <td className="px-4 py-3 text-xs text-gray-600">{r.schoolName ?? '-'}</td>
                         <td className="px-4 py-3">
                           <p className="font-medium text-gray-800">{r.studentName ?? '-'}</p>

@@ -135,14 +135,16 @@ function TreeNode({
           {children.length > 0 || childType ? (
             <button
               onClick={() => setExpanded((e) => !e)}
-              className="shrink-0 rounded p-0.5 text-gray-500 hover:bg-white/70 hover:text-gray-700"
+              aria-label={isExpanded ? `Collapse ${location.name}` : `Expand ${location.name}`}
+              aria-expanded={isExpanded}
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg tap-target-sm text-gray-500 hover:bg-white/70 hover:text-gray-700"
             >
-              {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+              {isExpanded ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
             </button>
           ) : (
             <span className="w-5 shrink-0" />
           )}
-          <Icon size={14} className="shrink-0 text-gray-500" />
+          <Icon size={14} className="shrink-0 text-gray-500" aria-hidden="true" />
           <span className="truncate text-sm font-medium text-gray-900">{location.name}</span>
           <span className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-medium ${style.badge}`}>
             {TYPE_LABELS[location.type]}
@@ -166,7 +168,7 @@ function TreeNode({
               className="h-7 px-2 text-xs"
               onClick={() => onAddChild(location, [...ancestors, location])}
             >
-              <Plus size={12} className="mr-0.5" />
+              <Plus size={12} className="mr-0.5" aria-hidden="true" />
               <span className="hidden sm:inline">{TYPE_LABELS[childType]}</span>
               <span className="sm:hidden">+</span>
             </Button>
@@ -174,18 +176,20 @@ function TreeNode({
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 w-7 p-0"
+            className="h-9 w-9 p-0 tap-target-sm"
+            aria-label="Edit location"
             onClick={() => onEdit(location)}
           >
-            <Edit3 size={14} />
+            <Edit3 size={14} aria-hidden="true" />
           </Button>
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 w-7 p-0 text-red-500 hover:text-red-700"
+            className="h-9 w-9 p-0 tap-target-sm text-red-500 hover:text-red-700"
+            aria-label="Delete location"
             onClick={() => onDelete(location)}
           >
-            <Trash2 size={14} />
+            <Trash2 size={14} aria-hidden="true" />
           </Button>
         </div>
       </div>
@@ -357,8 +361,8 @@ export default function GeoLocationsPage() {
 
   if (loading) {
     return (
-      <div className="flex h-64 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
+      <div className="flex h-64 items-center justify-center" role="status" aria-live="polite">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" aria-hidden="true" />
       </div>
     );
   }
@@ -370,7 +374,7 @@ export default function GeoLocationsPage() {
         subtitle="Manage Area, Division, District & Thana/Upazilla hierarchy."
         actions={
           <Button size="sm" onClick={handleAddRoot}>
-            <Plus size={16} className="mr-1" /> Add {TYPE_LABELS[rootType]}
+            <Plus size={16} className="mr-1" aria-hidden="true" /> Add {TYPE_LABELS[rootType]}
           </Button>
         }
       />
@@ -403,19 +407,21 @@ export default function GeoLocationsPage() {
                 Location Hierarchy
               </CardTitle>
               <div className="relative w-full sm:w-72">
-                <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true" />
                 <input
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search locations..."
+                  aria-label="Search locations"
                   className="w-full rounded-lg border border-gray-300 py-2 pl-9 pr-8 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                 />
                 {searchQuery && (
                   <button
                     onClick={() => setSearchQuery('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    aria-label="Clear search"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded tap-target-sm text-gray-400 hover:text-gray-600"
                   >
-                    <X size={14} />
+                    <X size={14} aria-hidden="true" />
                   </button>
                 )}
               </div>
@@ -466,8 +472,9 @@ export default function GeoLocationsPage() {
             </div>
           )}
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700">Name</label>
+            <label htmlFor="geo-location-name" className="mb-1 block text-sm font-medium text-gray-700">Name</label>
             <Input
+              id="geo-location-name"
               ref={nameInputRef}
               value={formName}
               onChange={(e) => setFormName(e.target.value)}

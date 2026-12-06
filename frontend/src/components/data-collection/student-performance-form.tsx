@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback, useMemo, Fragment } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo, Fragment, useId } from 'react';
 import {
   School, MapPin, Save, Trash2, AlertCircle, CheckCircle2, PlusCircle,
   CalendarRange, ChevronDown, ChevronRight, ListChecks,
@@ -55,6 +55,7 @@ interface Props {
 }
 
 export function StudentPerformanceForm({ schoolId, formKey }: Props) {
+  const uid = useId();
   const YEARS = useAcademicYearOptions();
   const def = getStudentPerformanceForm(formKey)!;
   const section = getSection(def.sectionKey)!;
@@ -344,12 +345,13 @@ export function StudentPerformanceForm({ schoolId, formKey }: Props) {
                 {/* ── Header fields ── */}
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
                   <div>
-                    <Label className="mb-1.5 block text-sm font-medium text-gray-700">
+                    <Label htmlFor={`${uid}-academicYear`} className="mb-1.5 block text-sm font-medium text-gray-700">
                       Academic Year <span className="text-red-500">*</span>
                     </Label>
                     <div className="relative">
                       <CalendarRange size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                       <select
+                        id={`${uid}-academicYear`}
                         value={academicYear}
                         onChange={(e) => {
                           setAcademicYear(e.target.value);
@@ -365,10 +367,11 @@ export function StudentPerformanceForm({ schoolId, formKey }: Props) {
                   </div>
 
                   <div>
-                    <Label className="mb-1.5 block text-sm font-medium text-gray-700">
+                    <Label htmlFor={`${uid}-grade`} className="mb-1.5 block text-sm font-medium text-gray-700">
                       Grade <span className="text-red-500">*</span>
                     </Label>
                     <select
+                      id={`${uid}-grade`}
                       value={grade}
                       onChange={(e) => { setGrade(e.target.value); setEvaluationPeriod(''); }}
                       disabled={gradeDisabled}
@@ -387,10 +390,11 @@ export function StudentPerformanceForm({ schoolId, formKey }: Props) {
                   </div>
 
                   <div>
-                    <Label className="mb-1.5 block text-sm font-medium text-gray-700">
+                    <Label htmlFor={`${uid}-evaluationPeriod`} className="mb-1.5 block text-sm font-medium text-gray-700">
                       {def.periodLabel} <span className="text-red-500">*</span>
                     </Label>
                     <select
+                      id={`${uid}-evaluationPeriod`}
                       value={evaluationPeriod}
                       onChange={(e) => setEvaluationPeriod(e.target.value)}
                       disabled={periodDisabled}
@@ -402,8 +406,9 @@ export function StudentPerformanceForm({ schoolId, formKey }: Props) {
                   </div>
 
                   <div>
-                    <Label className="mb-1.5 block text-sm font-medium text-gray-700">Number of Students</Label>
+                    <Label htmlFor={`${uid}-numberOfStudents`} className="mb-1.5 block text-sm font-medium text-gray-700">Number of Students</Label>
                     <Input
+                      id={`${uid}-numberOfStudents`}
                       type="number"
                       min={0}
                       disabled={gridDisabled}
@@ -415,8 +420,9 @@ export function StudentPerformanceForm({ schoolId, formKey }: Props) {
                   </div>
 
                   <div>
-                    <Label className="mb-1.5 block text-sm font-medium text-gray-700">{def.appearedLabel}</Label>
+                    <Label htmlFor={`${uid}-appearedPercent`} className="mb-1.5 block text-sm font-medium text-gray-700">{def.appearedLabel}</Label>
                     <Input
+                      id={`${uid}-appearedPercent`}
                       type="number"
                       min={0}
                       disabled={gridDisabled}
@@ -451,17 +457,17 @@ export function StudentPerformanceForm({ schoolId, formKey }: Props) {
                     <table className="w-full min-w-[720px] text-sm">
                       <thead>
                         <tr className="bg-gray-50">
-                          <th className="w-10 px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">#</th>
+                          <th scope="col" className="w-10 px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">#</th>
                           {def.grouped && (
-                            <th className="px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">Domain</th>
+                            <th scope="col" className="px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">Domain</th>
                           )}
-                          <th className="px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">{def.rowHeader}</th>
+                          <th scope="col" className="px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">{def.rowHeader}</th>
                           {def.scale.map((s) => (
-                            <th key={s.label} className={`px-2 py-2.5 text-center text-[11px] font-semibold uppercase tracking-wider ${s.tone}`}>
+                            <th key={s.label} scope="col" className={`px-2 py-2.5 text-center text-[11px] font-semibold uppercase tracking-wider ${s.tone}`}>
                               {s.label}
                             </th>
                           ))}
-                          <th className="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-gray-500">Total</th>
+                          <th scope="col" className="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-gray-500">Total</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-100">
@@ -560,7 +566,7 @@ export function StudentPerformanceForm({ schoolId, formKey }: Props) {
                   {editingId ? (
                     <>
                       <Button type="submit" disabled={saving || gridDisabled} className="gap-2">
-                        <Save size={15} />
+                        <Save size={15} aria-hidden="true" />
                         {saving ? 'Saving…' : 'Update Record'}
                       </Button>
                       <Button type="button" variant="outline" onClick={resetForm}>Cancel</Button>
@@ -643,13 +649,13 @@ export function StudentPerformanceForm({ schoolId, formKey }: Props) {
                 <table className="w-full min-w-[640px] text-xs">
                   <thead>
                     <tr className="border-b border-gray-100">
-                      <th className="w-8 py-2 pl-4" />
-                      <th className="py-2 pr-3 text-left font-semibold uppercase tracking-wider text-gray-500">Year</th>
-                      <th className="py-2 pr-3 text-left font-semibold uppercase tracking-wider text-gray-500">Grade</th>
-                      <th className="py-2 pr-3 text-left font-semibold uppercase tracking-wider text-gray-500">{def.periodLabel}</th>
-                      <th className="py-2 pr-3 text-right font-semibold uppercase tracking-wider text-gray-500">Students</th>
-                      <th className="py-2 pr-3 text-right font-semibold uppercase tracking-wider text-gray-500">Appeared</th>
-                      <th className="py-2 pr-4 text-right font-semibold uppercase tracking-wider text-gray-500">Actions</th>
+                      <th scope="col" className="w-8 py-2 pl-4" />
+                      <th scope="col" className="py-2 pr-3 text-left font-semibold uppercase tracking-wider text-gray-500">Year</th>
+                      <th scope="col" className="py-2 pr-3 text-left font-semibold uppercase tracking-wider text-gray-500">Grade</th>
+                      <th scope="col" className="py-2 pr-3 text-left font-semibold uppercase tracking-wider text-gray-500">{def.periodLabel}</th>
+                      <th scope="col" className="py-2 pr-3 text-right font-semibold uppercase tracking-wider text-gray-500">Students</th>
+                      <th scope="col" className="py-2 pr-3 text-right font-semibold uppercase tracking-wider text-gray-500">Appeared</th>
+                      <th scope="col" className="py-2 pr-4 text-right font-semibold uppercase tracking-wider text-gray-500">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-50">
@@ -661,9 +667,9 @@ export function StudentPerformanceForm({ schoolId, formKey }: Props) {
                               type="button"
                               onClick={() => setExpanded(expanded === rec.id ? null : rec.id)}
                               aria-label={expanded === rec.id ? 'Collapse details' : 'Expand details'}
-                              className="text-gray-400 hover:text-gray-700"
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-400 hover:text-gray-700"
                             >
-                              {expanded === rec.id ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                              {expanded === rec.id ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
                             </button>
                           </td>
                           <td className="py-2.5 pr-3 font-medium text-gray-700">{rec.academicYear || '—'}</td>
@@ -697,9 +703,10 @@ export function StudentPerformanceForm({ schoolId, formKey }: Props) {
                                   if (!canDeleteSubmitted) { showToast('error', 'You do not have permission to delete submitted data'); return; }
                                   handleDelete(rec.id);
                                 }}
-                                className="h-6 px-2 text-red-500 hover:bg-red-50 hover:text-red-700"
+                                aria-label="Delete record"
+                                className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-red-500 hover:bg-red-50 hover:text-red-700"
                               >
-                                <Trash2 size={12} />
+                                <Trash2 size={12} aria-hidden="true" />
                               </Button>
                             </div>
                           </td>
@@ -711,9 +718,9 @@ export function StudentPerformanceForm({ schoolId, formKey }: Props) {
                                 <table className="w-full min-w-[560px] text-xs">
                                   <thead>
                                     <tr className="bg-gray-50">
-                                      <th className="px-3 py-2 text-left font-semibold uppercase tracking-wider text-gray-500">{def.rowHeader}</th>
+                                      <th scope="col" className="px-3 py-2 text-left font-semibold uppercase tracking-wider text-gray-500">{def.rowHeader}</th>
                                       {def.scale.map((s) => (
-                                        <th key={s.label} className={`px-3 py-2 text-center font-semibold uppercase tracking-wider ${s.tone}`}>
+                                        <th key={s.label} scope="col" className={`px-3 py-2 text-center font-semibold uppercase tracking-wider ${s.tone}`}>
                                           {s.label}
                                         </th>
                                       ))}

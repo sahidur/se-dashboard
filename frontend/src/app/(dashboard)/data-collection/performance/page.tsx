@@ -76,22 +76,28 @@ export default function PerformancePage() {
     } catch (e) { alert(getErrorMessage(e, 'Error')); } finally { setSaving(false); }
   };
 
-  const numField = (label: string, key: string, step = '1') => (
-    <div>
-      <label className="mb-1 block text-sm font-medium text-gray-700">{label}</label>
-      <input type="number" min="0" step={step} value={(form as any)[key]}
-        onChange={(e) => setForm({ ...form, [key]: parseFloat(e.target.value) || 0 })}
-        className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
-    </div>
-  );
+  const numField = (label: string, key: string, step = '1') => {
+    const id = `perf-${key.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()}`;
+    return (
+      <div>
+        <label htmlFor={id} className="mb-1 block text-sm font-medium text-gray-700">{label}</label>
+        <input id={id} type="number" min="0" step={step} value={(form as any)[key]}
+          onChange={(e) => setForm({ ...form, [key]: parseFloat(e.target.value) || 0 })}
+          className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
+      </div>
+    );
+  };
 
-  const textArea = (label: string, key: string, placeholder: string) => (
-    <div>
-      <label className="mb-1 block text-sm font-medium text-gray-700">{label}</label>
-      <textarea rows={2} value={(form as any)[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} placeholder={placeholder}
-        className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
-    </div>
-  );
+  const textArea = (label: string, key: string, placeholder: string) => {
+    const id = `perf-${key.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()}`;
+    return (
+      <div>
+        <label htmlFor={id} className="mb-1 block text-sm font-medium text-gray-700">{label}</label>
+        <textarea id={id} rows={2} value={(form as any)[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} placeholder={placeholder}
+          className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
+      </div>
+    );
+  };
 
   return (
     <>
@@ -101,7 +107,7 @@ export default function PerformancePage() {
         {!schoolId ? (
           <Card><CardContent className="py-16 text-center"><TrendingUp size={48} className="mx-auto mb-3 text-gray-300" /><p className="text-gray-500">Select a school to fill performance data.</p></CardContent></Card>
         ) : loading ? (
-          <div className="flex justify-center py-16"><div className="h-10 w-10 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" /></div>
+          <div className="flex justify-center py-16" role="status" aria-live="polite"><div className="h-10 w-10 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" aria-hidden="true" /></div>
         ) : (
           <Card className="overflow-hidden">
             <CardHeader>
@@ -121,9 +127,9 @@ export default function PerformancePage() {
                   <p className="text-2xl font-bold text-green-600">{form.avgGpa}</p>
                   <p className="text-xs text-green-500">Avg GPA</p>
                 </div>
-                <div className="rounded-xl bg-purple-50 p-3 text-center">
-                  <p className="text-2xl font-bold text-purple-600">{form.boardExamPassRate}%</p>
-                  <p className="text-xs text-purple-500">Board Pass %</p>
+                <div className="rounded-xl bg-brand-50 p-3 text-center">
+                  <p className="text-2xl font-bold text-brand-600">{form.boardExamPassRate}%</p>
+                  <p className="text-xs text-brand-500">Board Pass %</p>
                 </div>
                 <div className="rounded-xl bg-amber-50 p-3 text-center">
                   <p className="text-2xl font-bold text-amber-600">{form.totalAwards}</p>
@@ -133,10 +139,11 @@ export default function PerformancePage() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">
+                  <label htmlFor="perf-academic-year" className="mb-1 block text-sm font-medium text-gray-700">
                     Academic Year <span className="text-red-500">*</span>
                   </label>
                   <select
+                    id="perf-academic-year"
                     value={academicYear}
                     onChange={(e) => setAcademicYear(e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
@@ -175,13 +182,13 @@ export default function PerformancePage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">Remarks</label>
-                <textarea rows={3} value={form.remarks} onChange={(e) => setForm({ ...form, remarks: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
+                <label htmlFor="perf-remarks" className="mb-1 block text-sm font-medium text-gray-700">Remarks</label>
+                <textarea id="perf-remarks" rows={3} value={form.remarks} onChange={(e) => setForm({ ...form, remarks: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
               </div>
 
               <div className="flex items-center justify-end gap-3 border-t pt-4">
                 {saved && <span className="flex items-center gap-1 text-sm text-green-600"><CheckCircle2 size={16} /> Saved!</span>}
-                <Button onClick={handleSubmit} loading={saving} className="min-w-[140px]"><Save size={16} className="mr-1.5" />{existing ? 'Update' : 'Submit'}</Button>
+                <Button onClick={handleSubmit} loading={saving} className="min-w-[140px]"><Save size={16} className="mr-1.5" aria-hidden="true" />{existing ? 'Update' : 'Submit'}</Button>
               </div>
             </CardContent>
           </Card>

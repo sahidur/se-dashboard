@@ -108,12 +108,12 @@ export default function ClassWiseReportPage() {
               <table className="modern-table">
                 <thead className="border-b bg-gray-50 text-left text-xs uppercase text-gray-500">
                   <tr>
-                    <th className="px-4 py-3">{mode === 'class' ? 'Class' : 'Class'}</th>
-                    {mode === 'section' && <th className="px-4 py-3">Section</th>}
-                    <th className="px-4 py-3">Students</th>
-                    <th className="px-4 py-3">Payable</th>
-                    <th className="px-4 py-3">Collected</th>
-                    <th className="px-4 py-3">Due</th>
+                    <th scope="col" className="px-4 py-3">{mode === 'class' ? 'Class' : 'Class'}</th>
+                    {mode === 'section' && <th scope="col" className="px-4 py-3">Section</th>}
+                    <th scope="col" className="px-4 py-3">Students</th>
+                    <th scope="col" className="px-4 py-3">Payable</th>
+                    <th scope="col" className="px-4 py-3">Collected</th>
+                    <th scope="col" className="px-4 py-3">Due</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">

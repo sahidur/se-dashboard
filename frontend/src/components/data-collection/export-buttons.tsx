@@ -159,7 +159,7 @@ export function ExportButtons({
         className="gap-1.5"
         title="Download as CSV"
       >
-        <Download size={size === 'sm' ? 13 : 14} /> CSV
+        <Download size={size === 'sm' ? 13 : 14} aria-hidden="true" /> CSV
       </Button>
       <Button
         variant="outline"
@@ -169,7 +169,7 @@ export function ExportButtons({
         className="gap-1.5"
         title="Download as Excel"
       >
-        <FileSpreadsheet size={size === 'sm' ? 13 : 14} /> Excel
+        <FileSpreadsheet size={size === 'sm' ? 13 : 14} aria-hidden="true" /> Excel
       </Button>
     </div>
   );

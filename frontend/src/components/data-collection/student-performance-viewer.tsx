@@ -169,12 +169,12 @@ export function StudentPerformanceViewer({ schoolId, formKey, fileBase, schoolCa
   /* ── Render ── */
 
   const selectClass =
-    'h-9 max-w-[11rem] rounded-lg border border-gray-200 bg-white px-2.5 text-sm text-gray-700 shadow-sm transition-colors hover:border-gray-300 focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-300';
+    'h-9 max-w-[11rem] rounded-lg border border-gray-200 bg-white px-2.5 text-sm text-gray-700 shadow-sm transition-colors hover:border-gray-300 focus:border-brand-400 focus:outline-none focus:ring-1 focus:ring-brand-300';
 
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-indigo-200 border-t-indigo-600" />
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
       </div>
     );
   }
@@ -218,8 +218,9 @@ export function StudentPerformanceViewer({ schoolId, formKey, fileBase, schoolCa
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              aria-label="Search records"
               placeholder="Year, grade or period…"
-              className="h-9 w-full rounded-lg border border-gray-200 bg-white pl-8 pr-3 text-sm shadow-sm placeholder:text-gray-400 focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-300"
+              className="h-9 w-full rounded-lg border border-gray-200 bg-white pl-8 pr-3 text-sm shadow-sm placeholder:text-gray-400 focus:border-brand-400 focus:outline-none focus:ring-1 focus:ring-brand-300"
             />
           </div>
 
@@ -227,7 +228,7 @@ export function StudentPerformanceViewer({ schoolId, formKey, fileBase, schoolCa
             value={year}
             onChange={(e) => setYear(e.target.value)}
             aria-label="Academic Year"
-            className={`${selectClass} ${year ? 'border-indigo-300 bg-indigo-50/60 font-medium text-indigo-700' : ''}`}
+            className={`${selectClass} ${year ? 'border-brand-300 bg-brand-50/60 font-medium text-brand-700' : ''}`}
           >
             <option value="">All years</option>
             {years.map((y) => <option key={y} value={String(y)}>{y}</option>)}
@@ -237,7 +238,7 @@ export function StudentPerformanceViewer({ schoolId, formKey, fileBase, schoolCa
             value={grade}
             onChange={(e) => setGrade(e.target.value)}
             aria-label="Grade"
-            className={`${selectClass} ${grade ? 'border-indigo-300 bg-indigo-50/60 font-medium text-indigo-700' : ''}`}
+            className={`${selectClass} ${grade ? 'border-brand-300 bg-brand-50/60 font-medium text-brand-700' : ''}`}
           >
             <option value="">All grades</option>
             {grades.map((g) => <option key={g} value={g}>{getGradeDisplayName(g, schoolCategory)}</option>)}
@@ -247,7 +248,7 @@ export function StudentPerformanceViewer({ schoolId, formKey, fileBase, schoolCa
             value={period}
             onChange={(e) => setPeriod(e.target.value)}
             aria-label={def.periodLabel}
-            className={`${selectClass} ${period ? 'border-indigo-300 bg-indigo-50/60 font-medium text-indigo-700' : ''}`}
+            className={`${selectClass} ${period ? 'border-brand-300 bg-brand-50/60 font-medium text-brand-700' : ''}`}
           >
             <option value="">All periods</option>
             {periods.map((p) => <option key={p} value={p}>{p}</option>)}
@@ -261,7 +262,7 @@ export function StudentPerformanceViewer({ schoolId, formKey, fileBase, schoolCa
               aria-label="Reset filters"
               className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-500 shadow-sm transition-colors hover:border-rose-200 hover:text-rose-500"
             >
-              <RotateCcw size={14} />
+              <RotateCcw size={14} aria-hidden="true" />
             </button>
           )}
         </div>
@@ -278,17 +279,17 @@ export function StudentPerformanceViewer({ schoolId, formKey, fileBase, schoolCa
             value={scope}
             onChange={(e) => setScope(e.target.value as 'filtered' | 'all')}
             aria-label="Export scope"
-            className="h-9 rounded-lg border border-gray-200 bg-white px-2.5 text-xs text-gray-700 shadow-sm transition-colors hover:border-gray-300 focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-300"
+            className="h-9 rounded-lg border border-gray-200 bg-white px-2.5 text-xs text-gray-700 shadow-sm transition-colors hover:border-gray-300 focus:border-brand-400 focus:outline-none focus:ring-1 focus:ring-brand-300"
           >
             <option value="filtered">Filtered data ({filtered.length})</option>
             <option value="all">All data ({records.length})</option>
           </select>
 
           <Button variant="outline" size="sm" onClick={exportCsv} disabled={!exportRecords.length} className="gap-1.5">
-            <Download size={14} /> CSV
+            <Download size={14} aria-hidden="true" /> CSV
           </Button>
           <Button variant="outline" size="sm" onClick={exportExcel} disabled={!exportRecords.length} className="gap-1.5">
-            <FileSpreadsheet size={14} /> Excel
+            <FileSpreadsheet size={14} aria-hidden="true" /> Excel
           </Button>
         </div>
       </div>
@@ -342,17 +343,17 @@ export function StudentPerformanceViewer({ schoolId, formKey, fileBase, schoolCa
                   <table className="w-full min-w-[720px] text-sm">
                     <thead className="border-y border-gray-100 bg-gray-50">
                       <tr>
-                        <th className="w-10 py-2.5 pl-5 pr-3 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">#</th>
+                        <th scope="col" className="w-10 py-2.5 pl-5 pr-3 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">#</th>
                         {def.grouped && (
-                          <th className="px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">Domain</th>
+                          <th scope="col" className="px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">Domain</th>
                         )}
-                        <th className="px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">{def.rowHeader}</th>
+                        <th scope="col" className="px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">{def.rowHeader}</th>
                         {def.scale.map((s) => (
-                          <th key={s.label} className={`px-2 py-2.5 text-center text-[11px] font-semibold uppercase tracking-wider ${s.tone}`}>
+                          <th key={s.label} scope="col" className={`px-2 py-2.5 text-center text-[11px] font-semibold uppercase tracking-wider ${s.tone}`}>
                             {s.label}
                           </th>
                         ))}
-                        <th className="px-3 py-2.5 pr-5 text-right text-[11px] font-semibold uppercase tracking-wider text-gray-500">Total</th>
+                        <th scope="col" className="px-3 py-2.5 pr-5 text-right text-[11px] font-semibold uppercase tracking-wider text-gray-500">Total</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-50">
@@ -361,7 +362,7 @@ export function StudentPerformanceViewer({ schoolId, formKey, fileBase, schoolCa
                         const showDomain = def.grouped && (i === 0 || rowDefs[i - 1].domain !== r.domain);
                         const span = def.grouped ? rowDefs.filter((x) => x.domain === r.domain).length : 1;
                         return (
-                          <tr key={r.code} className="transition-colors hover:bg-indigo-50/30">
+                          <tr key={r.code} className="transition-colors hover:bg-brand-50/30">
                             <td className="py-2.5 pl-5 pr-3 align-top text-xs text-gray-400">{i + 1}</td>
                             {def.grouped && showDomain && (
                               <td rowSpan={span} className="border-r border-gray-100 bg-gray-50/50 px-3 py-2.5 align-top text-xs font-medium text-gray-600">

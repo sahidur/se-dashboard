@@ -128,33 +128,35 @@ export default function ActivityLogsPage() {
           <Card>
             <CardContent className="space-y-3 p-4">
               <div className="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                <Filter size={15} /> Filters
+                <Filter size={15} aria-hidden="true" /> Filters
                 {hasActiveFilters && (
                   <button
                     onClick={reset}
                     className="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-gray-500 hover:bg-gray-100"
                   >
-                    <RotateCcw size={12} /> Reset
+                    <RotateCcw size={12} aria-hidden="true" /> Reset
                   </button>
                 )}
               </div>
 
               {/* Search */}
               <div className="relative">
-                <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true" />
                 <input
                   type="text"
                   value={filters.search}
                   onChange={(e) => update({ search: e.target.value })}
                   placeholder="Search category, action, IP or reference…"
+                  aria-label="Search activity logs"
                   className="w-full rounded-lg border border-gray-200 py-2 pl-9 pr-8 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                 />
                 {filters.search && (
                   <button
                     onClick={() => update({ search: '' })}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-gray-400 hover:bg-gray-100"
+                    aria-label="Clear search"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded tap-target-sm text-gray-400 hover:bg-gray-100"
                   >
-                    <X size={13} />
+                    <X size={13} aria-hidden="true" />
                   </button>
                 )}
               </div>
@@ -162,8 +164,9 @@ export default function ActivityLogsPage() {
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {/* Category */}
                 <div>
-                  <label className="mb-1 block text-[11px] font-medium text-gray-500">Category</label>
+                  <label htmlFor="activity-logs-category" className="mb-1 block text-[11px] font-medium text-gray-500">Category</label>
                   <select
+                    id="activity-logs-category"
                     value={filters.module}
                     onChange={(e) => update({ module: e.target.value })}
                     className="w-full rounded-lg border border-gray-200 px-2 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
@@ -179,8 +182,9 @@ export default function ActivityLogsPage() {
 
                 {/* Action */}
                 <div>
-                  <label className="mb-1 block text-[11px] font-medium text-gray-500">Action</label>
+                  <label htmlFor="activity-logs-action" className="mb-1 block text-[11px] font-medium text-gray-500">Action</label>
                   <select
+                    id="activity-logs-action"
                     value={filters.action}
                     onChange={(e) => update({ action: e.target.value })}
                     className="w-full rounded-lg border border-gray-200 px-2 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
@@ -222,10 +226,10 @@ export default function ActivityLogsPage() {
           {/* Results header */}
           <div className="flex items-center justify-between px-1">
             <p className="flex items-center gap-1.5 text-sm text-gray-500">
-              <Activity size={14} />
+              <Activity size={14} aria-hidden="true" />
               {total} event{total === 1 ? '' : 's'}
               {isFetching && !isLoading && (
-                <span className="ml-1 h-3 w-3 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
+                <span className="ml-1 h-3 w-3 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" aria-hidden="true" />
               )}
             </p>
           </div>
@@ -247,7 +251,7 @@ export default function ActivityLogsPage() {
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
               >
-                <ChevronLeft size={15} className="mr-1" /> Prev
+                <ChevronLeft size={15} className="mr-1" aria-hidden="true" /> Prev
               </Button>
               <span className="text-sm text-gray-500">
                 Page {page} of {totalPages}
@@ -258,7 +262,7 @@ export default function ActivityLogsPage() {
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               >
-                Next <ChevronRight size={15} className="ml-1" />
+                Next <ChevronRight size={15} className="ml-1" aria-hidden="true" />
               </Button>
             </div>
           )}

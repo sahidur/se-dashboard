@@ -44,9 +44,9 @@ const SUB_FORMS: SubForm[] = [
     label: "School's Pedagogical Achievements",
     description: 'Annual scholarship recipients by category with unique approach details',
     icon: Trophy,
-    color: 'from-indigo-500 to-indigo-600',
-    bg: 'bg-indigo-50',
-    text: 'text-indigo-600',
+    color: 'from-brand-500 to-brand-600',
+    bg: 'bg-brand-50',
+    text: 'text-brand-600',
     trackKey: 'pedagogicalAchievements',
   },
   {
@@ -55,9 +55,9 @@ const SUB_FORMS: SubForm[] = [
     label: 'Participation in Co-curricular Activities',
     description: 'Monthly participation % by grade for song, dance, debate, sports and more',
     icon: Sparkles,
-    color: 'from-purple-500 to-purple-600',
-    bg: 'bg-purple-50',
-    text: 'text-purple-600',
+    color: 'from-brand-500 to-brand-600',
+    bg: 'bg-brand-50',
+    text: 'text-brand-600',
     trackKey: 'cocurricular',
   },
   {
@@ -126,8 +126,8 @@ export default function PerformanceSubPage() {
     return (
       <>
         <Header title="Pedagogical Performance" />
-        <div className="flex items-center justify-center py-32">
-          <div className="h-12 w-12 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
+        <div role="status" aria-live="polite" className="flex items-center justify-center py-32">
+          <div aria-hidden="true" className="h-12 w-12 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
         </div>
       </>
     );
@@ -147,7 +147,7 @@ export default function PerformanceSubPage() {
         subtitle={school.name}
         actions={
           <Button variant="outline" onClick={() => router.push(`/data-collection/schools/${id}`)}>
-            <ArrowLeft size={16} className="mr-1.5" />
+            <ArrowLeft size={16} aria-hidden="true" className="mr-1.5" />
             <span className="hidden sm:inline">Back to Dashboard</span>
           </Button>
         }
@@ -158,7 +158,7 @@ export default function PerformanceSubPage() {
           <CardContent className="p-5">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-4">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-indigo-700 text-white shadow-lg">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-lg">
                   <Trophy size={28} />
                 </div>
                 <div>
@@ -168,7 +168,7 @@ export default function PerformanceSubPage() {
               </div>
               <div className="flex items-center gap-3">
                 <div className="rounded-xl bg-gray-50 px-4 py-2 text-center">
-                  <p className={`text-2xl font-bold ${allDone ? 'text-green-600' : 'text-indigo-600'}`}>{doneCount}</p>
+                  <p className={`text-2xl font-bold ${allDone ? 'text-green-600' : 'text-brand-600'}`}>{doneCount}</p>
                   <p className="text-xs text-gray-500">of {SUB_FORMS.length} Submitted</p>
                 </div>
                 {allDone ? (

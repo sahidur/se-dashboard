@@ -77,10 +77,10 @@ const ALL_FORM_CATEGORIES: FormCategory[] = [
     key: 'students',
     label: 'Students Information',
     icon: Users,
-    color: 'from-violet-500 to-violet-600',
-    bg: 'bg-violet-50',
-    text: 'text-violet-600',
-    ring: 'ring-violet-100',
+    color: 'from-brand-500 to-brand-600',
+    bg: 'bg-brand-50',
+    text: 'text-brand-600',
+    ring: 'ring-brand-100',
     forms: [
       {
         key: 'students-information',

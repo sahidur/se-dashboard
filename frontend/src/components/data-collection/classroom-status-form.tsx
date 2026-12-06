@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useId } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Save, CheckCircle2, MapPin, BookOpen, School, AlertCircle,
@@ -104,9 +104,9 @@ const COUNT_FIELDS = [
     key: 'floorSittingClassrooms' as const,
     label: 'Number of Floor Sitting Classrooms',
     icon: Users,
-    color: 'text-violet-600',
-    bg: 'bg-violet-50',
-    border: 'border-violet-200',
+    color: 'text-brand-600',
+    bg: 'bg-brand-50',
+    border: 'border-brand-200',
   },
   {
     key: 'classroomsWithWhiteboard' as const,
@@ -149,9 +149,9 @@ const INFRA_FIELDS = [
     key: 'infraTotalLaptops' as const,
     label: 'Total Number of Laptop',
     icon: Laptop,
-    color: 'text-indigo-600',
-    bg: 'bg-indigo-50',
-    border: 'border-indigo-200',
+    color: 'text-brand-600',
+    bg: 'bg-brand-50',
+    border: 'border-brand-200',
   },
   {
     key: 'infraTotalPcs' as const,
@@ -170,6 +170,7 @@ type ClassroomFieldErrors = Partial<
 >;
 
 export function ClassroomStatusForm({ schoolId }: Props) {
+  const uid = useId();
   const YEARS = useAcademicYearOptions();
   const router = useRouter();
   const [school, setSchool] = useState<DcSchool | null>(null);
@@ -483,10 +484,11 @@ export function ClassroomStatusForm({ schoolId }: Props) {
       <Card className="overflow-hidden border-0 shadow-sm transition-all duration-200 hover:shadow-md">
         <CardContent className="px-5 py-5">
           <div className="max-w-xs">
-            <Label className="mb-1.5 block text-sm font-medium text-gray-700">
+            <Label htmlFor={`${uid}-academicYear`} className="mb-1.5 block text-sm font-medium text-gray-700">
               Academic Year <span className="text-red-500">*</span>
             </Label>
             <select
+              id={`${uid}-academicYear`}
               value={form.academicYear}
               onChange={(e) => handleYearChange(e.target.value)}
               className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-cyan-400 focus:border-cyan-400 ${
@@ -525,10 +527,11 @@ export function ClassroomStatusForm({ schoolId }: Props) {
                   <Icon size={22} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <Label className={`mb-1.5 block text-xs font-medium ${color} leading-tight`}>
+                  <Label htmlFor={`${uid}-count-${key}`} className={`mb-1.5 block text-xs font-medium ${color} leading-tight`}>
                     {label}
                   </Label>
                   <Input
+                    id={`${uid}-count-${key}`}
                     type="number"
                     min={0}
                     value={form[key]}
@@ -547,8 +550,8 @@ export function ClassroomStatusForm({ schoolId }: Props) {
       <Card className="overflow-hidden border-0 shadow-sm transition-all duration-200 hover:shadow-md">
         <CardHeader className="pb-3 pt-5 px-5">
           <CardTitle className="flex items-center gap-2.5 text-base font-semibold text-gray-800">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-violet-100 text-xs font-bold text-violet-700">2</span>
-            <Armchair size={17} className="text-violet-600" />
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-100 text-xs font-bold text-brand-700">2</span>
+            <Armchair size={17} className="text-brand-600" />
             Classroom Features <span className="text-red-500 font-normal text-sm ml-1">*all required</span>
           </CardTitle>
         </CardHeader>
@@ -575,15 +578,16 @@ export function ClassroomStatusForm({ schoolId }: Props) {
           </div>
           {form.classroomRenovationRequired === true && (
             <div className="mt-3">
-              <Label className="mb-1.5 block text-sm font-medium text-gray-700">
+              <Label htmlFor={`${uid}-renovationDetails`} className="mb-1.5 block text-sm font-medium text-gray-700">
                 Renovation Details <span className="text-red-500">*</span>
               </Label>
               <textarea
+                id={`${uid}-renovationDetails`}
                 value={form.classroomRenovationDetails}
                 onChange={(e) => setDetails(e.target.value)}
                 rows={3}
                 placeholder="Describe the required renovation…"
-                className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-violet-400 focus:border-violet-400 ${
+                className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-brand-400 focus:border-brand-400 ${
                   fieldErrors.classroomRenovationDetails ? 'border-red-300' : 'border-gray-300'
                 }`}
               />
@@ -615,10 +619,11 @@ export function ClassroomStatusForm({ schoolId }: Props) {
                   <Icon size={22} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <Label className={`mb-1.5 block text-xs font-medium ${color} leading-tight`}>
+                  <Label htmlFor={`${uid}-infra-${key}`} className={`mb-1.5 block text-xs font-medium ${color} leading-tight`}>
                     {label}
                   </Label>
                   <Input
+                    id={`${uid}-infra-${key}`}
                     type="number"
                     min={0}
                     value={form[key]}
@@ -656,7 +661,7 @@ export function ClassroomStatusForm({ schoolId }: Props) {
                 <div className="flex flex-wrap items-center gap-2">
                   {exportPayload && <ExportButtons payload={exportPayload} />}
                   <Button variant="outline" size="sm" onClick={handleEditRecord} className="gap-1.5">
-                    <Pencil size={14} /> Edit This Data
+                    <Pencil size={14} aria-hidden="true" /> Edit This Data
                   </Button>
                   <Button
                     variant="outline" size="sm"
@@ -665,8 +670,8 @@ export function ClassroomStatusForm({ schoolId }: Props) {
                     className="gap-1.5 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
                   >
                     {deleting
-                      ? <RefreshCw size={14} className="animate-spin" />
-                      : <Trash2 size={14} />}
+                      ? <RefreshCw size={14} className="animate-spin" aria-hidden="true" />
+                      : <Trash2 size={14} aria-hidden="true" />}
                     Delete
                   </Button>
                 </div>

@@ -100,7 +100,7 @@ const categoryCol: Column = {
   align: 'left',
   value: (s) => catLabel(s.category),
   cell: (s) => (
-    <Badge variant="default" className="border-indigo-200 bg-indigo-50 text-indigo-700">
+    <Badge variant="default" className="border-brand-200 bg-brand-50 text-brand-700">
       {catLabel(s.category)}
     </Badge>
   ),
@@ -487,7 +487,7 @@ export default function ProgrammeMetricDetailPage() {
         ].filter(Boolean).join(' • ')}
         actions={
           <Button variant="outline" size="sm" onClick={() => router.push(backHref)} className="gap-2">
-            <ArrowLeft size={14} />
+            <ArrowLeft size={14} aria-hidden="true" />
             Back
           </Button>
         }
@@ -511,32 +511,34 @@ export default function ProgrammeMetricDetailPage() {
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Search school, code or category…"
-                    className="w-full rounded-lg border border-gray-200 py-1.5 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300 sm:w-72"
+                    aria-label="Search school, code or category"
+                    className="w-full rounded-lg border border-gray-200 py-1.5 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300 sm:w-72"
                   />
                 </div>
                 <Button variant="outline" size="sm" onClick={exportCsv} disabled={!filtered.length} className="gap-1.5">
-                  <Download size={14} /> CSV
+                  <Download size={14} aria-hidden="true" /> CSV
                 </Button>
                 <Button variant="outline" size="sm" onClick={exportExcel} disabled={!filtered.length} className="gap-1.5">
-                  <FileSpreadsheet size={14} /> Excel
+                  <FileSpreadsheet size={14} aria-hidden="true" /> Excel
                 </Button>
               </div>
             </div>
           </CardHeader>
           <CardContent className="px-0 pb-0">
             {loading ? (
-              <div className="flex items-center justify-center py-20">
-                <div className="h-10 w-10 animate-spin rounded-full border-4 border-indigo-200 border-t-indigo-600" />
+              <div role="status" aria-live="polite" className="flex items-center justify-center py-20">
+                <div aria-hidden="true" className="h-10 w-10 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="border-y border-gray-100 bg-gray-50">
                     <tr>
-                      <th className="py-2.5 pl-5 pr-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">#</th>
+                      <th scope="col" className="py-2.5 pl-5 pr-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">#</th>
                       {config.columns.map((c) => (
                         <th
                           key={c.key}
+                          scope="col"
                           className={`py-2.5 pr-3 text-xs font-semibold uppercase tracking-wider text-gray-500 ${c.align === 'right' ? 'text-right' : 'text-left'}`}
                         >
                           {c.label}
@@ -546,7 +548,7 @@ export default function ProgrammeMetricDetailPage() {
                   </thead>
                   <tbody className="divide-y divide-gray-50">
                     {filtered.map((s, idx) => (
-                      <tr key={s.id} className="transition-colors hover:bg-indigo-50/30">
+                      <tr key={s.id} className="transition-colors hover:bg-brand-50/30">
                         <td className="py-3 pl-5 pr-3 text-gray-400">{idx + 1}</td>
                         {config.columns.map((c) => (
                           <td

@@ -58,22 +58,22 @@ const entityConfig: Record<
   { label: string; icon: React.ElementType; color: string; bgColor: string }
 > = {
   survey: { label: 'Surveys', icon: ClipboardList, color: 'text-blue-600', bgColor: 'bg-blue-50' },
-  user: { label: 'Users', icon: Users, color: 'text-purple-600', bgColor: 'bg-purple-50' },
+  user: { label: 'Users', icon: Users, color: 'text-brand-600', bgColor: 'bg-brand-50' },
   category: { label: 'Categories', icon: Tag, color: 'text-amber-600', bgColor: 'bg-amber-50' },
   'school-record': { label: 'School Records', icon: School, color: 'text-green-600', bgColor: 'bg-green-50' },
   school: { label: 'Schools', icon: School, color: 'text-teal-600', bgColor: 'bg-teal-50' },
   'geo-location': { label: 'Geo Locations', icon: MapPin, color: 'text-rose-600', bgColor: 'bg-rose-50' },
-  'dc-alumni': { label: 'Alumni', icon: GraduationCap, color: 'text-indigo-600', bgColor: 'bg-indigo-50' },
+  'dc-alumni': { label: 'Alumni', icon: GraduationCap, color: 'text-brand-600', bgColor: 'bg-brand-50' },
   'dc-teacher-individual': { label: 'Teacher Individual', icon: Presentation, color: 'text-sky-600', bgColor: 'bg-sky-50' },
-  'dc-pedagogical-achievement': { label: 'Pedagogical Achievement', icon: Trophy, color: 'text-fuchsia-600', bgColor: 'bg-fuchsia-50' },
+  'dc-pedagogical-achievement': { label: 'Pedagogical Achievement', icon: Trophy, color: 'text-brand-600', bgColor: 'bg-brand-50' },
   'dc-cocurricular': { label: 'Co-Curricular', icon: Activity, color: 'text-orange-600', bgColor: 'bg-orange-50' },
   'dc-students-performance': { label: 'Students Performance', icon: BarChart3, color: 'text-emerald-600', bgColor: 'bg-emerald-50' },
   'dc-student-performance': { label: 'Student Performance', icon: PieChart, color: 'text-cyan-600', bgColor: 'bg-cyan-50' },
-  'dc-activity-participation': { label: 'Activity Participation', icon: CalendarCheck, color: 'text-violet-600', bgColor: 'bg-violet-50' },
+  'dc-activity-participation': { label: 'Activity Participation', icon: CalendarCheck, color: 'text-brand-600', bgColor: 'bg-brand-50' },
   'dc-event-participation': { label: 'Event Participation', icon: Medal, color: 'text-pink-600', bgColor: 'bg-pink-50' },
   'dc-fee-structure': { label: 'Fee Structure', icon: Banknote, color: 'text-lime-600', bgColor: 'bg-lime-50' },
   'dc-infrastructure': { label: 'Infrastructure & Classroom', icon: HardHat, color: 'text-emerald-600', bgColor: 'bg-emerald-50' },
-  'dc-students-info': { label: 'Students Information', icon: GraduationCap, color: 'text-violet-600', bgColor: 'bg-violet-50' },
+  'dc-students-info': { label: 'Students Information', icon: GraduationCap, color: 'text-brand-600', bgColor: 'bg-brand-50' },
   'dc-teachers-development': { label: 'Teachers Development', icon: Presentation, color: 'text-rose-600', bgColor: 'bg-rose-50' },
   'dc-revenue-budget-total': { label: 'Planned Revenue (Total)', icon: Wallet, color: 'text-orange-600', bgColor: 'bg-orange-50' },
   'dc-revenue-budget-monthly': { label: 'Planned Revenue (Monthly)', icon: CalendarDays, color: 'text-amber-600', bgColor: 'bg-amber-50' },
@@ -410,8 +410,8 @@ export default function RecycleBinPage() {
 
   if (loading) {
     return (
-      <div className="flex h-[60vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
+      <div className="flex h-[60vh] items-center justify-center" role="status" aria-live="polite">
+        <Loader2 className="h-8 w-8 animate-spin text-brand-600" aria-hidden="true" />
       </div>
     );
   }
@@ -483,7 +483,7 @@ export default function RecycleBinPage() {
                 )}
               >
                 {actionLoading && (
-                  <Loader2 size={14} className="animate-spin" />
+                  <Loader2 size={14} className="animate-spin" aria-hidden="true" />
                 )}
                 {confirmAction.type === 'delete'
                   ? 'Delete Forever'
@@ -500,7 +500,7 @@ export default function RecycleBinPage() {
           onClick={() => router.back()}
           className="mb-4 flex items-center gap-2 text-sm text-gray-500 hover:text-gray-700"
         >
-          <ArrowLeft size={16} />
+          <ArrowLeft size={16} aria-hidden="true" />
           Back
         </button>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -514,7 +514,7 @@ export default function RecycleBinPage() {
             onClick={fetchData}
             className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
           >
-            <RefreshCw size={16} />
+            <RefreshCw size={16} aria-hidden="true" />
             Refresh
           </button>
         </div>
@@ -545,20 +545,23 @@ export default function RecycleBinPage() {
         <Search
           size={16}
           className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+          aria-hidden="true"
         />
         <input
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search deleted items..."
+          aria-label="Search deleted items"
           className="w-full rounded-lg border border-gray-300 py-2.5 pl-10 pr-10 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
         />
         {search && (
           <button
             onClick={() => setSearch('')}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+            aria-label="Clear search"
+            className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded tap-target-sm text-gray-400 hover:text-gray-600"
           >
-            <X size={16} />
+            <X size={16} aria-hidden="true" />
           </button>
         )}
       </div>
@@ -633,7 +636,7 @@ export default function RecycleBinPage() {
                     }
                     className="flex items-center gap-1.5 rounded-lg border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-medium text-green-700 hover:bg-green-100"
                   >
-                    <RotateCcw size={13} />
+                    <RotateCcw size={13} aria-hidden="true" />
                     Restore
                   </button>
                   <button
@@ -647,7 +650,7 @@ export default function RecycleBinPage() {
                     }
                     className="flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100"
                   >
-                    <Trash2 size={13} />
+                    <Trash2 size={13} aria-hidden="true" />
                     Delete
                   </button>
                 </div>

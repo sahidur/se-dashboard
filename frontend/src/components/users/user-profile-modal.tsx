@@ -178,9 +178,10 @@ export function UserProfileModal({ isOpen, onClose, user, onEdit }: UserProfileM
               )}
               <button
                 onClick={handleClose}
-                className="rounded-lg p-1.5 text-white/80 hover:bg-white/10 hover:text-white"
+                aria-label="Close dialog"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white"
               >
-                <X size={18} />
+                <X size={18} aria-hidden="true" />
               </button>
             </div>
             <div className="flex items-center gap-4">
@@ -329,10 +330,10 @@ export function UserProfileModal({ isOpen, onClose, user, onEdit }: UserProfileM
                         </div>
                         <button
                           onClick={() => handleRemoveSchool(school.id)}
-                          className="shrink-0 rounded-lg p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-500"
-                          title="Remove access"
+                          aria-label={`Remove access to ${school.name}`}
+                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg tap-target-sm text-gray-400 hover:bg-red-50 hover:text-red-500"
                         >
-                          <X size={14} />
+                          <X size={14} aria-hidden="true" />
                         </button>
                       </li>
                     ))}

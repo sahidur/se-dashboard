@@ -122,8 +122,8 @@ export default function BasicInfoPage() {
             </CardContent>
           </Card>
         ) : loading ? (
-          <div className="flex justify-center py-16">
-            <div className="h-10 w-10 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
+          <div className="flex justify-center py-16" role="status" aria-live="polite">
+            <div className="h-10 w-10 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" aria-hidden="true" />
           </div>
         ) : (
           <Card className="overflow-hidden">
@@ -140,10 +140,11 @@ export default function BasicInfoPage() {
               {/* Academic Details */}
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">
+                  <label htmlFor="bi-academic-year" className="mb-1 block text-sm font-medium text-gray-700">
                     Academic Year <span className="text-red-500">*</span>
                   </label>
                   <select
+                    id="bi-academic-year"
                     value={academicYear}
                     onChange={(e) => setAcademicYear(e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
@@ -154,8 +155,8 @@ export default function BasicInfoPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">School Category</label>
-                  <select value={form.schoolCategory} onChange={(e) => setForm({ ...form, schoolCategory: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500">
+                  <label htmlFor="bi-school-category" className="mb-1 block text-sm font-medium text-gray-700">School Category</label>
+                  <select id="bi-school-category" value={form.schoolCategory} onChange={(e) => setForm({ ...form, schoolCategory: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500">
                     <option value="">Select...</option>
                     <option value="boys">Boys</option>
                     <option value="girls">Girls</option>
@@ -163,8 +164,8 @@ export default function BasicInfoPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">Medium of Instruction</label>
-                  <select value={form.mediumOfInstruction} onChange={(e) => setForm({ ...form, mediumOfInstruction: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500">
+                  <label htmlFor="bi-medium-of-instruction" className="mb-1 block text-sm font-medium text-gray-700">Medium of Instruction</label>
+                  <select id="bi-medium-of-instruction" value={form.mediumOfInstruction} onChange={(e) => setForm({ ...form, mediumOfInstruction: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500">
                     <option value="">Select...</option>
                     <option value="bangla">Bangla</option>
                     <option value="english">English</option>
@@ -172,8 +173,8 @@ export default function BasicInfoPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">Shift System</label>
-                  <select value={form.shiftSystem} onChange={(e) => setForm({ ...form, shiftSystem: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500">
+                  <label htmlFor="bi-shift-system" className="mb-1 block text-sm font-medium text-gray-700">Shift System</label>
+                  <select id="bi-shift-system" value={form.shiftSystem} onChange={(e) => setForm({ ...form, shiftSystem: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500">
                     <option value="">Select...</option>
                     <option value="single">Single Shift</option>
                     <option value="double">Double Shift</option>
@@ -196,7 +197,7 @@ export default function BasicInfoPage() {
                           : 'border-gray-200 bg-white text-gray-500 hover:border-gray-300'
                       }`}
                     >
-                      <span className="text-lg">{f.emoji}</span>
+                      <span className="text-lg" aria-hidden="true">{f.emoji}</span>
                       <span className="font-medium">{f.label}</span>
                     </button>
                   ))}
@@ -206,19 +207,19 @@ export default function BasicInfoPage() {
               {/* Classrooms */}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">Total Classrooms</label>
-                  <input type="number" min="0" value={form.totalClassrooms} onChange={(e) => setForm({ ...form, totalClassrooms: parseInt(e.target.value) || 0 })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
+                  <label htmlFor="bi-total-classrooms" className="mb-1 block text-sm font-medium text-gray-700">Total Classrooms</label>
+                  <input id="bi-total-classrooms" type="number" min="0" value={form.totalClassrooms} onChange={(e) => setForm({ ...form, totalClassrooms: parseInt(e.target.value) || 0 })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
                 </div>
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">Operational Classrooms</label>
-                  <input type="number" min="0" value={form.operationalClassrooms} onChange={(e) => setForm({ ...form, operationalClassrooms: parseInt(e.target.value) || 0 })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
+                  <label htmlFor="bi-operational-classrooms" className="mb-1 block text-sm font-medium text-gray-700">Operational Classrooms</label>
+                  <input id="bi-operational-classrooms" type="number" min="0" value={form.operationalClassrooms} onChange={(e) => setForm({ ...form, operationalClassrooms: parseInt(e.target.value) || 0 })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
                 </div>
               </div>
 
               {/* Notes */}
               <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">Additional Notes</label>
-                <textarea rows={3} value={form.additionalNotes} onChange={(e) => setForm({ ...form, additionalNotes: e.target.value })} placeholder="Any additional information..." className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
+                <label htmlFor="bi-additional-notes" className="mb-1 block text-sm font-medium text-gray-700">Additional Notes</label>
+                <textarea id="bi-additional-notes" rows={3} value={form.additionalNotes} onChange={(e) => setForm({ ...form, additionalNotes: e.target.value })} placeholder="Any additional information..." className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
               </div>
 
               {/* Submit */}
@@ -229,7 +230,7 @@ export default function BasicInfoPage() {
                   </span>
                 )}
                 <Button onClick={handleSubmit} loading={saving} className="min-w-[140px]">
-                  <Save size={16} className="mr-1.5" />
+                  <Save size={16} className="mr-1.5" aria-hidden="true" />
                   {existing ? 'Update' : 'Submit'}
                 </Button>
               </div>

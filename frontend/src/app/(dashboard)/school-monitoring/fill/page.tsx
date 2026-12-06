@@ -44,7 +44,7 @@ export default function MonitoringFillPage() {
         subtitle={school?.name}
         actions={
           <Link href="/school-monitoring">
-            <Button variant="outline"><ChevronLeft className="mr-1 h-4 w-4" /> Back</Button>
+            <Button variant="outline"><ChevronLeft className="mr-1 h-4 w-4" aria-hidden="true" /> Back</Button>
           </Link>
         }
       />

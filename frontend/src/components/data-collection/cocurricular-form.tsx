@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useId } from 'react';
 import {
   Sparkles, School, MapPin, Save, Trash2, AlertCircle, CheckCircle2, PlusCircle,
 } from 'lucide-react';
@@ -95,6 +95,7 @@ interface Props { schoolId: string }
 
 export function CocurricularForm({ schoolId }: Props) {
   const YEARS = useAcademicYearOptions();
+  const uid = useId();
   const canEditSubmitted = useAuthStore((s) => s.hasPermission('data-collection-edit', 'update'));
   const canDeleteSubmitted = useAuthStore((s) => s.hasPermission('data-collection', 'delete', 'cocurricular'));
   const [school, setSchool] = useState<DcSchool | null>(null);
@@ -280,7 +281,7 @@ export function CocurricularForm({ schoolId }: Props) {
         <Card className="overflow-hidden">
           <CardContent className="p-5">
             <div className="flex items-start gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-purple-500 to-purple-700 text-white shadow">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow">
                 <Sparkles size={22} />
               </div>
               <div className="flex-1 min-w-0">
@@ -308,7 +309,7 @@ export function CocurricularForm({ schoolId }: Props) {
         <Card className="overflow-hidden">
           <CardHeader className="pb-2 pt-5 px-6">
             <CardTitle className="flex items-center gap-2 text-base font-semibold text-gray-800">
-              <PlusCircle size={18} className="text-purple-500" />
+              <PlusCircle size={18} className="text-brand-500" />
               {editingId ? 'Edit Co-curricular Record' : 'Add Co-curricular Record'}
             </CardTitle>
             <p className="text-sm text-gray-500 mt-0.5">
@@ -321,10 +322,11 @@ export function CocurricularForm({ schoolId }: Props) {
               <div className="grid gap-4 sm:grid-cols-3">
                 {/* Academic Year */}
                 <div>
-                  <Label className="mb-1.5 block text-sm font-medium text-gray-700">
+                  <Label htmlFor={`${uid}-academicYear`} className="mb-1.5 block text-sm font-medium text-gray-700">
                     Academic Year <span className="text-red-500">*</span>
                   </Label>
                   <select
+                    id={`${uid}-academicYear`}
                     value={form.academicYear}
                     onChange={(e) => {
                       set('academicYear', e.target.value);
@@ -332,7 +334,7 @@ export function CocurricularForm({ schoolId }: Props) {
                       set('grade', '');
                       setExistingMatch(null);
                     }}
-                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-purple-400 focus:border-purple-400"
+                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-brand-400 focus:border-brand-400"
                   >
                     <option value="">Select academic year…</option>
                     {YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
@@ -341,10 +343,11 @@ export function CocurricularForm({ schoolId }: Props) {
 
                 {/* Month */}
                 <div>
-                  <Label className="mb-1.5 block text-sm font-medium text-gray-700">
+                  <Label htmlFor={`${uid}-month`} className="mb-1.5 block text-sm font-medium text-gray-700">
                     Month <span className="text-red-500">*</span>
                   </Label>
                   <select
+                    id={`${uid}-month`}
                     value={form.month}
                     onChange={(e) => {
                       const m = e.target.value;
@@ -353,7 +356,7 @@ export function CocurricularForm({ schoolId }: Props) {
                       else if (form.grade) loadEntry(form.academicYear, m, form.grade);
                     }}
                     disabled={monthDisabled}
-                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-purple-400 focus:border-purple-400 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-brand-400 focus:border-brand-400 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <option value="">Select month…</option>
                     {MONTHS.map((m) => <option key={m} value={m}>{m}</option>)}
@@ -362,10 +365,11 @@ export function CocurricularForm({ schoolId }: Props) {
 
                 {/* Grade */}
                 <div>
-                  <Label className="mb-1.5 block text-sm font-medium text-gray-700">
+                  <Label htmlFor={`${uid}-grade`} className="mb-1.5 block text-sm font-medium text-gray-700">
                     Grade <span className="text-red-500">*</span>
                   </Label>
                   <select
+                    id={`${uid}-grade`}
                     value={form.grade}
                     onChange={(e) => {
                       const g = e.target.value;
@@ -373,7 +377,7 @@ export function CocurricularForm({ schoolId }: Props) {
                       if (g && form.academicYear && form.month) loadEntry(form.academicYear, form.month, g);
                     }}
                     disabled={inputsDisabled}
-                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-purple-400 focus:border-purple-400 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-brand-400 focus:border-brand-400 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <option value="">Select grade…</option>
                     {GRADES.map((g) => <option key={g} value={g}>{getGradeDisplayName(g, school?.schoolCategory)}</option>)}
@@ -396,9 +400,10 @@ export function CocurricularForm({ schoolId }: Props) {
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                   {ACTIVITY_FIELDS.map(({ key, label }) => (
                     <div key={key}>
-                      <Label className="mb-1 block text-xs text-gray-500">{label}</Label>
+                      <Label htmlFor={`${uid}-activity-${key}`} className="mb-1 block text-xs text-gray-500">{label}</Label>
                       <div className="relative">
                         <Input
+                          id={`${uid}-activity-${key}`}
                           type="number"
                           min={0}
                           max={100}
@@ -431,7 +436,7 @@ export function CocurricularForm({ schoolId }: Props) {
                 {editingId ? (
                   <>
                     <Button type="submit" disabled={saving || inputsDisabled} className="gap-2">
-                      <Save size={15} />
+                      <Save size={15} aria-hidden="true" />
                       {saving ? 'Saving…' : 'Update Record'}
                     </Button>
                     <Button type="button" variant="outline" onClick={resetForm}>Cancel</Button>
@@ -476,7 +481,7 @@ export function CocurricularForm({ schoolId }: Props) {
                 key: 'grade',
                 header: 'Grade',
                 render: (rec) => (
-                  <Badge variant="default" className="text-purple-700 border-purple-200 bg-purple-50 font-medium">
+                  <Badge variant="default" className="text-brand-700 border-brand-200 bg-brand-50 font-medium">
                     {getGradeDisplayName(rec.grade, school?.schoolCategory)}
                   </Badge>
                 ),
@@ -517,7 +522,7 @@ export function CocurricularForm({ schoolId }: Props) {
                     if (!canEditSubmitted) { showToast('error', 'You do not have permission to edit submitted data'); return; }
                     handleEdit(rec);
                   }}
-                  className="h-6 px-2 text-purple-600 hover:text-purple-700 hover:bg-purple-50"
+                  className="h-6 px-2 text-brand-600 hover:text-brand-700 hover:bg-brand-50"
                 >
                   Edit
                 </Button>
@@ -528,9 +533,10 @@ export function CocurricularForm({ schoolId }: Props) {
                     if (!canDeleteSubmitted) { showToast('error', 'You do not have permission to delete submitted data'); return; }
                     handleDelete(rec.id);
                   }}
-                  className="h-6 px-2 text-red-500 hover:text-red-700 hover:bg-red-50"
+                  aria-label="Delete record"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-red-500 hover:text-red-700 hover:bg-red-50"
                 >
-                  <Trash2 size={12} />
+                  <Trash2 size={12} aria-hidden="true" />
                 </Button>
               </div>
             )}

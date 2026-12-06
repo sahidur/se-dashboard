@@ -182,7 +182,7 @@ export default function PlannedRevenuePage() {
         <Card>
           <CardContent className="p-4">
             <div className="mb-3 flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-100 text-brand-600">
                 <Target size={15} />
               </span>
               <div>
@@ -222,7 +222,8 @@ export default function PlannedRevenuePage() {
                           value={targets[c.classId] ?? '0'}
                           onChange={(e) => setTargets((prev) => ({ ...prev, [c.classId]: e.target.value }))}
                           disabled={!canEdit}
-                          className="w-20 rounded-md border border-gray-200 px-2 py-1 text-right text-xs tabular-nums focus:border-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-200 disabled:bg-gray-50 disabled:text-gray-400"
+                          aria-label={`Target students for ${c.className}`}
+                          className="w-20 rounded-md border border-gray-200 px-2 py-1 text-right text-xs tabular-nums focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-200 disabled:bg-gray-50 disabled:text-gray-400"
                           placeholder="0"
                         />
                       </div>
@@ -233,7 +234,7 @@ export default function PlannedRevenuePage() {
                 <div className="mt-3 flex items-center gap-3">
                   {canEdit && (
                     <Button size="sm" onClick={() => saveTargets.mutate()} disabled={saveTargets.isPending || !formSchoolId}>
-                      {saveTargets.isPending ? <Loader2 size={14} className="animate-spin" /> : null}
+                      {saveTargets.isPending ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : null}
                       Save AOP Targets
                     </Button>
                   )}
@@ -253,8 +254,8 @@ export default function PlannedRevenuePage() {
         </Card>
 
         {loading && !data ? (
-          <div className="flex h-40 items-center justify-center">
-            <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
+          <div className="flex h-40 items-center justify-center" role="status" aria-live="polite">
+            <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" aria-hidden="true" />
           </div>
         ) : !data || data.categories.length === 0 ? (
           <Card>
@@ -289,15 +290,15 @@ export default function PlannedRevenuePage() {
                     <table className="modern-table text-xs">
                       <thead>
                         <tr className="border-b text-xs uppercase">
-                          <th className="sticky left-0 z-10 bg-indigo-200 px-4 py-2 text-left font-bold text-indigo-900">School</th>
-                          <th className="px-3 py-2 text-right font-bold text-gray-700">AOP Students</th>
+                          <th scope="col" className="sticky left-0 z-10 bg-brand-200 px-4 py-2 text-left font-bold text-brand-900">School</th>
+                          <th scope="col" className="px-3 py-2 text-right font-bold text-gray-700">AOP Students</th>
                           {cat.heads.map((h) => (
-                            <th key={h.feeHeadId} className="border-l border-white/60 bg-blue-100 px-3 py-2 text-right font-bold text-blue-900">
+                            <th key={h.feeHeadId} scope="col" className="border-l border-white/60 bg-blue-100 px-3 py-2 text-right font-bold text-blue-900">
                               {h.feeHeadName}
                             </th>
                           ))}
-                          <th className="border-l border-white/60 bg-gray-800 px-3 py-2 text-right font-bold text-white">Total Planned</th>
-                          <th className="w-8" />
+                          <th scope="col" className="border-l border-white/60 bg-gray-800 px-3 py-2 text-right font-bold text-white">Total Planned</th>
+                          <th scope="col" className="w-8" />
                         </tr>
                       </thead>
                       <tbody className="divide-y">
@@ -330,9 +331,9 @@ export default function PlannedRevenuePage() {
                                       type="button"
                                       onClick={() => toggleSchool(school.schoolId)}
                                       aria-label={isOpen ? 'Collapse' : 'Expand'}
-                                      className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-indigo-600"
+                                      className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-400 hover:bg-gray-100 hover:text-brand-600"
                                     >
-                                      {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                      {isOpen ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
                                     </button>
                                   )}
                                 </td>
@@ -340,7 +341,7 @@ export default function PlannedRevenuePage() {
 
                               {isOpen && (
                                 <tr>
-                                  <td colSpan={cat.heads.length + 4} className="bg-indigo-50/40 px-4 py-3">
+                                  <td colSpan={cat.heads.length + 4} className="bg-brand-50/40 px-4 py-3">
                                     <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-gray-500">
                                       Fee structure per class (per planned student) and planned collectable
                                     </p>
@@ -348,10 +349,10 @@ export default function PlannedRevenuePage() {
                                       <table className="w-full text-xs">
                                         <thead>
                                           <tr className="border-b bg-gray-50 text-[10px] uppercase text-gray-500">
-                                            <th className="px-3 py-2 text-left font-semibold">Class</th>
-                                            <th className="px-3 py-2 text-right font-semibold">AOP Students</th>
+                                            <th scope="col" className="px-3 py-2 text-left font-semibold">Class</th>
+                                            <th scope="col" className="px-3 py-2 text-right font-semibold">AOP Students</th>
                                             {cat.heads.map((h) => (
-                                              <th key={h.feeHeadId} className="px-3 py-2 text-right font-semibold">
+                                              <th key={h.feeHeadId} scope="col" className="px-3 py-2 text-right font-semibold">
                                                 {h.feeHeadName}
                                                 {h.feeSchedule !== 'monthly' && (
                                                   <span className="ml-1 rounded bg-gray-100 px-1 py-0.5 text-[9px] font-semibold text-gray-500">
@@ -360,8 +361,8 @@ export default function PlannedRevenuePage() {
                                                 )}
                                               </th>
                                             ))}
-                                            <th className="px-3 py-2 text-right font-semibold">Fee / student</th>
-                                            <th className="px-3 py-2 text-right font-semibold">Planned</th>
+                                            <th scope="col" className="px-3 py-2 text-right font-semibold">Fee / student</th>
+                                            <th scope="col" className="px-3 py-2 text-right font-semibold">Planned</th>
                                           </tr>
                                         </thead>
                                         <tbody className="divide-y">

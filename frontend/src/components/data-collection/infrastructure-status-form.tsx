@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useId } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Save, CheckCircle2, MapPin, BookOpen, School, AlertCircle,
@@ -144,6 +144,7 @@ type FieldErrors = Partial<Record<
 
 export function InfrastructureStatusForm({ schoolId }: Props) {
   const YEARS = useAcademicYearOptions();
+  const uid = useId();
   const router = useRouter();
   const [school, setSchool] = useState<DcSchool | null>(null);
   const [form, setForm] = useState<FormState>(defaultState);
@@ -392,8 +393,8 @@ export function InfrastructureStatusForm({ schoolId }: Props) {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-32">
-        <div className="h-12 w-12 animate-spin rounded-full border-4 border-emerald-200 border-t-emerald-600" />
+      <div role="status" aria-live="polite" className="flex items-center justify-center py-32">
+        <div aria-hidden="true" className="h-12 w-12 animate-spin rounded-full border-4 border-emerald-200 border-t-emerald-600" />
       </div>
     );
   }
@@ -482,10 +483,11 @@ export function InfrastructureStatusForm({ schoolId }: Props) {
       <Card className="overflow-hidden border-0 shadow-sm transition-all duration-200 hover:shadow-md">
         <CardContent className="px-5 py-5">
           <div className="max-w-xs">
-            <Label className="mb-1.5 block text-sm font-medium text-gray-700">
+            <Label htmlFor={`${uid}-academicYear`} className="mb-1.5 block text-sm font-medium text-gray-700">
               Academic Year <span className="text-red-500">*</span>
             </Label>
             <select
+              id={`${uid}-academicYear`}
               value={form.academicYear}
               onChange={(e) => handleYearChange(e.target.value)}
               className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-emerald-400 focus:border-emerald-400 ${
@@ -499,7 +501,7 @@ export function InfrastructureStatusForm({ schoolId }: Props) {
               <p className="mt-1.5 text-xs text-red-600">{fieldErrors.academicYear}</p>
             )}
             {loadingYear && (
-              <p className="mt-1.5 text-xs text-emerald-600">Loading {form.academicYear} data…</p>
+              <p role="status" className="mt-1.5 text-xs text-emerald-600">Loading {form.academicYear} data…</p>
             )}
           </div>
         </CardContent>
@@ -605,10 +607,11 @@ export function InfrastructureStatusForm({ schoolId }: Props) {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {ROOM_TYPES.map(({ key, label }) => (
               <div key={key} className="group">
-                <Label className="mb-1.5 block text-xs font-medium text-gray-500 transition-colors group-focus-within:text-blue-600">
+                <Label htmlFor={`${uid}-room-${key}`} className="mb-1.5 block text-xs font-medium text-gray-500 transition-colors group-focus-within:text-blue-600">
                   {label}
                 </Label>
                 <Input
+                  id={`${uid}-room-${key}`}
                   type="number"
                   min={0}
                   value={form[key as RoomKey]}
@@ -621,7 +624,7 @@ export function InfrastructureStatusForm({ schoolId }: Props) {
           </div>
 
           {/* Total Row */}
-          <div className="flex items-center justify-between rounded-2xl bg-gradient-to-r from-blue-500 to-indigo-600 px-6 py-4 shadow-sm">
+          <div className="flex items-center justify-between rounded-2xl bg-gradient-to-r from-blue-500 to-brand-600 px-6 py-4 shadow-sm">
             <div className="flex items-center gap-2 text-white/90">
               <DoorOpen size={18} />
               <span className="text-sm font-semibold">Total Rooms</span>
@@ -644,10 +647,11 @@ export function InfrastructureStatusForm({ schoolId }: Props) {
         <CardContent className="px-5 pb-5">
           <div className="grid grid-cols-2 gap-4 sm:max-w-xs">
             <div className="group">
-              <Label className="mb-1.5 block text-sm font-medium text-gray-600 group-focus-within:text-cyan-600 transition-colors">
+              <Label htmlFor={`${uid}-washroomMale`} className="mb-1.5 block text-sm font-medium text-gray-600 group-focus-within:text-cyan-600 transition-colors">
                 🚹 Male
               </Label>
               <Input
+                id={`${uid}-washroomMale`}
                 type="number"
                 min={0}
                 value={form.washroomMale}
@@ -657,10 +661,11 @@ export function InfrastructureStatusForm({ schoolId }: Props) {
               />
             </div>
             <div className="group">
-              <Label className="mb-1.5 block text-sm font-medium text-gray-600 group-focus-within:text-cyan-600 transition-colors">
+              <Label htmlFor={`${uid}-washroomFemale`} className="mb-1.5 block text-sm font-medium text-gray-600 group-focus-within:text-cyan-600 transition-colors">
                 🚺 Female
               </Label>
               <Input
+                id={`${uid}-washroomFemale`}
                 type="number"
                 min={0}
                 value={form.washroomFemale}
@@ -677,8 +682,8 @@ export function InfrastructureStatusForm({ schoolId }: Props) {
       <Card className="overflow-hidden border-0 shadow-sm transition-all duration-200 hover:shadow-md">
         <CardHeader className="pb-3 pt-5 px-5">
           <CardTitle className="flex items-center gap-2.5 text-base font-semibold text-gray-800">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-violet-100 text-xs font-bold text-violet-700">4</span>
-            <Leaf size={17} className="text-violet-600" />
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-100 text-xs font-bold text-brand-700">4</span>
+            <Leaf size={17} className="text-brand-600" />
             Facilities <span className="text-red-500 font-normal text-sm ml-1">*all required</span>
           </CardTitle>
         </CardHeader>
@@ -727,7 +732,7 @@ export function InfrastructureStatusForm({ schoolId }: Props) {
                 <div className="flex flex-wrap items-center gap-2">
                   {exportPayload && <ExportButtons payload={exportPayload} />}
                   <Button variant="outline" size="sm" onClick={handleEditRecord} className="gap-1.5">
-                    <Pencil size={14} /> Edit This Data
+                    <Pencil size={14} aria-hidden="true" /> Edit This Data
                   </Button>
                   <Button
                     variant="outline" size="sm"
@@ -736,8 +741,8 @@ export function InfrastructureStatusForm({ schoolId }: Props) {
                     className="gap-1.5 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
                   >
                     {deleting
-                      ? <RefreshCw size={14} className="animate-spin" />
-                      : <Trash2 size={14} />}
+                      ? <RefreshCw size={14} aria-hidden="true" className="animate-spin" />
+                      : <Trash2 size={14} aria-hidden="true" />}
                     Delete
                   </Button>
                 </div>

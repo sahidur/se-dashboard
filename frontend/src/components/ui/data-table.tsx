@@ -136,19 +136,20 @@ export function DataTable<T extends Record<string, any>>({
           <div className="flex items-center gap-2">
             {searchable && (
               <div className="relative">
-                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true" />
                 <input
                   type="text"
+                  aria-label={searchPlaceholder}
                   placeholder={searchPlaceholder}
                   value={search}
                   onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-                  className="h-8 w-full rounded-lg border border-gray-200 bg-white pl-8 pr-3 text-xs shadow-sm transition-all placeholder:text-gray-400 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 sm:w-48"
+                  className="h-11 w-full rounded-lg border border-gray-200 bg-white pl-8 pr-3 text-xs shadow-sm transition-all placeholder:text-gray-400 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 sm:w-48"
                 />
               </div>
             )}
             {onRefresh && (
-              <Button variant="outline" size="sm" onClick={onRefresh} disabled={refreshing} className="gap-1.5 h-8 text-xs">
-                <RefreshCw size={12} className={refreshing ? 'animate-spin' : ''} /> Refresh
+              <Button variant="outline" size="sm" onClick={onRefresh} disabled={refreshing} className="gap-1.5 text-xs">
+                <RefreshCw size={12} className={refreshing ? 'animate-spin' : ''} aria-hidden="true" /> Refresh
               </Button>
             )}
           </div>
@@ -157,8 +158,8 @@ export function DataTable<T extends Record<string, any>>({
 
       {loading ? (
         <div className="flex h-48 items-center justify-center rounded-xl border border-gray-200 bg-white">
-          <div className="flex flex-col items-center gap-2">
-            <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-brand-200 border-t-brand-500" />
+          <div className="flex flex-col items-center gap-2" role="status" aria-live="polite">
+            <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-brand-200 border-t-brand-500" aria-hidden="true" />
             <p className="text-xs text-gray-400">Loading...</p>
           </div>
         </div>
@@ -168,24 +169,48 @@ export function DataTable<T extends Record<string, any>>({
             <table className="min-w-full text-sm">
               <thead>
                 <tr className="border-b border-gray-100 bg-gradient-to-r from-gray-50 to-gray-50/50">
-                  {visibleColumns.map((col) => (
-                    <th
-                      key={col.key}
-                      className={cn(
-                        'px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 whitespace-nowrap',
-                        col.sortable !== false && 'cursor-pointer select-none hover:text-gray-700',
-                        col.className,
-                      )}
-                      onClick={() => col.sortable !== false && handleSort(col.key)}
-                    >
-                      <span className="flex items-center">
-                        {col.header}
-                        {col.sortable !== false && <SortIcon colKey={col.key} />}
-                      </span>
-                    </th>
-                  ))}
+                  {visibleColumns.map((col) => {
+                    const sortable = col.sortable !== false;
+                    const ariaSort =
+                      sortKey === col.key
+                        ? sortDir === 'asc'
+                          ? 'ascending'
+                          : 'descending'
+                        : sortable
+                          ? 'none'
+                          : undefined;
+                    return (
+                      <th
+                        key={col.key}
+                        scope="col"
+                        aria-sort={ariaSort}
+                        className={cn(
+                          'px-2 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 whitespace-nowrap',
+                          col.className,
+                        )}
+                      >
+                        {sortable ? (
+                          <button
+                            type="button"
+                            onClick={() => handleSort(col.key)}
+                            className="flex w-full items-center rounded-lg px-2 py-1.5 text-left text-xs font-semibold uppercase tracking-wider hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                            aria-label={`Sort by ${col.header}`}
+                          >
+                            <span className="flex items-center">
+                              {col.header}
+                              <SortIcon colKey={col.key} />
+                            </span>
+                          </button>
+                        ) : (
+                          <span className="flex items-center px-2 py-1.5">
+                            {col.header}
+                          </span>
+                        )}
+                      </th>
+                    );
+                  })}
                   {actions && (
-                    <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">
+                    <th scope="col" className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">
                       Actions
                     </th>
                   )}
@@ -245,9 +270,10 @@ export function DataTable<T extends Record<string, any>>({
                   <span className="font-semibold text-gray-700">{sortedData.length}</span> record{sortedData.length !== 1 ? 's' : ''}
                 </p>
                 <select
+                  aria-label="Rows per page"
                   value={pageSize}
                   onChange={(e) => handlePageSizeChange(Number(e.target.value))}
-                  className="h-7 rounded-md border border-gray-200 bg-white px-1.5 text-xs text-gray-600 focus:outline-none focus:ring-1 focus:ring-brand-400"
+                  className="h-11 rounded-md border border-gray-200 bg-white px-2 text-xs text-gray-600 focus:outline-none focus:ring-2 focus:ring-brand-400"
                 >
                   {pageSizeOptions.map((size) => (
                     <option key={size} value={size}>{size} / page</option>
@@ -255,13 +281,14 @@ export function DataTable<T extends Record<string, any>>({
                 </select>
               </div>
               {totalPages > 1 && (
-                <div className="flex items-center gap-1">
+                <nav aria-label="Table pagination" className="flex items-center gap-1">
                   <button
                     disabled={safePage <= 1}
                     onClick={() => setPage(safePage - 1)}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-gray-200 bg-white text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-700 disabled:cursor-not-allowed disabled:opacity-40"
+                    aria-label="Previous page"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-gray-200 bg-white text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-700 disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    <ChevronLeft size={14} />
+                    <ChevronLeft size={14} aria-hidden="true" />
                   </button>
                   {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
                     let pageNum: number;
@@ -278,8 +305,10 @@ export function DataTable<T extends Record<string, any>>({
                       <button
                         key={pageNum}
                         onClick={() => setPage(pageNum)}
+                        aria-label={`Page ${pageNum}`}
+                        aria-current={safePage === pageNum ? 'page' : undefined}
                         className={cn(
-                          'inline-flex h-7 min-w-[28px] items-center justify-center rounded-md px-1 text-xs font-medium transition-colors',
+                          'inline-flex h-11 min-w-[44px] items-center justify-center rounded-md px-1 text-xs font-medium transition-colors',
                           safePage === pageNum
                             ? 'bg-brand-500 text-white shadow-sm'
                             : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50',
@@ -292,11 +321,12 @@ export function DataTable<T extends Record<string, any>>({
                   <button
                     disabled={safePage >= totalPages}
                     onClick={() => setPage(safePage + 1)}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-gray-200 bg-white text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-700 disabled:cursor-not-allowed disabled:opacity-40"
+                    aria-label="Next page"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-gray-200 bg-white text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-700 disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    <ChevronRight size={14} />
+                    <ChevronRight size={14} aria-hidden="true" />
                   </button>
-                </div>
+                </nav>
               )}
             </div>
           )}

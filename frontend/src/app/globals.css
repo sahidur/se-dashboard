@@ -9,6 +9,69 @@
   }
 }
 
+/* ------------------------------------------------------------------ */
+/* Accessibility helpers (WCAG 2.1 AA)                                  */
+/* ------------------------------------------------------------------ */
+
+/* Visible keyboard focus everywhere the Tailwind components don't
+   already provide a focus ring — links, raw buttons and [tabindex]
+   containers. Focus-visible only, so mouse clicks stay clean. */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid #d10074; /* brand-500 */
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}
+
+/* Skip-to-content link: hidden until keyboard-focused. */
+.skip-link {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 100;
+  transform: translateY(-200%);
+  background: #ffffff;
+  color: #a10059; /* brand-700 */
+  padding: 0.625rem 1rem;
+  border-radius: 0.5rem;
+  border: 2px solid #d10074;
+  font-weight: 600;
+  font-size: 0.875rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  transition: transform 0.15s ease-in-out;
+}
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+/* Expands a control's hit area to ≥44×44px without changing its visual
+   size — for dense icon buttons inside tables where a full 44px visual
+   button would break the row layout. The ::after extends the clickable
+   region of the button itself. */
+.tap-target {
+  position: relative;
+}
+.tap-target::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: inherit;
+}
+
+/* Same idea for slightly larger (h-9/w-9 ≈ 37px) dense buttons: a 4px
+   expansion reaches ≥44px while minimizing overlap between neighbours. */
+.tap-target-sm {
+  position: relative;
+}
+.tap-target-sm::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+}
+
 @layer components {
   /* Full-width content: the dashboard follows the viewport edge to edge,
      with comfortable padding that scales down on phones. */
@@ -281,7 +344,7 @@ select:hover:not(:disabled) {
 select:focus {
   outline: none;
   border-color: #d10074; /* brand-500 */
-  box-shadow: 0 0 0 4px rgba(209, 0, 116, 0.12);
+  box-shadow: 0 0 0 4px rgba(209, 0, 116, 0.25);
 }
 
 select:disabled {
@@ -310,6 +373,8 @@ select option:hover {
 /*    input focus. Force 16px controls on small screens.                */
 /* 2. Fixed-position toast notifications must never exceed the          */
 /*    viewport width on phones.                                         */
+/* 3. Form controls get a ≥44px tap target everywhere (WCAG 2.5.5       */
+/*    target-size practice) — inputs, selects and textareas alike.      */
 /* ------------------------------------------------------------------ */
 @media (max-width: 640px) {
   input,
@@ -317,4 +382,10 @@ select option:hover {
   textarea {
     font-size: 16px !important;
   }
+}
+
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
+select,
+textarea {
+  min-height: 2.75rem; /* ≥44px with the app's 16.5px root font-size */
 }

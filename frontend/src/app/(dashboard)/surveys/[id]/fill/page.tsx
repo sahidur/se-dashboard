@@ -122,18 +122,25 @@ function FileUploader({
           </div>
           <button
             onClick={() => { onChange(''); setFileName(''); }}
-            className="rounded-full p-1 text-green-600 hover:bg-green-100"
+            aria-label="Remove file"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full tap-target-sm text-green-600 hover:bg-green-100"
           >
-            <X size={16} />
+            <X size={16} aria-hidden="true" />
           </button>
         </div>
       ) : uploading ? (
-        <div className="rounded-xl border border-brand-200 bg-brand-50 px-4 py-4">
+        <div className="rounded-xl border border-brand-200 bg-brand-50 px-4 py-4" role="status" aria-live="polite">
           <div className="flex items-center gap-3">
-            <div className="h-5 w-5 animate-spin rounded-full border-2 border-brand-300 border-t-brand-600" />
+            <div className="h-5 w-5 animate-spin rounded-full border-2 border-brand-300 border-t-brand-600" aria-hidden="true" />
             <span className="text-sm text-brand-700">Uploading {fileName}...</span>
           </div>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-brand-100">
+          <div
+            className="mt-2 h-2 overflow-hidden rounded-full bg-brand-100"
+            role="progressbar"
+            aria-valuenow={progress}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
             <div
               className="h-full rounded-full bg-brand-500 transition-all duration-300"
               style={{ width: `${progress}%` }}
@@ -149,7 +156,7 @@ function FileUploader({
             error ? 'border-red-300 bg-red-50' : 'border-gray-300 bg-gray-50 hover:border-brand-400 hover:bg-brand-50'
           }`}
         >
-          <Upload size={28} className={error ? 'text-red-400' : 'text-gray-400'} />
+          <Upload size={28} className={error ? 'text-red-400' : 'text-gray-400'} aria-hidden="true" />
           <p className="text-sm font-medium text-gray-600">
             Click to upload a file
           </p>
@@ -168,7 +175,7 @@ function FileUploader({
       />
       {error && (
         <p className="mt-1 flex items-center gap-1 text-xs text-red-500">
-          <AlertCircle size={12} /> {error}
+          <AlertCircle size={12} aria-hidden="true" /> {error}
         </p>
       )}
     </div>
@@ -257,7 +264,7 @@ function CascadingAddress({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label className="mb-1 block text-xs font-medium text-gray-500">Division</label>
-          <select value={addr.division || ''} onChange={(e) => handleChange('division', e.target.value)} className={selectClass}>
+          <select value={addr.division || ''} onChange={(e) => handleChange('division', e.target.value)} aria-label="Division" className={selectClass}>
             <option value="">Select Division</option>
             {divisions.map((d) => (
               <option key={d.id} value={d.id}>{d.name}</option>
@@ -266,7 +273,7 @@ function CascadingAddress({
         </div>
         <div>
           <label className="mb-1 block text-xs font-medium text-gray-500">District</label>
-          <select value={addr.district || ''} onChange={(e) => handleChange('district', e.target.value)} disabled={!addr.division} className={selectClass}>
+          <select value={addr.district || ''} onChange={(e) => handleChange('district', e.target.value)} aria-label="District" disabled={!addr.division} className={selectClass}>
             <option value="">Select District</option>
             {districts.map((d) => (
               <option key={d.id} value={d.id}>{d.name}</option>
@@ -275,7 +282,7 @@ function CascadingAddress({
         </div>
         <div>
           <label className="mb-1 block text-xs font-medium text-gray-500">Thana</label>
-          <select value={addr.thana || ''} onChange={(e) => handleChange('thana', e.target.value)} disabled={!addr.district} className={selectClass}>
+          <select value={addr.thana || ''} onChange={(e) => handleChange('thana', e.target.value)} aria-label="Thana" disabled={!addr.district} className={selectClass}>
             <option value="">Select Thana</option>
             {thanas.map((d) => (
               <option key={d.id} value={d.id}>{d.name}</option>
@@ -284,7 +291,7 @@ function CascadingAddress({
         </div>
         <div>
           <label className="mb-1 block text-xs font-medium text-gray-500">Area</label>
-          <select value={addr.area || ''} onChange={(e) => handleChange('area', e.target.value)} disabled={!addr.thana} className={selectClass}>
+          <select value={addr.area || ''} onChange={(e) => handleChange('area', e.target.value)} aria-label="Area" disabled={!addr.thana} className={selectClass}>
             <option value="">Select Area</option>
             {areas.map((d) => (
               <option key={d.id} value={d.id}>{d.name}</option>
@@ -296,6 +303,7 @@ function CascadingAddress({
         <label className="mb-1 block text-xs font-medium text-gray-500">Address Details</label>
         <textarea
           placeholder="House no, road, street..."
+          aria-label="Address details"
           value={addr.details || ''}
           onChange={(e) => onChange({ ...addr, details: e.target.value })}
           rows={2}
@@ -304,7 +312,7 @@ function CascadingAddress({
       </div>
       {error && (
         <p className="flex items-center gap-1 text-xs text-red-500">
-          <AlertCircle size={12} /> {error}
+          <AlertCircle size={12} aria-hidden="true" /> {error}
         </p>
       )}
     </div>
@@ -489,8 +497,23 @@ export default function FillSurveyPage() {
 
     const wrapperClass = `space-y-1.5 ${error ? 'animate-shake' : ''}`;
 
+    const controlId = `survey-field-${field.id}`;
+    const supportsNativeControl = [
+      'short_text',
+      'email',
+      'phone',
+      'long_text',
+      'number',
+      'dropdown',
+      'single_select_searchable',
+      'multi_select_searchable',
+    ].includes(field.fieldType);
+
     const label = (
-      <label className="block text-sm font-medium text-gray-700">
+      <label
+        htmlFor={supportsNativeControl ? controlId : undefined}
+        className="block text-sm font-medium text-gray-700"
+      >
         {field.label}
         {field.isRequired && <span className="ml-1 text-red-500">*</span>}
         {field.helpText && (
@@ -503,7 +526,7 @@ export default function FillSurveyPage() {
 
     const errorMsg = error && (
       <p className="flex items-center gap-1 text-xs text-red-500">
-        <AlertCircle size={12} /> {error}
+        <AlertCircle size={12} aria-hidden="true" /> {error}
       </p>
     );
 
@@ -519,8 +542,10 @@ export default function FillSurveyPage() {
           <div className={wrapperClass}>
             {label}
             <input
+              id={controlId}
               type={field.fieldType === 'email' ? 'email' : field.fieldType === 'phone' ? 'tel' : 'text'}
               placeholder={field.placeholder || ''}
+              aria-required={field.isRequired || undefined}
               value={answer.textValue || ''}
               onChange={(e) => updateAnswer(field.id, { textValue: e.target.value })}
               className={inputClass}
@@ -534,7 +559,9 @@ export default function FillSurveyPage() {
           <div className={wrapperClass}>
             {label}
             <textarea
+              id={controlId}
               placeholder={field.placeholder || ''}
+              aria-required={field.isRequired || undefined}
               value={answer.textValue || ''}
               onChange={(e) => updateAnswer(field.id, { textValue: e.target.value })}
               rows={4}
@@ -561,8 +588,10 @@ export default function FillSurveyPage() {
           <div className={wrapperClass}>
             {label}
             <input
+              id={controlId}
               type="number"
               placeholder={field.placeholder || ''}
+              aria-required={field.isRequired || undefined}
               value={answer.numberValue ?? ''}
               onChange={(e) =>
                 updateAnswer(field.id, {
@@ -689,7 +718,9 @@ export default function FillSurveyPage() {
           <div className={wrapperClass}>
             {label}
             <select
+              id={controlId}
               value={answer.textValue || ''}
+              aria-required={field.isRequired || undefined}
               onChange={(e) => updateAnswer(field.id, { textValue: e.target.value })}
               className={inputClass}
             >
@@ -719,6 +750,7 @@ export default function FillSurveyPage() {
                         jsonValue: multiSelected.filter((o) => o !== opt),
                       })
                     }
+                    aria-label={`Remove option ${opt}`}
                     className="ml-1 text-xs"
                   >
                     ×
@@ -727,7 +759,9 @@ export default function FillSurveyPage() {
               ))}
             </div>
             <select
+              id={controlId}
               value=""
+              aria-required={field.isRequired || undefined}
               onChange={(e) => {
                 if (e.target.value && !multiSelected.includes(e.target.value)) {
                   updateAnswer(field.id, {
@@ -758,6 +792,7 @@ export default function FillSurveyPage() {
                 type="number"
                 step="any"
                 placeholder="Latitude"
+                aria-label="Latitude"
                 value={locValue.lat || ''}
                 onChange={(e) =>
                   updateAnswer(field.id, {
@@ -770,6 +805,7 @@ export default function FillSurveyPage() {
                 type="number"
                 step="any"
                 placeholder="Longitude"
+                aria-label="Longitude"
                 value={locValue.lng || ''}
                 onChange={(e) =>
                   updateAnswer(field.id, {
@@ -801,8 +837,10 @@ export default function FillSurveyPage() {
           <div className={wrapperClass}>
             {label}
             <input
+              id={controlId}
               type="text"
               placeholder={field.placeholder || ''}
+              aria-required={field.isRequired || undefined}
               value={answer.textValue || ''}
               onChange={(e) => updateAnswer(field.id, { textValue: e.target.value })}
               className={inputClass}
@@ -815,8 +853,8 @@ export default function FillSurveyPage() {
 
   if (loading) {
     return (
-      <div className="flex h-64 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
+      <div className="flex h-64 items-center justify-center" role="status" aria-live="polite">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" aria-hidden="true" />
       </div>
     );
   }
@@ -827,7 +865,7 @@ export default function FillSurveyPage() {
         <Header title="Survey Submitted" subtitle={survey?.title || ''} />
         <div className="page-container">
           <div className="mx-auto max-w-xl py-16 text-center">
-            <CheckCircle2 size={64} className="mx-auto mb-4 text-green-500" />
+            <CheckCircle2 size={64} className="mx-auto mb-4 text-green-500" aria-hidden="true" />
             <h2 className="text-2xl font-bold text-gray-900 mb-2">
               Thank you!
             </h2>
@@ -835,7 +873,7 @@ export default function FillSurveyPage() {
               Your response has been submitted successfully.
             </p>
             <Button onClick={() => router.push('/surveys/assigned')}>
-              <ArrowLeft size={16} className="mr-1" /> Back to Assigned Surveys
+              <ArrowLeft size={16} className="mr-1" aria-hidden="true" /> Back to Assigned Surveys
             </Button>
           </div>
         </div>
@@ -860,7 +898,7 @@ export default function FillSurveyPage() {
               onClick={() => router.push('/surveys/assigned')}
               className="gap-1.5 border-gray-300 hover:bg-gray-50"
             >
-              <ArrowLeft size={16} /> <span className="hidden sm:inline">Back</span>
+              <ArrowLeft size={16} aria-hidden="true" /> <span className="hidden sm:inline">Back</span>
             </Button>
             <Button
               variant="outline"
@@ -868,10 +906,10 @@ export default function FillSurveyPage() {
               onClick={handleSaveDraft}
               loading={saving}
             >
-              <Save size={16} className="mr-1" /> <span className="hidden sm:inline">Save Draft</span>
+              <Save size={16} className="mr-1" aria-hidden="true" /> <span className="hidden sm:inline">Save Draft</span>
             </Button>
             <Button size="sm" onClick={handleSubmit} loading={submitting}>
-              <Send size={16} className="mr-1" /> Submit
+              <Send size={16} className="mr-1" aria-hidden="true" /> Submit
             </Button>
           </div>
         }
@@ -880,7 +918,7 @@ export default function FillSurveyPage() {
         <div className="mx-auto max-w-3xl space-y-6">
           {draftResponseId && (
             <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700 flex items-center gap-2">
-              <Save size={16} />
+              <Save size={16} aria-hidden="true" />
               You have a saved draft. Continue where you left off.
             </div>
           )}
@@ -889,7 +927,7 @@ export default function FillSurveyPage() {
           {requiresSchool && (
             <div className="animate-fadeIn">
               <Card className="overflow-hidden border-0 shadow-lg">
-                <div className="bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-4">
+                <div className="bg-gradient-to-r from-blue-600 to-brand-600 px-6 py-4">
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm">
                       <Building2 size={20} className="text-white" />
@@ -962,12 +1000,13 @@ export default function FillSurveyPage() {
                       ) : (
                         <>
                           <div className="relative">
-                            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true" />
                             <input
                               type="text"
                               value={schoolSearch}
                               onChange={(e) => setSchoolSearch(e.target.value)}
                               placeholder="Search school records..."
+                              aria-label="Search school records"
                               className="w-full rounded-xl border border-gray-300 py-2.5 pl-10 pr-4 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                             />
                           </div>
@@ -983,7 +1022,7 @@ export default function FillSurveyPage() {
                                 className="flex w-full items-center gap-4 rounded-xl border-2 border-gray-200 p-4 text-left transition-all hover:border-blue-400 hover:bg-blue-50 hover:shadow-sm"
                               >
                                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
-                                  <Building2 size={20} />
+                                  <Building2 size={20} aria-hidden="true" />
                                 </div>
                                 <div className="flex-1 min-w-0">
                                   <p className="font-medium text-gray-900">{record.name}</p>
@@ -1010,7 +1049,7 @@ export default function FillSurveyPage() {
               {/* Warning: must select school before filling */}
               {!schoolSelected && (
                 <div className="mt-3 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
-                  <AlertCircle size={16} className="shrink-0" />
+                  <AlertCircle size={16} className="shrink-0" aria-hidden="true" />
                   Please select a school record above before filling in the survey.
                 </div>
               )}
@@ -1074,7 +1113,7 @@ export default function FillSurveyPage() {
               disabled={requiresSchool && !schoolSelected}
               className="w-full sm:w-auto"
             >
-              <Save size={16} className="mr-1" /> Save as Draft
+              <Save size={16} className="mr-1" aria-hidden="true" /> Save as Draft
             </Button>
             <Button
               onClick={handleSubmit}
@@ -1082,7 +1121,7 @@ export default function FillSurveyPage() {
               disabled={requiresSchool && !schoolSelected}
               className="w-full sm:w-auto"
             >
-              <Send size={16} className="mr-1" /> Submit Response
+              <Send size={16} className="mr-1" aria-hidden="true" /> Submit Response
             </Button>
           </div>
           </div>

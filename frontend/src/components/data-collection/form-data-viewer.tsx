@@ -183,7 +183,7 @@ function PhotoValue({ url }: { url: string }) {
   const src = resolveAssetUrl(url);
   if (!src) return <span className="text-gray-300">—</span>;
   return (
-    <a href={src} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-indigo-600 hover:underline">
+    <a href={src} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-brand-600 hover:underline">
       <Image src={src} alt="" width={40} height={40} unoptimized className="h-10 w-10 rounded-lg border border-gray-200 object-cover" />
       <span className="text-xs font-medium">View</span>
     </a>
@@ -348,12 +348,12 @@ export function FormDataViewer({ schoolId, category, form, fileBase }: Props) {
   /* ── Render ── */
 
   const selectClass =
-    'h-9 max-w-[11rem] rounded-lg border border-gray-200 bg-white px-2.5 text-sm text-gray-700 shadow-sm transition-colors hover:border-gray-300 focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-300';
+    'h-9 max-w-[11rem] rounded-lg border border-gray-200 bg-white px-2.5 text-sm text-gray-700 shadow-sm transition-colors hover:border-gray-300 focus:border-brand-400 focus:outline-none focus:ring-1 focus:ring-brand-300';
 
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-indigo-200 border-t-indigo-600" />
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
       </div>
     );
   }
@@ -399,8 +399,9 @@ export function FormDataViewer({ schoolId, category, form, fileBase }: Props) {
               type="text"
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+              aria-label="Search records"
               placeholder="Search records…"
-              className="h-9 w-full rounded-lg border border-gray-200 bg-white pl-8 pr-3 text-sm shadow-sm placeholder:text-gray-400 focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-300"
+              className="h-9 w-full rounded-lg border border-gray-200 bg-white pl-8 pr-3 text-sm shadow-sm placeholder:text-gray-400 focus:border-brand-400 focus:outline-none focus:ring-1 focus:ring-brand-300"
             />
           </div>
 
@@ -410,7 +411,7 @@ export function FormDataViewer({ schoolId, category, form, fileBase }: Props) {
               value={filters[key] ?? ''}
               onChange={(e) => { setFilters((f) => ({ ...f, [key]: e.target.value })); setPage(1); }}
               aria-label={humanizeKey(key)}
-              className={`${selectClass} ${filters[key] ? 'border-indigo-300 bg-indigo-50/60 font-medium text-indigo-700' : ''}`}
+              className={`${selectClass} ${filters[key] ? 'border-brand-300 bg-brand-50/60 font-medium text-brand-700' : ''}`}
             >
               <option value="">All {humanizeKey(key).toLowerCase()}s</option>
               {values.map((v) => (
@@ -427,7 +428,7 @@ export function FormDataViewer({ schoolId, category, form, fileBase }: Props) {
               aria-label="Reset filters"
               className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-500 shadow-sm transition-colors hover:border-rose-200 hover:text-rose-500"
             >
-              <RotateCcw size={14} />
+              <RotateCcw size={14} aria-hidden="true" />
             </button>
           )}
         </div>
@@ -445,27 +446,27 @@ export function FormDataViewer({ schoolId, category, form, fileBase }: Props) {
               type="button"
               onClick={() => setView('cards')}
               className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                asCards ? 'bg-indigo-50 text-indigo-700' : 'text-gray-500 hover:text-gray-700'
+                asCards ? 'bg-brand-50 text-brand-700' : 'text-gray-500 hover:text-gray-700'
               }`}
             >
-              <LayoutGrid size={13} /> Cards
+              <LayoutGrid size={13} aria-hidden="true" /> Cards
             </button>
             <button
               type="button"
               onClick={() => setView('table')}
               className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                !asCards ? 'bg-indigo-50 text-indigo-700' : 'text-gray-500 hover:text-gray-700'
+                !asCards ? 'bg-brand-50 text-brand-700' : 'text-gray-500 hover:text-gray-700'
               }`}
             >
-              <Rows3 size={13} /> Table
+              <Rows3 size={13} aria-hidden="true" /> Table
             </button>
           </div>
 
           <Button variant="outline" size="sm" onClick={exportCsv} disabled={!filtered.length} className="gap-1.5">
-            <Download size={14} /> CSV
+            <Download size={14} aria-hidden="true" /> CSV
           </Button>
           <Button variant="outline" size="sm" onClick={exportExcel} disabled={!filtered.length} className="gap-1.5">
-            <FileSpreadsheet size={14} /> Excel
+            <FileSpreadsheet size={14} aria-hidden="true" /> Excel
           </Button>
         </div>
       </div>
@@ -553,8 +554,8 @@ function PaginationFooter({
 
   const btnBase =
     'inline-flex h-8 items-center justify-center rounded-lg border text-xs font-medium transition-colors disabled:pointer-events-none disabled:opacity-40';
-  const btnIdle = 'border-gray-200 bg-white text-gray-600 hover:border-indigo-200 hover:text-indigo-600';
-  const btnActive = 'border-indigo-600 bg-indigo-600 text-white shadow-sm';
+  const btnIdle = 'border-gray-200 bg-white text-gray-600 hover:border-brand-200 hover:text-brand-600';
+  const btnActive = 'border-brand-600 bg-brand-600 text-white shadow-sm';
 
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -570,7 +571,7 @@ function PaginationFooter({
           aria-label="Previous page"
           className={`${btnBase} w-8 ${btnIdle}`}
         >
-          <ChevronLeft size={14} />
+          <ChevronLeft size={14} aria-hidden="true" />
         </button>
         {pages.map((p, i) =>
           p === '…' ? (
@@ -594,7 +595,7 @@ function PaginationFooter({
           aria-label="Next page"
           className={`${btnBase} w-8 ${btnIdle}`}
         >
-          <ChevronRight size={14} />
+          <ChevronRight size={14} aria-hidden="true" />
         </button>
       </div>
     </div>
@@ -654,10 +655,10 @@ function RecordCard({
             <table className="w-full min-w-[520px] text-sm">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">Category</th>
-                  <th className="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-gray-500">Target</th>
-                  <th className="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-gray-500">Collected</th>
-                  <th className="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-gray-500">Collection</th>
+                  <th scope="col" className="px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">Category</th>
+                  <th scope="col" className="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-gray-500">Target</th>
+                  <th scope="col" className="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-gray-500">Collected</th>
+                  <th scope="col" className="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-gray-500">Collection</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">
@@ -666,7 +667,7 @@ function RecordCard({
                   const achieved = asNumber(row[p.achievement]) ?? 0;
                   const pct = target > 0 ? (achieved / target) * 100 : 0;
                   return (
-                    <tr key={p.base} className="transition-colors hover:bg-indigo-50/30">
+                    <tr key={p.base} className="transition-colors hover:bg-brand-50/30">
                       <td className="px-3 py-2.5 text-gray-700">{humanizeKey(p.base)}</td>
                       <td className="px-3 py-2.5 text-right tabular-nums text-gray-700">{fmtTaka(target)}</td>
                       <td className="px-3 py-2.5 text-right tabular-nums font-medium text-gray-900">{fmtTaka(achieved)}</td>
@@ -764,10 +765,11 @@ function RecordTable({
           <table className="w-full text-sm">
             <thead className="border-b border-gray-100 bg-gray-50">
               <tr>
-                <th className="w-10 py-2.5 pl-5 pr-3 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">#</th>
+                <th scope="col" className="w-10 py-2.5 pl-5 pr-3 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">#</th>
                 {columns.map((c) => (
                   <th
                     key={c}
+                    scope="col"
                     className={`whitespace-nowrap px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-gray-500 ${
                       isRight(c) ? 'text-right' : 'text-left'
                     }`}
@@ -780,17 +782,17 @@ function RecordTable({
             {groups.map((group, gi) => (
               <tbody key={group.label || gi} className="divide-y divide-gray-50">
                 {groups.length > 1 && (
-                  <tr className="bg-indigo-50/40">
-                    <td colSpan={columns.length + 1} className="px-5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-700">
+                  <tr className="bg-brand-50/40">
+                    <td colSpan={columns.length + 1} className="px-5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-brand-700">
                       {humanizeKey(groupKey!)} {group.label}
-                      <span className="ml-2 font-normal text-indigo-400">
+                      <span className="ml-2 font-normal text-brand-400">
                         {group.rows.length} {group.rows.length === 1 ? 'record' : 'records'}
                       </span>
                     </td>
                   </tr>
                 )}
                 {group.rows.map((row, idx) => (
-                  <tr key={(row.id as string) ?? `${gi}-${idx}`} className="transition-colors hover:bg-indigo-50/30">
+                  <tr key={(row.id as string) ?? `${gi}-${idx}`} className="transition-colors hover:bg-brand-50/30">
                     <td className="py-3 pl-5 pr-3 align-top text-xs text-gray-400">{idx + 1}</td>
                     {columns.map((c) => (
                       <td

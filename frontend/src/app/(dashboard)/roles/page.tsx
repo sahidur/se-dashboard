@@ -159,7 +159,7 @@ export default function RolesPage() {
         subtitle={`${roles.length} roles · ${totalGrants} permission grants configured`}
         actions={
           canCreate ? <Button onClick={openCreateModal} size="sm">
-            <Plus size={16} className="mr-1" /> Add Role
+            <Plus size={16} className="mr-1" aria-hidden="true" /> Add Role
           </Button> : undefined
         }
       />
@@ -192,15 +192,15 @@ export default function RolesPage() {
 
         {/* Role cards */}
         {loading ? (
-          <div className="flex h-64 items-center justify-center">
-            <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
+          <div className="flex h-64 items-center justify-center" role="status" aria-live="polite">
+            <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" aria-hidden="true" />
           </div>
         ) : roles.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-3xl border-2 border-dashed border-gray-200 py-20 text-gray-400 animate-fadeIn">
             <Shield size={40} className="mb-3 opacity-40" />
             <p className="font-medium">No roles configured yet</p>
             {canCreate && <Button onClick={openCreateModal} size="sm" className="mt-4">
-              <Plus size={14} className="mr-1" /> Create your first role
+              <Plus size={14} className="mr-1" aria-hidden="true" /> Create your first role
             </Button>}
           </div>
         ) : (
@@ -236,9 +236,10 @@ export default function RolesPage() {
                         <button
                           onClick={() => openEditModal(role)}
                           title="Edit role"
-                          className="rounded-lg p-2 text-gray-400 transition-colors hover:bg-brand-50 hover:text-brand-600"
+                          aria-label="Edit role"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-400 transition-colors hover:bg-brand-50 hover:text-brand-600"
                         >
-                          <Edit3 size={15} />
+                          <Edit3 size={15} aria-hidden="true" />
                         </button>
                         )}
                         {canDelete && (
@@ -248,9 +249,10 @@ export default function RolesPage() {
                             setShowDelete(role);
                           }}
                           title="Delete role"
-                          className="rounded-lg p-2 text-gray-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
+                          aria-label="Delete role"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
                         >
-                          <Trash2 size={15} />
+                          <Trash2 size={15} aria-hidden="true" />
                         </button>
                         )}
                       </div>}
@@ -362,7 +364,7 @@ export default function RolesPage() {
                 onClick={handleDelete}
                 loading={deleting}
               >
-                <Trash2 size={14} className="mr-1" /> Delete Role
+                <Trash2 size={14} className="mr-1" aria-hidden="true" /> Delete Role
               </Button>
             </div>
           </div>

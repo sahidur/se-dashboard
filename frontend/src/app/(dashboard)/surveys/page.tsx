@@ -173,7 +173,7 @@ export default function SurveysPage() {
         actions={
           <Link href="/surveys/create">
             <Button size="sm">
-              <Plus size={16} className="mr-1" /> Create Survey
+              <Plus size={16} className="mr-1" aria-hidden="true" /> Create Survey
             </Button>
           </Link>
         }
@@ -186,10 +186,12 @@ export default function SurveysPage() {
               <Search
                 size={16}
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                aria-hidden="true"
               />
               <input
                 type="text"
                 placeholder="Search surveys..."
+                aria-label="Search surveys"
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
@@ -201,23 +203,25 @@ export default function SurveysPage() {
             <div className="flex rounded-lg border border-gray-300 bg-white self-start">
               <button
                 onClick={() => setViewMode('grid')}
-                className={`rounded-l-lg p-2.5 ${
+                aria-label="Grid view"
+                className={`inline-flex h-11 w-11 items-center justify-center rounded-l-lg ${
                   viewMode === 'grid'
                     ? 'bg-brand-50 text-brand-600'
                     : 'text-gray-400 hover:text-gray-600'
                 }`}
               >
-                <LayoutGrid size={16} />
+                <LayoutGrid size={16} aria-hidden="true" />
               </button>
               <button
                 onClick={() => setViewMode('list')}
-                className={`rounded-r-lg border-l border-gray-300 p-2.5 ${
+                aria-label="List view"
+                className={`inline-flex h-11 w-11 items-center justify-center rounded-r-lg border-l border-gray-300 ${
                   viewMode === 'list'
                     ? 'bg-brand-50 text-brand-600'
                     : 'text-gray-400 hover:text-gray-600'
                 }`}
               >
-                <List size={16} />
+                <List size={16} aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -247,8 +251,8 @@ export default function SurveysPage() {
 
         {/* Content */}
         {loading ? (
-          <div className="flex h-64 items-center justify-center">
-            <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
+          <div className="flex h-64 items-center justify-center" role="status" aria-live="polite">
+            <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" aria-hidden="true" />
           </div>
         ) : surveys.length === 0 ? (
           <div className="flex h-64 flex-col items-center justify-center text-gray-400">
@@ -291,25 +295,29 @@ export default function SurveysPage() {
                     <span>Created {formatDate(survey.createdAt)}</span>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Link href={`/surveys/${survey.id}`} className="min-w-[72px] flex-1">
-                      <Button variant="outline" size="sm" className="w-full">
-                        <Eye size={14} className="mr-1" /> View
-                      </Button>
-                    </Link>
-                    {survey.status === 'draft' && (
-                      <Link href={`/surveys/${survey.id}/edit`}>
-                        <button className="rounded-lg border border-gray-200 p-2 text-gray-400 hover:bg-brand-50 hover:text-brand-600">
-                          <Edit size={14} />
-                        </button>
+                      <Link href={`/surveys/${survey.id}`} className="min-w-[72px] flex-1">
+                        <Button variant="outline" size="sm" className="w-full">
+                          <Eye size={14} className="mr-1" aria-hidden="true" /> View
+                        </Button>
                       </Link>
-                    )}
-                    <button
-                      onClick={() => handleCopy(survey)}
-                      className="rounded-lg border border-gray-200 p-2 text-gray-400 hover:bg-blue-50 hover:text-blue-600"
-                      title="Duplicate"
-                    >
-                      <Copy size={14} />
-                    </button>
+                      {survey.status === 'draft' && (
+                        <Link href={`/surveys/${survey.id}/edit`}>
+                          <button
+                            aria-label="Edit survey"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 tap-target-sm text-gray-400 hover:bg-brand-50 hover:text-brand-600"
+                          >
+                            <Edit size={14} aria-hidden="true" />
+                          </button>
+                        </Link>
+                      )}
+                      <button
+                        onClick={() => handleCopy(survey)}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 tap-target-sm text-gray-400 hover:bg-blue-50 hover:text-blue-600"
+                        title="Duplicate"
+                        aria-label="Duplicate survey"
+                      >
+                        <Copy size={14} aria-hidden="true" />
+                      </button>
                     {getNextStatus(survey.status) && (
                       <Button
                         variant="outline"
@@ -325,14 +333,15 @@ export default function SurveysPage() {
                     {(!survey.wasPublished || canDeleteSurvey) && (
                       <button
                         onClick={() => handleDelete(survey)}
-                        className={`rounded-lg border border-gray-200 p-2 ${
+                        className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 tap-target-sm ${
                           survey.wasPublished
                             ? 'text-red-400 hover:bg-red-50 hover:text-red-600'
                             : 'text-gray-400 hover:bg-red-50 hover:text-red-600'
                         }`}
                         title={survey.wasPublished ? 'Delete (Super Admin)' : 'Delete'}
+                        aria-label="Delete survey"
                       >
-                        <Trash2 size={14} />
+                        <Trash2 size={14} aria-hidden="true" />
                       </button>
                     )}
                   </div>
@@ -371,25 +380,26 @@ export default function SurveysPage() {
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Link href={`/surveys/${survey.id}`}>
-                      <Button variant="outline" size="sm">
-                        <Eye size={14} className="mr-1" /> View
-                      </Button>
-                    </Link>
-                    {survey.status === 'draft' && (
-                      <Link href={`/surveys/${survey.id}/edit`}>
+                      <Link href={`/surveys/${survey.id}`}>
                         <Button variant="outline" size="sm">
-                          <Edit size={14} className="mr-1" /> Edit
+                          <Eye size={14} className="mr-1" aria-hidden="true" /> View
                         </Button>
                       </Link>
-                    )}
-                    <button
-                      onClick={() => handleCopy(survey)}
-                      className="rounded-lg border border-gray-200 p-2 text-gray-400 hover:bg-blue-50 hover:text-blue-600"
-                      title="Duplicate"
-                    >
-                      <Copy size={14} />
-                    </button>
+                      {survey.status === 'draft' && (
+                        <Link href={`/surveys/${survey.id}/edit`}>
+                          <Button variant="outline" size="sm">
+                            <Edit size={14} className="mr-1" aria-hidden="true" /> Edit
+                          </Button>
+                        </Link>
+                      )}
+                      <button
+                        onClick={() => handleCopy(survey)}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 tap-target-sm text-gray-400 hover:bg-blue-50 hover:text-blue-600"
+                        title="Duplicate"
+                        aria-label="Duplicate survey"
+                      >
+                        <Copy size={14} aria-hidden="true" />
+                      </button>
                     {getNextStatus(survey.status) && (
                       <Button
                         variant="outline"
@@ -404,14 +414,15 @@ export default function SurveysPage() {
                     {(!survey.wasPublished || canDeleteSurvey) && (
                       <button
                         onClick={() => handleDelete(survey)}
-                        className={`rounded-lg border border-gray-200 p-2 ${
+                        className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 tap-target-sm ${
                           survey.wasPublished
                             ? 'text-red-400 hover:bg-red-50 hover:text-red-600'
                             : 'text-gray-400 hover:bg-red-50 hover:text-red-600'
                         }`}
                         title={survey.wasPublished ? 'Delete (Super Admin)' : 'Delete'}
+                        aria-label="Delete survey"
                       >
-                        <Trash2 size={14} />
+                        <Trash2 size={14} aria-hidden="true" />
                       </button>
                     )}
                   </div>

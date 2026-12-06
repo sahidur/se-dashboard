@@ -51,9 +51,9 @@ const SUB_FORMS = [
     label: "Students' Information",
     description: 'Monthly enrollment, attendance, dropout and demographic data per grade',
     icon: GraduationCap,
-    color: 'from-violet-500 to-violet-600',
-    bg: 'bg-violet-50',
-    text: 'text-violet-600',
+    color: 'from-brand-500 to-brand-600',
+    bg: 'bg-brand-50',
+    text: 'text-brand-600',
     trackKey: 'studentsInfo',
   },
 ];
@@ -100,8 +100,8 @@ export default function StudentsSubPage() {
     return (
       <>
         <Header title="Students Information" />
-        <div className="flex items-center justify-center py-32">
-          <div className="h-12 w-12 animate-spin rounded-full border-4 border-violet-200 border-t-violet-600" />
+        <div role="status" aria-live="polite" className="flex items-center justify-center py-32">
+          <div aria-hidden="true" className="h-12 w-12 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
         </div>
       </>
     );
@@ -150,7 +150,7 @@ export default function StudentsSubPage() {
   );
   const monthBgMap: Record<string, string> = {};
   uniqueMonthsSorted.forEach((m, i) => {
-    monthBgMap[m] = i % 2 === 0 ? 'bg-white' : 'bg-violet-50/40';
+    monthBgMap[m] = i % 2 === 0 ? 'bg-white' : 'bg-brand-50/40';
   });
 
   return (
@@ -160,7 +160,7 @@ export default function StudentsSubPage() {
         subtitle={school.name}
         actions={
           <Button variant="outline" onClick={() => router.push(`/data-collection/schools/${id}`)}>
-            <ArrowLeft size={16} className="mr-1.5" />
+            <ArrowLeft size={16} aria-hidden="true" className="mr-1.5" />
             <span className="hidden sm:inline">Back to Dashboard</span>
           </Button>
         }
@@ -173,7 +173,7 @@ export default function StudentsSubPage() {
           <CardContent className="p-5">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-4">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-violet-700 text-white shadow-lg">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-lg">
                   <GraduationCap size={28} />
                 </div>
                 <div>
@@ -185,7 +185,7 @@ export default function StudentsSubPage() {
               </div>
               <div className="flex items-center gap-3">
                 <div className="rounded-xl bg-gray-50 px-4 py-2 text-center">
-                  <p className={`text-2xl font-bold ${count > 0 ? 'text-violet-600' : 'text-gray-400'}`}>{count}</p>
+                  <p className={`text-2xl font-bold ${count > 0 ? 'text-brand-600' : 'text-gray-400'}`}>{count}</p>
                   <p className="text-xs text-gray-500">
                     {years.length > 1 ? `entries across ${years.length} years` : `of ${ENTRIES_PER_YEAR} entries`}
                   </p>
@@ -217,7 +217,7 @@ export default function StudentsSubPage() {
               <div key={sf.key} className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
                 {/* Form link card */}
                 <Link href={`/data-collection/forms/${sf.slug}?school=${id}`} className="group flex-1 block">
-                  <Card className={`relative h-full overflow-hidden transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5 ${submitted ? 'ring-2 ring-violet-200' : 'ring-1 ring-gray-100'}`}>
+                  <Card className={`relative h-full overflow-hidden transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5 ${submitted ? 'ring-2 ring-brand-200' : 'ring-1 ring-gray-100'}`}>
                     <CardContent className="p-5">
                       <div className="mb-3 flex items-start justify-between">
                         <div className={`flex h-12 w-12 items-center justify-center rounded-xl ${sf.bg}`}>
@@ -229,9 +229,9 @@ export default function StudentsSubPage() {
                           <Badge variant="default" className="gap-1">No entries yet</Badge>
                         )}
                       </div>
-                      <h3 className="mb-1 font-semibold text-gray-900 group-hover:text-violet-600 transition-colors">{sf.label}</h3>
+                      <h3 className="mb-1 font-semibold text-gray-900 group-hover:text-brand-600 transition-colors">{sf.label}</h3>
                       <p className="text-xs text-gray-400">{sf.description}</p>
-                      <div className="mt-3 flex items-center gap-1 text-xs font-medium text-violet-600 opacity-0 transition-opacity group-hover:opacity-100">
+                      <div className="mt-3 flex items-center gap-1 text-xs font-medium text-brand-600 opacity-0 transition-opacity group-hover:opacity-100">
                         Add / Update Entries <ChevronRight size={14} />
                       </div>
                     </CardContent>
@@ -244,14 +244,14 @@ export default function StudentsSubPage() {
                   onClick={handleToggleResponses}
                   className={`flex items-center justify-center gap-2 rounded-2xl border-2 px-6 py-4 font-semibold text-sm transition-all duration-200 sm:min-w-[160px] ${
                     showResponses
-                      ? 'border-violet-500 bg-violet-50 text-violet-700 shadow-sm'
-                      : 'border-gray-200 text-gray-500 hover:border-violet-300 hover:bg-violet-50/40 hover:text-violet-600'
+                      ? 'border-brand-500 bg-brand-50 text-brand-700 shadow-sm'
+                      : 'border-gray-200 text-gray-500 hover:border-brand-300 hover:bg-brand-50/40 hover:text-brand-600'
                   }`}
                 >
                   {showResponses ? (
-                    <><X size={16} /> Hide Responses</>
+                    <><X size={16} aria-hidden="true" /> Hide Responses</>
                   ) : (
-                    <><TableProperties size={16} /> View Responses</>
+                    <><TableProperties size={16} aria-hidden="true" /> View Responses</>
                   )}
                 </button>
               </div>
@@ -264,16 +264,17 @@ export default function StudentsSubPage() {
           <Card className="overflow-hidden border-0 shadow-sm animate-in fade-in slide-in-from-top-2 duration-200">
             <div className="flex flex-col gap-3 border-b border-gray-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <TableProperties size={18} className="shrink-0 text-violet-600" />
+                <TableProperties size={18} className="shrink-0 text-brand-600" />
                 <h3 className="font-semibold text-gray-800">Submitted Responses</h3>
-                <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-bold text-violet-700">{responses.length}</span>
+                <span className="rounded-full bg-brand-100 px-2 py-0.5 text-xs font-bold text-brand-700">{responses.length}</span>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {/* Academic year filter */}
                 <select
                   value={filterYear}
                   onChange={(e) => setFilterYear(e.target.value)}
-                  className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-600 focus:outline-none focus:ring-2 focus:ring-violet-300"
+                  aria-label="Filter by academic year"
+                  className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-600 focus:outline-none focus:ring-2 focus:ring-brand-300"
                 >
                   <option value="">All Years</option>
                   {years.map((y) => (
@@ -284,7 +285,8 @@ export default function StudentsSubPage() {
                 <select
                   value={filterMonth}
                   onChange={(e) => setFilterMonth(e.target.value)}
-                  className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-600 focus:outline-none focus:ring-2 focus:ring-violet-300"
+                  aria-label="Filter by month"
+                  className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-600 focus:outline-none focus:ring-2 focus:ring-brand-300"
                 >
                   <option value="">All Months</option>
                   {MONTHS.map((m) => (
@@ -298,15 +300,15 @@ export default function StudentsSubPage() {
                   disabled={loadingResp}
                   className="gap-1.5 text-xs"
                 >
-                  <RefreshCw size={13} className={loadingResp ? 'animate-spin' : ''} />
+                  <RefreshCw size={13} aria-hidden="true" className={loadingResp ? 'animate-spin' : ''} />
                   Refresh
                 </Button>
               </div>
             </div>
 
             {loadingResp ? (
-              <div className="flex items-center justify-center py-16">
-                <div className="h-8 w-8 animate-spin rounded-full border-4 border-violet-200 border-t-violet-600" />
+              <div role="status" aria-live="polite" className="flex items-center justify-center py-16">
+                <div aria-hidden="true" className="h-8 w-8 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
               </div>
             ) : filtered.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 text-gray-400">
@@ -319,27 +321,27 @@ export default function StudentsSubPage() {
                   <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-gray-100 bg-gray-50/70">
-                      <th className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Year</th>
-                      <th className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Month</th>
-                      <th className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Grade</th>
-                      <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Boys</th>
-                      <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Girls</th>
-                      <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Total</th>
-                      <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">PwD</th>
-                      <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Ethnic</th>
-                      <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        <span className="flex items-center justify-end gap-1"><TrendingUp size={12} /> Attend.</span>
+                      <th scope="col" className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Year</th>
+                      <th scope="col" className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Month</th>
+                      <th scope="col" className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Grade</th>
+                      <th scope="col" className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Boys</th>
+                      <th scope="col" className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Girls</th>
+                      <th scope="col" className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Total</th>
+                      <th scope="col" className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">PwD</th>
+                      <th scope="col" className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Ethnic</th>
+                      <th scope="col" className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">
+                        <span className="flex items-center justify-end gap-1"><TrendingUp size={12} aria-hidden="true" /> Attend.</span>
                       </th>
-                      <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        <span className="flex items-center justify-end gap-1"><TrendingDown size={12} /> Dropout</span>
+                      <th scope="col" className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">
+                        <span className="flex items-center justify-end gap-1"><TrendingDown size={12} aria-hidden="true" /> Dropout</span>
                       </th>
-                      <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Replaced</th>
-                      <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Retention</th>
-                      <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        <span className="flex items-center justify-end gap-1"><Activity size={12} /> Remedial</span>
+                      <th scope="col" className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Replaced</th>
+                      <th scope="col" className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Retention</th>
+                      <th scope="col" className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">
+                        <span className="flex items-center justify-end gap-1"><Activity size={12} aria-hidden="true" /> Remedial</span>
                       </th>
-                      <th className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Submitted By</th>
-                      <th className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Submitted At</th>
+                      <th scope="col" className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Submitted By</th>
+                      <th scope="col" className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Submitted At</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
@@ -347,7 +349,7 @@ export default function StudentsSubPage() {
                       <tr key={r.id} className={`transition-colors hover:brightness-95 ${monthBgMap[r.month] ?? 'bg-white'}`}>
                         <td className="px-4 py-3 font-mono text-xs text-gray-500">{r.academicYear}</td>
                         <td className="px-4 py-3">
-                          <span className="inline-flex items-center rounded-full bg-violet-100 px-2.5 py-0.5 text-xs font-medium text-violet-700">{r.month}</span>
+                          <span className="inline-flex items-center rounded-full bg-brand-100 px-2.5 py-0.5 text-xs font-medium text-brand-700">{r.month}</span>
                         </td>
                         <td className="px-4 py-3 font-medium text-gray-700">
                           {GRADE_LABELS[r.grade] ?? r.grade}
@@ -387,8 +389,8 @@ export default function StudentsSubPage() {
                       otherwise the same pupils would be summed once per month. */}
                   {filterMonth && filterYear && filtered.length > 0 && (
                     <tfoot>
-                      <tr className="border-t-2 border-violet-200 bg-violet-50/50">
-                        <td className="px-4 py-3 text-xs font-bold text-violet-700" colSpan={3}>
+                      <tr className="border-t-2 border-brand-200 bg-brand-50/50">
+                        <td className="px-4 py-3 text-xs font-bold text-brand-700" colSpan={3}>
                           {filterYear} &bull; {filterMonth} Total
                         </td>
                         <td className="px-4 py-3 text-right font-bold text-blue-700">
@@ -446,10 +448,10 @@ export default function StudentsSubPage() {
                           key={m}
                           type="button"
                           onClick={() => setFilterMonth(m)}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-violet-50 border border-violet-200 px-3 py-1 text-xs font-medium text-violet-700 hover:bg-violet-100 transition-colors"
+                          className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 border border-brand-200 px-3 py-1 text-xs font-medium text-brand-700 hover:bg-brand-100 transition-colors"
                         >
                           {m}
-                          <span className="rounded-full bg-violet-200 px-1.5 py-0.5 text-[10px] font-bold">{mCount}</span>
+                          <span className="rounded-full bg-brand-200 px-1.5 py-0.5 text-[10px] font-bold">{mCount}</span>
                         </button>
                       );
                     })}

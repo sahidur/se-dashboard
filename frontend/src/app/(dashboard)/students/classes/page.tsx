@@ -172,7 +172,7 @@ export default function ClassesPage() {
             setSelectedPredefined([]);
             setClassModal(true);
           }}>
-            <Plus size={16} className="mr-1" /> Add Class
+            <Plus size={16} className="mr-1" aria-hidden="true" /> Add Class
           </Button>
         }
       />
@@ -182,6 +182,7 @@ export default function ClassesPage() {
             className="flex h-10 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
             value={schoolId}
             onChange={(e) => setSelectedSchoolId(e.target.value)}
+            aria-label="Select school"
           >
             <option value="">Select school</option>
             {schools.map((s) => (
@@ -191,8 +192,8 @@ export default function ClassesPage() {
         </div>
 
         {loading ? (
-          <div className="flex h-40 items-center justify-center">
-            <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
+          <div className="flex h-40 items-center justify-center" role="status" aria-live="polite">
+            <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" aria-hidden="true" />
           </div>
         ) : classes.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-gray-400">
@@ -217,12 +218,17 @@ export default function ClassesPage() {
                           setClassForm({ name: cls.name, sequence: cls.sequence != null ? String(cls.sequence) : '' });
                           setClassModal(true);
                         }}
-                        className="rounded p-1.5 text-gray-500 hover:bg-gray-100"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-500 hover:bg-gray-100"
+                        aria-label="Edit class"
                       >
-                        <Edit size={16} />
+                        <Edit size={16} aria-hidden="true" />
                       </button>
-                      <button onClick={() => deleteClass(cls)} className="rounded p-1.5 text-gray-500 hover:bg-red-50 hover:text-red-600">
-                        <Trash2 size={16} />
+                      <button
+                        onClick={() => deleteClass(cls)}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-500 hover:bg-red-50 hover:text-red-600"
+                        aria-label="Delete class"
+                      >
+                        <Trash2 size={16} aria-hidden="true" />
                       </button>
                     </div>
                   </div>
@@ -240,12 +246,17 @@ export default function ClassesPage() {
                             setSectionName(s.name);
                             setSectionModal(true);
                           }}
-                          className="text-gray-400 hover:text-brand-600"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-400 hover:text-brand-600"
+                          aria-label={`Edit section ${s.name}`}
                         >
-                          <Edit size={12} />
+                          <Edit size={12} aria-hidden="true" />
                         </button>
-                        <button onClick={() => deleteSection(s)} className="text-gray-400 hover:text-red-600">
-                          <Trash2 size={12} />
+                        <button
+                          onClick={() => deleteSection(s)}
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-400 hover:text-red-600"
+                          aria-label={`Delete section ${s.name}`}
+                        >
+                          <Trash2 size={12} aria-hidden="true" />
                         </button>
                       </span>
                     ))}
@@ -258,7 +269,7 @@ export default function ClassesPage() {
                       }}
                       className="flex items-center gap-1 rounded-lg border border-dashed border-gray-300 px-2.5 py-1 text-sm text-gray-500 hover:border-brand-400 hover:text-brand-600"
                     >
-                      <Plus size={12} /> Section
+                      <Plus size={12} aria-hidden="true" /> Section
                     </button>
                   </div>
                 </CardContent>
@@ -349,9 +360,9 @@ export default function ClassesPage() {
                         Added
                       </span>
                     ) : selected ? (
-                      <Check size={15} className="shrink-0 text-brand-600" />
+                      <Check size={15} className="shrink-0 text-brand-600" aria-hidden="true" />
                     ) : (
-                      <X size={15} className="shrink-0 text-gray-300" />
+                      <X size={15} className="shrink-0 text-gray-300" aria-hidden="true" />
                     )}
                   </button>
                 );

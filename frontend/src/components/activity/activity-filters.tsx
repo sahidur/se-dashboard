@@ -1,5 +1,6 @@
 'use client';
 
+import { useId } from 'react';
 import { Filter, RotateCcw, Search, X } from 'lucide-react';
 import { DateInput } from '@/components/ui/date-input';
 import { categoryLabel } from './activity-timeline';
@@ -95,6 +96,7 @@ export function ActivityFilterBar({
   showSearch = true,
   showModule = false,
 }: ActivityFilterBarProps) {
+  const uid = useId();
   const hasActiveFilters =
     !!filters.search || !!filters.action || !!filters.module || filters.timeline !== 'all';
 
@@ -107,7 +109,7 @@ export function ActivityFilterBar({
             onClick={onReset}
             className="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-gray-500 hover:bg-gray-100"
           >
-            <RotateCcw size={11} /> Reset
+            <RotateCcw size={11} aria-hidden="true" /> Reset
           </button>
         )}
       </div>
@@ -120,14 +122,16 @@ export function ActivityFilterBar({
             value={filters.search}
             onChange={(e) => onChange({ search: e.target.value })}
             placeholder="Search action, category, IP or reference…"
+            aria-label="Search action, category, IP or reference"
             className="w-full rounded-lg border border-gray-200 py-2 pl-8 pr-8 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
           />
           {filters.search && (
             <button
               onClick={() => onChange({ search: '' })}
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-gray-400 hover:bg-gray-100"
+              className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100"
+              aria-label="Clear search"
             >
-              <X size={12} />
+              <X size={12} aria-hidden="true" />
             </button>
           )}
         </div>
@@ -140,8 +144,9 @@ export function ActivityFilterBar({
       >
         {showModule && (
           <div>
-            <label className="mb-1 block text-[11px] font-medium text-gray-500">Category</label>
+            <label htmlFor={`${uid}-category`} className="mb-1 block text-[11px] font-medium text-gray-500">Category</label>
             <select
+              id={`${uid}-category`}
               value={filters.module}
               onChange={(e) => onChange({ module: e.target.value })}
               className="w-full rounded-lg border border-gray-200 px-2 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
@@ -157,8 +162,9 @@ export function ActivityFilterBar({
         )}
 
         <div>
-          <label className="mb-1 block text-[11px] font-medium text-gray-500">Action</label>
+          <label htmlFor={`${uid}-action`} className="mb-1 block text-[11px] font-medium text-gray-500">Action</label>
           <select
+            id={`${uid}-action`}
             value={filters.action}
             onChange={(e) => onChange({ action: e.target.value })}
             className="w-full rounded-lg border border-gray-200 px-2 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
@@ -173,8 +179,9 @@ export function ActivityFilterBar({
         </div>
 
         <div>
-          <label className="mb-1 block text-[11px] font-medium text-gray-500">Timeline</label>
+          <label htmlFor={`${uid}-timeline`} className="mb-1 block text-[11px] font-medium text-gray-500">Timeline</label>
           <select
+            id={`${uid}-timeline`}
             value={filters.timeline}
             onChange={(e) => onChange({ timeline: e.target.value as TimelinePreset })}
             className="w-full rounded-lg border border-gray-200 px-2 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
@@ -190,8 +197,9 @@ export function ActivityFilterBar({
         {filters.timeline === 'custom' && (
           <>
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-gray-500">From</label>
+              <label htmlFor={`${uid}-from`} className="mb-1 block text-[11px] font-medium text-gray-500">From</label>
               <DateInput
+                id={`${uid}-from`}
                 value={filters.startDate}
                 max={filters.endDate || undefined}
                 onChange={(v) => onChange({ startDate: v })}
@@ -199,8 +207,9 @@ export function ActivityFilterBar({
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-gray-500">To</label>
+              <label htmlFor={`${uid}-to`} className="mb-1 block text-[11px] font-medium text-gray-500">To</label>
               <DateInput
+                id={`${uid}-to`}
                 value={filters.endDate}
                 min={filters.startDate || undefined}
                 onChange={(v) => onChange({ endDate: v })}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useId } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Save, CheckCircle2, AlertCircle, BookOpen, School,
@@ -99,6 +99,7 @@ interface Props { schoolId: string }
 /* ─── Main Component ────────────────────────────────────── */
 export function TeachersDevForm({ schoolId }: Props) {
   const YEARS = useAcademicYearOptions();
+  const uid = useId();
   const router = useRouter();
   const [school, setSchool] = useState<DcSchool | null>(null);
   const [academicYear, setAcademicYear] = useState('');
@@ -345,8 +346,8 @@ export function TeachersDevForm({ schoolId }: Props) {
 
   if (!school) {
     return (
-      <div className="flex items-center justify-center py-32">
-        <div className="h-12 w-12 animate-spin rounded-full border-4 border-rose-200 border-t-rose-600" />
+      <div role="status" aria-live="polite" className="flex items-center justify-center py-32">
+        <div aria-hidden="true" className="h-12 w-12 animate-spin rounded-full border-4 border-rose-200 border-t-rose-600" />
       </div>
     );
   }
@@ -370,8 +371,8 @@ export function TeachersDevForm({ schoolId }: Props) {
             ? <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-600" />
             : <AlertCircle size={18} className="mt-0.5 shrink-0 text-red-600" />}
           <p className="flex-1 text-sm font-medium">{toast.msg}</p>
-          <button type="button" onClick={() => setToast(null)} className="shrink-0 opacity-60 hover:opacity-100">
-            <X size={15} />
+          <button type="button" onClick={() => setToast(null)} aria-label="Close notification" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg opacity-60 hover:opacity-100">
+            <X size={15} aria-hidden="true" />
           </button>
         </div>
       )}
@@ -453,11 +454,12 @@ export function TeachersDevForm({ schoolId }: Props) {
             {/* Academic Year + Month selectors */}
             <div className="grid gap-4 sm:grid-cols-2 max-w-xl">
               <div>
-                <Label className="mb-1.5 block text-xs font-medium text-gray-600">
+                <Label htmlFor={`${uid}-academicYear`} className="mb-1.5 block text-xs font-medium text-gray-600">
                   Academic Year <span className="text-red-500">*</span>
                 </Label>
                 <div className="relative">
                   <select
+                    id={`${uid}-academicYear`}
                     value={academicYear}
                     onChange={(e) => handleYearChange(e.target.value)}
                     className="w-full appearance-none rounded-lg border border-gray-200 bg-white px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-rose-300"
@@ -472,11 +474,12 @@ export function TeachersDevForm({ schoolId }: Props) {
               </div>
 
               <div>
-                <Label className="mb-1.5 block text-xs font-medium text-gray-600">
+                <Label htmlFor={`${uid}-month`} className="mb-1.5 block text-xs font-medium text-gray-600">
                   Select Month <span className="text-red-500">*</span>
                 </Label>
                 <div className="relative">
                   <select
+                    id={`${uid}-month`}
                     value={month}
                     onChange={(e) => handleMonthChange(e.target.value)}
                     disabled={!academicYear}
@@ -500,8 +503,8 @@ export function TeachersDevForm({ schoolId }: Props) {
             )}
 
             {loadingEntry ? (
-              <div className="flex items-center gap-2 text-sm text-gray-400 py-4">
-                <RefreshCw size={14} className="animate-spin" />
+              <div role="status" aria-live="polite" className="flex items-center gap-2 text-sm text-gray-400 py-4">
+                <RefreshCw size={14} aria-hidden="true" className="animate-spin" />
                 Loading {month} data...
               </div>
             ) : (
@@ -510,8 +513,9 @@ export function TeachersDevForm({ schoolId }: Props) {
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                   {DEV_FIELDS.map(({ key, label }) => (
                     <div key={key}>
-                      <Label className="mb-1.5 block text-xs font-medium text-gray-600">{label}</Label>
+                      <Label htmlFor={`${uid}-dev-${key}`} className="mb-1.5 block text-xs font-medium text-gray-600">{label}</Label>
                       <Input
+                        id={`${uid}-dev-${key}`}
                         type="number"
                         min={0}
                         value={form[key]}
@@ -526,10 +530,11 @@ export function TeachersDevForm({ schoolId }: Props) {
                 {/* Others training name — shown when Others count is entered */}
                 {toNum(form.others) > 0 && (
                   <div>
-                    <Label className="mb-1.5 block text-xs font-medium text-gray-600">
+                    <Label htmlFor={`${uid}-othersTrainingName`} className="mb-1.5 block text-xs font-medium text-gray-600">
                       Others — Training Name <span className="text-red-500">*</span>
                     </Label>
                     <Input
+                      id={`${uid}-othersTrainingName`}
                       type="text"
                       value={form.othersTrainingName}
                       onChange={(e) => setField('othersTrainingName', e.target.value)}
@@ -547,8 +552,9 @@ export function TeachersDevForm({ schoolId }: Props) {
                   </p>
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     <div>
-                      <Label className="mb-1.5 block text-xs font-medium text-gray-600">Teacher Dropout Rate (%)</Label>
+                      <Label htmlFor={`${uid}-teacherDropoutRate`} className="mb-1.5 block text-xs font-medium text-gray-600">Teacher Dropout Rate (%)</Label>
                       <Input
+                        id={`${uid}-teacherDropoutRate`}
                         type="number"
                         min={0}
                         max={100}
@@ -560,8 +566,9 @@ export function TeachersDevForm({ schoolId }: Props) {
                       />
                     </div>
                     <div>
-                      <Label className="mb-1.5 block text-xs font-medium text-gray-600">Head Teacher Dropout Rate (%)</Label>
+                      <Label htmlFor={`${uid}-headTeacherDropoutRate`} className="mb-1.5 block text-xs font-medium text-gray-600">Head Teacher Dropout Rate (%)</Label>
                       <Input
+                        id={`${uid}-headTeacherDropoutRate`}
                         type="number"
                         min={0}
                         max={100}
@@ -573,8 +580,9 @@ export function TeachersDevForm({ schoolId }: Props) {
                       />
                     </div>
                     <div>
-                      <Label className="mb-1.5 block text-xs font-medium text-gray-600">Head Teacher Leadership</Label>
+                      <Label htmlFor={`${uid}-headTeacherLeadership`} className="mb-1.5 block text-xs font-medium text-gray-600">Head Teacher Leadership</Label>
                       <select
+                        id={`${uid}-headTeacherLeadership`}
                         value={form.headTeacherLeadership}
                         onChange={(e) => setForm((prev) => ({ ...prev, headTeacherLeadership: e.target.value as HeadTeacherLeadership }))}
                         disabled={!academicYear || !month || !canSetLeadership}
@@ -638,21 +646,23 @@ export function TeachersDevForm({ schoolId }: Props) {
             <button
               type="button"
               onClick={() => handleEditRecord(r)}
-              className="flex h-7 w-7 items-center justify-center rounded-md border border-gray-200 bg-white text-rose-500 hover:border-rose-300 hover:bg-rose-50 transition-colors"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm border border-gray-200 bg-white text-rose-500 hover:border-rose-300 hover:bg-rose-50 transition-colors"
               title="Edit"
+              aria-label="Edit"
             >
-              <Pencil size={12} />
+              <Pencil size={12} aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={() => handleDeleteRecord(r)}
               disabled={deletingId === r.id}
-              className="flex h-7 w-7 items-center justify-center rounded-md border border-gray-200 bg-white text-red-400 hover:border-red-300 hover:bg-red-50 transition-colors disabled:opacity-50"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm border border-gray-200 bg-white text-red-400 hover:border-red-300 hover:bg-red-50 transition-colors disabled:opacity-50"
               title="Delete"
+              aria-label="Delete"
             >
               {deletingId === r.id
-                ? <RefreshCw size={12} className="animate-spin" />
-                : <Trash2 size={12} />}
+                ? <RefreshCw size={12} aria-hidden="true" className="animate-spin" />
+                : <Trash2 size={12} aria-hidden="true" />}
             </button>
           </div>
         )}

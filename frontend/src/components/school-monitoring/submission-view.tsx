@@ -78,7 +78,7 @@ function AttachmentTile({ attachment, compact }: { attachment: MonitoringAttachm
         </div>
       )}
       <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100">
-        <Download className="h-5 w-5 text-white" />
+        <Download className="h-5 w-5 text-white" aria-hidden="true" />
       </div>
     </a>
   );
@@ -146,18 +146,18 @@ export function SubmissionView({ submission }: { submission: MonitoringSubmissio
             <table className="w-full min-w-[640px] text-sm">
               <thead>
                 <tr className="bg-orange-50 text-left text-xs uppercase tracking-wide text-gray-600">
-                  <th className="w-14 px-3 py-2">Sl.</th>
-                  <th className="px-3 py-2">Indicator</th>
-                  <th className="w-24 px-3 py-2">Result</th>
-                  <th className="px-3 py-2">Comment</th>
-                  <th className="w-28 px-3 py-2">Files</th>
+                  <th scope="col" className="w-14 px-3 py-2">Sl.</th>
+                  <th scope="col" className="px-3 py-2">Indicator</th>
+                  <th scope="col" className="w-24 px-3 py-2">Result</th>
+                  <th scope="col" className="px-3 py-2">Comment</th>
+                  <th scope="col" className="w-28 px-3 py-2">Files</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {sec.indicators.map((ind) => {
                   const a = answerMap.get(ind.code);
                   return (
-                    <tr key={ind.code} className="hover:bg-indigo-50/30">
+                    <tr key={ind.code} className="hover:bg-brand-50/30">
                       <td className="px-3 py-2 font-medium text-brand-600">{ind.code}</td>
                       <td className="px-3 py-2 text-gray-800">{ind.text}</td>
                       <td className="px-3 py-2"><ResultPill result={a?.result ?? ''} /></td>

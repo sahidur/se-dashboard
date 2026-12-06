@@ -109,7 +109,7 @@ export default function FormDataViewerPage() {
       onClick={() => router.push(`/data-collection/school-information?school=${schoolId}`)}
       className="gap-2"
     >
-      <ArrowLeft size={14} /> Back to Profile
+      <ArrowLeft size={14} aria-hidden="true" /> Back to Profile
     </Button>
   );
 

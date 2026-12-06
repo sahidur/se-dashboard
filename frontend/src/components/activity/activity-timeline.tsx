@@ -63,9 +63,9 @@ const ACTION_STYLES: Record<string, ActionStyle> = {
   PERMISSIONS_UPDATE: {
     label: 'Permissions changed',
     icon: Shield,
-    dot: 'bg-fuchsia-500',
-    badge: 'bg-fuchsia-50 text-fuchsia-700 ring-fuchsia-600/20',
-    ring: 'from-fuchsia-500/60',
+    dot: 'bg-brand-500',
+    badge: 'bg-brand-50 text-brand-700 ring-brand-600/20',
+    ring: 'from-brand-500/60',
   },
   DELETE: {
     label: 'Deleted',
@@ -98,16 +98,16 @@ const ACTION_STYLES: Record<string, ActionStyle> = {
   RESET_PASSWORD: {
     label: 'Reset password',
     icon: KeyRound,
-    dot: 'bg-purple-500',
-    badge: 'bg-purple-50 text-purple-700 ring-purple-600/20',
-    ring: 'from-purple-500/60',
+    dot: 'bg-brand-500',
+    badge: 'bg-brand-50 text-brand-700 ring-brand-600/20',
+    ring: 'from-brand-500/60',
   },
   CHANGE_PASSWORD: {
     label: 'Changed password',
     icon: KeyRound,
-    dot: 'bg-purple-500',
-    badge: 'bg-purple-50 text-purple-700 ring-purple-600/20',
-    ring: 'from-purple-500/60',
+    dot: 'bg-brand-500',
+    badge: 'bg-brand-50 text-brand-700 ring-brand-600/20',
+    ring: 'from-brand-500/60',
   },
 };
 
@@ -307,6 +307,7 @@ function TimelineItem({ log, showActor }: { log: AuditLogEntry; showActor?: bool
               >
                 <ChevronDown
                   size={13}
+                  aria-hidden="true"
                   className={cn('transition-transform', open && 'rotate-180')}
                 />
                 {open ? 'Hide' : 'View'} {changes.length} change{changes.length === 1 ? '' : 's'}
@@ -318,9 +319,9 @@ function TimelineItem({ log, showActor }: { log: AuditLogEntry; showActor?: bool
                     <table className="w-full text-left text-xs">
                     <thead className="bg-gray-50 text-[10px] uppercase tracking-wide text-gray-400">
                       <tr>
-                        <th className="px-2.5 py-1.5 font-semibold">Field</th>
-                        <th className="px-2.5 py-1.5 font-semibold">Before</th>
-                        <th className="px-2.5 py-1.5 font-semibold">After</th>
+                        <th scope="col" className="px-2.5 py-1.5 font-semibold">Field</th>
+                        <th scope="col" className="px-2.5 py-1.5 font-semibold">Before</th>
+                        <th scope="col" className="px-2.5 py-1.5 font-semibold">After</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
@@ -371,8 +372,8 @@ export function ActivityTimeline({
 }: ActivityTimelineProps) {
   if (loading) {
     return (
-      <div className="flex h-40 items-center justify-center">
-        <div className="h-7 w-7 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
+      <div role="status" aria-live="polite" className="flex h-40 items-center justify-center">
+        <div className="h-7 w-7 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" aria-hidden="true" />
       </div>
     );
   }

@@ -695,7 +695,7 @@ export default function SurveyDetailPage() {
                             className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold ${
                               a.user
                                 ? 'bg-blue-100 text-blue-600'
-                                : 'bg-purple-100 text-purple-600'
+                                : 'bg-brand-100 text-brand-600'
                             }`}
                           >
                             {a.user
@@ -728,10 +728,10 @@ export default function SurveyDetailPage() {
                         </div>
                         <button
                           onClick={() => handleRemoveAssignment(a.id)}
-                          className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-600"
-                          title="Remove assignment"
+                          aria-label={`Remove assignment${a.school ? ` for ${a.school.name}` : ''}`}
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-400 hover:bg-red-50 hover:text-red-600"
                         >
-                          <X size={14} />
+                          <X size={14} aria-hidden="true" />
                         </button>
                       </div>
                     ))}

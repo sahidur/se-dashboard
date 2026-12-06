@@ -63,18 +63,18 @@ interface ReceiptData {
 const METHOD_BADGE: Record<string, string> = {
   cash: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
   bank: 'bg-blue-50 text-blue-700 ring-blue-200',
-  mfs: 'bg-violet-50 text-violet-700 ring-violet-200',
+  mfs: 'bg-brand-50 text-brand-700 ring-brand-200',
   card: 'bg-amber-50 text-amber-700 ring-amber-200',
   other: 'bg-gray-50 text-gray-600 ring-gray-200',
 };
 
 const AVATAR_TONES = [
-  'bg-indigo-100 text-indigo-700',
+  'bg-brand-100 text-brand-700',
   'bg-emerald-100 text-emerald-700',
   'bg-amber-100 text-amber-700',
   'bg-rose-100 text-rose-700',
   'bg-sky-100 text-sky-700',
-  'bg-violet-100 text-violet-700',
+  'bg-brand-100 text-brand-700',
 ];
 
 const initials = (name: string) =>
@@ -239,7 +239,7 @@ export default function PaymentHistoryPage() {
             {hasFilters && (
               <div className="mt-3 flex items-center gap-2">
                 <Button size="sm" variant="outline" onClick={resetFilters} className="gap-1.5">
-                  <RotateCcw size={13} /> Reset filters
+                  <RotateCcw size={13} aria-hidden="true" /> Reset filters
                 </Button>
                 <span className="text-xs text-gray-400">Filters are applied automatically</span>
               </div>
@@ -267,15 +267,15 @@ export default function PaymentHistoryPage() {
               <table className="modern-table text-sm">
                 <thead className="border-b bg-gray-50 text-left text-[11px] uppercase tracking-wide text-gray-500">
                   <tr>
-                    <th className="px-4 py-3 font-semibold">Date</th>
-                    <th className="px-4 py-3 font-semibold">Student</th>
-                    <th className="px-4 py-3 font-semibold">Month</th>
-                    <th className="px-4 py-3 text-right font-semibold">Amount</th>
-                    <th className="px-4 py-3 font-semibold">Method</th>
-                    <th className="px-4 py-3 font-semibold">Reference</th>
-                    <th className="px-4 py-3 font-semibold">Collected By</th>
-                    <th className="px-4 py-3 font-semibold">Status</th>
-                    <th className="px-4 py-3 text-center font-semibold">Action</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Date</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Student</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Month</th>
+                    <th scope="col" className="px-4 py-3 text-right font-semibold">Amount</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Method</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Reference</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Collected By</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Status</th>
+                    <th scope="col" className="px-4 py-3 text-center font-semibold">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -290,7 +290,7 @@ export default function PaymentHistoryPage() {
                     </tr>
                   ) : (
                     rows.map((p) => (
-                      <tr key={p.id} className={`group transition-colors hover:bg-indigo-50/50 ${p.status !== 'completed' ? 'bg-gray-50/60' : ''}`}>
+                      <tr key={p.id} className={`group transition-colors hover:bg-brand-50/50 ${p.status !== 'completed' ? 'bg-gray-50/60' : ''}`}>
                         <td className="whitespace-nowrap px-4 py-3 text-xs text-gray-600">
                           <span className="inline-flex items-center gap-1.5">
                             <Calendar size={13} className="text-gray-300" />
@@ -346,10 +346,11 @@ export default function PaymentHistoryPage() {
                           <div className="flex justify-center gap-1">
                             <button
                               onClick={() => showReceipt(p.id)}
-                              className="rounded-lg border border-gray-200 p-1.5 text-gray-500 transition-colors hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600"
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm border border-gray-200 text-gray-500 transition-colors hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600"
                               title="View / reprint receipt"
+                              aria-label="View / reprint receipt"
                             >
-                              <Printer size={15} />
+                              <Printer size={15} aria-hidden="true" />
                             </button>
                             {p.status === 'completed' && (
                               <button
@@ -357,10 +358,11 @@ export default function PaymentHistoryPage() {
                                   setCancelTarget(p);
                                   setCancelReason('');
                                 }}
-                                className="rounded-lg border border-gray-200 p-1.5 text-gray-500 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                                className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm border border-gray-200 text-gray-500 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600"
                                 title="Cancel payment"
+                                aria-label="Cancel payment"
                               >
-                                <Ban size={15} />
+                                <Ban size={15} aria-hidden="true" />
                               </button>
                             )}
                           </div>
@@ -422,8 +424,8 @@ export default function PaymentHistoryPage() {
               <table className="w-full border-t border-b border-gray-100 text-xs">
                 <thead>
                   <tr className="text-left text-[10px] uppercase text-gray-400">
-                    <th className="py-1.5 font-semibold">Description</th>
-                    <th className="py-1.5 text-right font-semibold">BDT</th>
+                    <th scope="col" className="py-1.5 font-semibold">Description</th>
+                    <th scope="col" className="py-1.5 text-right font-semibold">BDT</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
@@ -478,7 +480,7 @@ export default function PaymentHistoryPage() {
 
             <div className="mt-4 flex justify-end gap-2 print:hidden">
               <Button variant="outline" onClick={() => window.print()}>
-                <Printer size={14} className="mr-1" /> Print
+                <Printer size={14} className="mr-1" aria-hidden="true" /> Print
               </Button>
               <Button onClick={() => setReceipt(null)}>Close</Button>
             </div>

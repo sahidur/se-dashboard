@@ -225,6 +225,7 @@ function CategoryTable({
                   {columns.map((c) => (
                     <th
                       key={c.key}
+                      scope="col"
                       className={`py-2.5 px-3 text-xs font-semibold uppercase tracking-wider text-gray-500 first:pl-5 ${c.align === 'right' ? 'text-right' : 'text-left'}`}
                     >
                       {c.label}
@@ -234,7 +235,7 @@ function CategoryTable({
               </thead>
               <tbody className="divide-y divide-gray-50">
                 {rows.map((row, idx) => (
-                  <tr key={String((row as Record<string, unknown>).id ?? idx)} className="transition-colors hover:bg-indigo-50/30">
+                  <tr key={String((row as Record<string, unknown>).id ?? idx)} className="transition-colors hover:bg-brand-50/30">
                     {columns.map((c) => (
                       <td
                         key={c.key}
@@ -445,32 +446,32 @@ function StatusTable({ title, accent, graded, rows }: StatusTableDef) {
         <table className="w-full text-sm">
           <thead className="bg-orange-50">
             <tr>
-              <th className="py-2 px-3 text-left text-[11px] font-bold uppercase tracking-wider text-orange-900/70">Indicators</th>
-              <th className="py-2 px-3 text-left text-[11px] font-bold uppercase tracking-wider text-orange-900/70">Status</th>
-              <th className="py-2 px-3 text-center text-[11px] font-bold uppercase tracking-wider text-orange-900/70">
+              <th scope="col" className="py-2 px-3 text-left text-[11px] font-bold uppercase tracking-wider text-orange-900/70">Indicators</th>
+              <th scope="col" className="py-2 px-3 text-left text-[11px] font-bold uppercase tracking-wider text-orange-900/70">Status</th>
+              <th scope="col" className="py-2 px-3 text-center text-[11px] font-bold uppercase tracking-wider text-orange-900/70">
                 <span className="inline-flex items-center gap-1">
                   Grade
                   {scaleItems.length > 0 && (
                     <button
                       type="button"
                       onClick={() => setScaleOpen(true)}
-                      className="shrink-0 text-orange-900/40 transition-colors hover:text-indigo-500"
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg tap-target-sm text-orange-900/40 transition-colors hover:text-brand-500"
                       title="What does the grading scale mean?"
                       aria-label="Show grading scale"
                     >
-                      <Info size={13} />
+                      <Info size={13} aria-hidden="true" />
                     </button>
                   )}
                 </span>
               </th>
-              <th className="py-2 px-3 text-center text-[11px] font-bold uppercase tracking-wider text-orange-900/70">Average Grade</th>
+              <th scope="col" className="py-2 px-3 text-center text-[11px] font-bold uppercase tracking-wider text-orange-900/70">Average Grade</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-50">
             {rows.map((r, idx) => {
               const meta = INDICATOR_INFO[`${title}::${r.indicator}`];
               return (
-              <tr key={r.indicator} className="transition-colors hover:bg-indigo-50/20">
+              <tr key={r.indicator} className="transition-colors hover:bg-brand-50/20">
                 <td className="py-2.5 px-3 font-medium text-gray-700">
                   <span className="inline-flex items-center gap-1">
                     {r.indicator}
@@ -478,11 +479,11 @@ function StatusTable({ title, accent, graded, rows }: StatusTableDef) {
                       <button
                         type="button"
                         onClick={() => setInfo({ indicator: r.indicator, data: meta })}
-                        className="shrink-0 text-gray-300 transition-colors hover:text-indigo-500"
+                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg tap-target-sm text-gray-300 transition-colors hover:text-brand-500"
                         title="How is this calculated?"
                         aria-label={`How is "${r.indicator}" calculated?`}
                       >
-                        <Info size={13} />
+                        <Info size={13} aria-hidden="true" />
                       </button>
                     )}
                   </span>
@@ -529,7 +530,7 @@ function StatusTable({ title, accent, graded, rows }: StatusTableDef) {
       <Modal isOpen={!!info} onClose={() => setInfo(null)} title={info?.indicator} size="md">
         {info && (
           <div className="space-y-4 text-sm">
-            <div className="rounded-lg bg-indigo-50 px-3 py-2 text-xs font-medium text-indigo-700">
+            <div className="rounded-lg bg-brand-50 px-3 py-2 text-xs font-medium text-brand-700">
               {title}
             </div>
             <div>
@@ -890,7 +891,7 @@ function buildStatusTables(p: SchoolProfile): StatusTableDef[] {
     },
     {
       title: "Teachers' Status",
-      accent: 'bg-indigo-100 text-indigo-900',
+      accent: 'bg-brand-100 text-brand-900',
       graded: true,
       rows: [
         { indicator: 'Yearly Dropout Rate', status: pctStr(teacherDropout), kind: 'percent', pct: teacherRetention, gradeBasis: `retention ${pctStr(teacherRetention)}` },
@@ -901,7 +902,7 @@ function buildStatusTables(p: SchoolProfile): StatusTableDef[] {
     },
     {
       title: "Head Teachers' Status",
-      accent: 'bg-violet-100 text-violet-900',
+      accent: 'bg-brand-100 text-brand-900',
       graded: true,
       rows: [
         { indicator: 'Yearly Dropout Rate', status: pctStr(htDropout), kind: 'percent', pct: htRetention, gradeBasis: `retention ${pctStr(htRetention)}` },
@@ -940,7 +941,7 @@ function StatusTables({ profile }: { profile: SchoolProfile }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
-        <BarChart3 size={17} className="text-indigo-500" />
+        <BarChart3 size={17} className="text-brand-500" />
         <h3 className="text-base font-bold text-gray-800">Status Breakdown</h3>
       </div>
       <div className="grid items-start gap-5 xl:grid-cols-2">
@@ -956,7 +957,7 @@ function StatusTables({ profile }: { profile: SchoolProfile }) {
 
 const GROUP_ACCENT: Record<string, string> = {
   "Students' Status": 'bg-emerald-100 text-emerald-900',
-  "Teachers' Status": 'bg-indigo-100 text-indigo-900',
+  "Teachers' Status": 'bg-brand-100 text-brand-900',
   'Revenue Collection Status': 'bg-amber-100 text-amber-900',
   'Pedagogical Performance Status': 'bg-rose-100 text-rose-900',
 };
@@ -996,8 +997,8 @@ function GradeRatingCard({ profile }: { profile: SchoolProfile }) {
               <span className="mt-2 text-[11px] font-medium text-gray-500">Not enough data to rate</span>
             </>
           )}
-          <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-white/70 px-2.5 py-1 text-[11px] font-semibold text-indigo-600 opacity-90 group-hover:opacity-100">
-            <BarChart3 size={12} /> View rating breakdown
+          <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-white/70 px-2.5 py-1 text-[11px] font-semibold text-brand-600 opacity-90 group-hover:opacity-100">
+            <BarChart3 size={12} aria-hidden="true" /> View rating breakdown
           </span>
         </div>
       </button>
@@ -1165,13 +1166,15 @@ function FilterSelect({
   onChange: (v: string) => void;
   options: { value: string; label: string }[];
 }) {
+  const selectId = `filter-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
   return (
     <div className="flex flex-col gap-1">
-      <label className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">{label}</label>
+      <label htmlFor={selectId} className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">{label}</label>
       <select
+        id={selectId}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-200"
+        className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-200"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>{o.label}</option>
@@ -1189,8 +1192,8 @@ export default function SchoolInformationPage() {
       fallback={
         <>
           <Header title="School Information" subtitle="Browse schools and view their full profile" />
-          <div className="flex items-center justify-center p-16">
-            <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-200 border-t-indigo-600" />
+          <div role="status" aria-live="polite" className="flex items-center justify-center p-16">
+            <div aria-hidden="true" className="h-8 w-8 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
           </div>
         </>
       }
@@ -1332,7 +1335,7 @@ function SchoolInformationContent() {
               onClick={() => selectSchool(null)}
               className="gap-1.5"
             >
-              <ArrowLeft size={14} /> Back to list
+              <ArrowLeft size={14} aria-hidden="true" /> Back to list
             </Button>
 
             {availableYears.length > 0 && (
@@ -1342,7 +1345,7 @@ function SchoolInformationContent() {
                 <select
                   value={activeYear}
                   onChange={(e) => setYear(e.target.value)}
-                  className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm font-semibold text-gray-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-200"
+                  className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm font-semibold text-gray-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-200"
                 >
                   {availableYears.map((y) => (
                     <option key={y} value={String(y)}>{y}</option>
@@ -1354,8 +1357,8 @@ function SchoolInformationContent() {
 
           {loadingProfile && (
             <div className="flex items-center justify-center py-24">
-              <div className="flex flex-col items-center gap-3">
-                <div className="h-10 w-10 animate-spin rounded-full border-4 border-indigo-200 border-t-indigo-600" />
+              <div role="status" aria-live="polite" className="flex flex-col items-center gap-3">
+                <div aria-hidden="true" className="h-10 w-10 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
                 <p className="text-sm text-gray-400">Loading school profile…</p>
               </div>
             </div>
@@ -1382,7 +1385,7 @@ function SchoolInformationContent() {
               </CardTitle>
               {anyFilter && (
                 <Button variant="ghost" size="sm" onClick={clearFilters} className="gap-1 text-xs text-gray-400 hover:text-gray-700">
-                  <X size={12} /> Clear
+                  <X size={12} aria-hidden="true" /> Clear
                 </Button>
               )}
             </div>
@@ -1400,15 +1403,16 @@ function SchoolInformationContent() {
                 { value: 'no', label: 'Not Approved' },
               ]} />
               <div className="flex flex-col gap-1">
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Search</label>
+                <label htmlFor="school-search" className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Search</label>
                 <div className="relative">
                   <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
                   <input
+                    id="school-search"
                     type="text"
                     value={search}
                     onChange={(e) => { setPage(1); setSearch(e.target.value); }}
                     placeholder="Name or code…"
-                    className="w-full rounded-lg border border-gray-200 py-2 pl-8 pr-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200"
+                    className="w-full rounded-lg border border-gray-200 py-2 pl-8 pr-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-200"
                   />
                 </div>
               </div>
@@ -1424,13 +1428,13 @@ function SchoolInformationContent() {
         </div>
 
         {loadingSchools ? (
-          <div className="flex items-center justify-center py-20">
-            <div className="h-10 w-10 animate-spin rounded-full border-4 border-indigo-200 border-t-indigo-600" />
+          <div role="status" aria-live="polite" className="flex items-center justify-center py-20">
+            <div aria-hidden="true" className="h-10 w-10 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
           </div>
         ) : filteredSchools.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-3 py-20 text-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-50">
-              <BookOpen size={28} className="text-indigo-400" />
+            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-50">
+              <BookOpen size={28} className="text-brand-400" />
             </div>
             <p className="font-medium text-gray-500">No schools match your filters</p>
             {anyFilter && (
@@ -1443,15 +1447,15 @@ function SchoolInformationContent() {
               <table className="w-full text-sm">
                 <thead className="border-b border-gray-100 bg-gray-50">
                   <tr>
-                    <th className="py-2.5 pl-5 pr-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">#</th>
-                    <th className="py-2.5 px-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">School</th>
-                    <th className="py-2.5 px-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Category</th>
-                    <th className="hidden py-2.5 px-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 sm:table-cell">Type</th>
-                    <th className="hidden py-2.5 px-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 lg:table-cell">Location</th>
-                    <th className="hidden py-2.5 px-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500 md:table-cell">Teachers</th>
-                    <th className="hidden py-2.5 px-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500 md:table-cell">Students</th>
-                    <th className="py-2.5 px-3 text-center text-xs font-semibold uppercase tracking-wider text-gray-500">Govt.</th>
-                    <th className="py-2.5 pl-3 pr-5 text-right text-xs font-semibold uppercase tracking-wider text-gray-500"></th>
+                    <th scope="col" className="py-2.5 pl-5 pr-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">#</th>
+                    <th scope="col" className="py-2.5 px-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">School</th>
+                    <th scope="col" className="py-2.5 px-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Category</th>
+                    <th scope="col" className="hidden py-2.5 px-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 sm:table-cell">Type</th>
+                    <th scope="col" className="hidden py-2.5 px-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 lg:table-cell">Location</th>
+                    <th scope="col" className="hidden py-2.5 px-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500 md:table-cell">Teachers</th>
+                    <th scope="col" className="hidden py-2.5 px-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500 md:table-cell">Students</th>
+                    <th scope="col" className="py-2.5 px-3 text-center text-xs font-semibold uppercase tracking-wider text-gray-500">Govt.</th>
+                    <th scope="col" className="py-2.5 pl-3 pr-5 text-right text-xs font-semibold uppercase tracking-wider text-gray-500"></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
@@ -1459,12 +1463,12 @@ function SchoolInformationContent() {
                     <tr
                       key={s.id}
                       onClick={() => selectSchool(s.id)}
-                      className="cursor-pointer transition-colors even:bg-gray-50/40 hover:bg-indigo-50/40"
+                      className="cursor-pointer transition-colors even:bg-gray-50/40 hover:bg-brand-50/40"
                     >
                       <td className="py-3 pl-5 pr-3 text-gray-400">{(page - 1) * PAGE_SIZE + idx + 1}</td>
                       <td className="py-3 px-3">
                         <div className="flex items-center gap-2.5">
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 text-white">
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-500 to-brand-600 text-white">
                             <School size={14} />
                           </div>
                           <div className="min-w-0">
@@ -1475,7 +1479,7 @@ function SchoolInformationContent() {
                       </td>
                       <td className="py-3 px-3">
                         {s.schoolCategory ? (
-                          <Badge className="border-0 bg-indigo-50 text-indigo-700 hover:bg-indigo-50">{categoryLabel(s.schoolCategory)}</Badge>
+                          <Badge className="border-0 bg-brand-50 text-brand-700 hover:bg-brand-50">{categoryLabel(s.schoolCategory)}</Badge>
                         ) : <span className="text-gray-300">—</span>}
                       </td>
                       <td className="hidden py-3 px-3 text-gray-600 sm:table-cell">{typeLabel(s.schoolType)}</td>
@@ -1495,7 +1499,7 @@ function SchoolInformationContent() {
                         ) : <span className="text-gray-300">—</span>}
                       </td>
                       <td className="py-3 pl-3 pr-5 text-right">
-                        <span className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600">
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-brand-600">
                           View <ChevronRight size={13} />
                         </span>
                       </td>
@@ -1596,7 +1600,7 @@ function ProfileDetail({ profile, onReload }: { profile: SchoolProfile; onReload
         <Card className="border-0 shadow-md overflow-hidden">
           <CardContent className="p-6">
             <div className="flex items-start gap-4">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 shadow-lg">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-600 shadow-lg">
                 <School size={26} className="text-white" />
               </div>
               <div className="flex-1">
@@ -1607,13 +1611,13 @@ function ProfileDetail({ profile, onReload }: { profile: SchoolProfile; onReload
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {school.schoolCategory && (
-                      <Badge className="border-0 bg-indigo-100 text-indigo-700 hover:bg-indigo-100">{categoryLabel(school.schoolCategory)}</Badge>
+                      <Badge className="border-0 bg-brand-100 text-brand-700 hover:bg-brand-100">{categoryLabel(school.schoolCategory)}</Badge>
                     )}
                     {school.governmentApproval && (
                       <Badge className="border-0 bg-green-100 text-green-700 hover:bg-green-100">Govt. Approved</Badge>
                     )}
                     <Button variant="ghost" size="sm" onClick={onReload} className="gap-1 text-xs text-gray-400 hover:text-gray-700">
-                      <RefreshCw size={12} /> Reload
+                      <RefreshCw size={12} aria-hidden="true" /> Reload
                     </Button>
                   </div>
                 </div>

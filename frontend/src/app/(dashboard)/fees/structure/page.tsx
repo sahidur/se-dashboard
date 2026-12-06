@@ -256,9 +256,9 @@ export default function FeeStructurePage() {
         <Card className="overflow-hidden border-0 shadow-sm">
           <CardContent className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-3">
             <div>
-              <Label className="mb-1.5 block text-xs font-medium text-gray-600">School</Label>
+              <Label htmlFor="structure-school" className="mb-1.5 block text-xs font-medium text-gray-600">School</Label>
               <div className="relative">
-                <select value={activeSchoolId} onChange={(e) => setSchoolId(e.target.value)} className={selectClass}>
+                <select id="structure-school" value={activeSchoolId} onChange={(e) => setSchoolId(e.target.value)} className={selectClass}>
                   {schools.map((s) => (
                     <option key={s.id} value={s.id}>{s.name}</option>
                   ))}
@@ -267,9 +267,9 @@ export default function FeeStructurePage() {
               </div>
             </div>
             <div>
-              <Label className="mb-1.5 block text-xs font-medium text-gray-600">Academic Year</Label>
+              <Label htmlFor="structure-year" className="mb-1.5 block text-xs font-medium text-gray-600">Academic Year</Label>
               <div className="relative">
-                <select value={activeYearId} onChange={(e) => setAcademicYearId(e.target.value)} className={selectClass}>
+                <select id="structure-year" value={activeYearId} onChange={(e) => setAcademicYearId(e.target.value)} className={selectClass}>
                   <option value="">Choose an academic year...</option>
                   {years.map((y) => (
                     <option key={y.id} value={y.id}>{y.name}</option>
@@ -279,9 +279,9 @@ export default function FeeStructurePage() {
               </div>
             </div>
             <div>
-              <Label className="mb-1.5 block text-xs font-medium text-gray-600">Select Class</Label>
+              <Label htmlFor="structure-class" className="mb-1.5 block text-xs font-medium text-gray-600">Select Class</Label>
               <div className="relative">
-                <select value={classId} onChange={(e) => setClassId(e.target.value)} className={selectClass}>
+                <select id="structure-class" value={classId} onChange={(e) => setClassId(e.target.value)} className={selectClass}>
                   <option value="">Choose a class...</option>
                   {classes.map((c) => (
                     <option key={c.id} value={c.id}>{c.name}</option>
@@ -334,14 +334,16 @@ export default function FeeStructurePage() {
 
                 {/* Academic Year */}
                 <div>
-                  <Label className="mb-1.5 block text-xs font-medium text-gray-600">
+                  <Label htmlFor="structure-entry-year" className="mb-1.5 block text-xs font-medium text-gray-600">
                     Academic Year <span className="text-red-500">*</span>
                   </Label>
                   <div className="relative max-w-xs">
                     <select
+                      id="structure-entry-year"
                       value={activeYearId}
                       onChange={(e) => setAcademicYearId(e.target.value)}
                       className={selectClass}
+                      aria-required="true"
                     >
                       <option value="">Choose an academic year...</option>
                       {years.map((y) => (
@@ -411,12 +413,13 @@ export default function FeeStructurePage() {
                     const sched = scheduleLabel(h.feeSchedule);
                     return (
                       <div key={h.id}>
-                        <Label className="mb-1.5 block text-xs font-medium text-gray-600">
+                        <Label htmlFor={`fee-amount-${h.id}`} className="mb-1.5 block text-xs font-medium text-gray-600">
                           {h.name}
                           {sched && <span className="ml-1 font-normal text-amber-600">({sched})</span>}
                         </Label>
                         <div className="relative">
                           <input
+                            id={`fee-amount-${h.id}`}
                             type="number"
                             min="0"
                             step="0.01"
@@ -453,7 +456,7 @@ export default function FeeStructurePage() {
                         </>
                       ) : (
                         <>
-                          <Save size={16} className="mr-1.5" />
+                          <Save size={16} className="mr-1.5" aria-hidden="true" />
                           Save Fee Structure
                         </>
                       )}

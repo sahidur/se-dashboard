@@ -71,17 +71,20 @@ export default function InfrastructurePage() {
     }
   };
 
-  const numField = (label: string, key: string) => (
-    <div>
-      <label className="mb-1 block text-sm font-medium text-gray-700">{label}</label>
-      <input type="number" min="0" value={(form as any)[key]} onChange={(e) => setForm({ ...form, [key]: parseInt(e.target.value) || 0 })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
-    </div>
-  );
+  const numField = (label: string, key: string) => {
+    const id = `infra-${key.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()}`;
+    return (
+      <div>
+        <label htmlFor={id} className="mb-1 block text-sm font-medium text-gray-700">{label}</label>
+        <input id={id} type="number" min="0" value={(form as any)[key]} onChange={(e) => setForm({ ...form, [key]: parseInt(e.target.value) || 0 })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
+      </div>
+    );
+  };
 
   const toggleBtn = (key: string, label: string, emoji: string) => (
     <button type="button" onClick={() => setForm((f: any) => ({ ...f, [key]: !f[key] }))}
       className={`flex items-center gap-2 rounded-xl border-2 p-3 text-left text-sm transition-all ${(form as any)[key] ? 'border-green-400 bg-green-50 text-green-700 shadow-sm' : 'border-gray-200 bg-white text-gray-500 hover:border-gray-300'}`}>
-      <span className="text-lg">{emoji}</span><span className="font-medium">{label}</span>
+      <span className="text-lg" aria-hidden="true">{emoji}</span><span className="font-medium">{label}</span>
     </button>
   );
 
@@ -93,7 +96,7 @@ export default function InfrastructurePage() {
         {!schoolId ? (
           <Card><CardContent className="py-16 text-center"><Building2 size={48} className="mx-auto mb-3 text-gray-300" /><p className="text-gray-500">Select a school to fill infrastructure data.</p></CardContent></Card>
         ) : loading ? (
-          <div className="flex justify-center py-16"><div className="h-10 w-10 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" /></div>
+          <div className="flex justify-center py-16" role="status" aria-live="polite"><div className="h-10 w-10 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" aria-hidden="true" /></div>
         ) : (
           <Card className="overflow-hidden">
             <CardHeader>
@@ -107,8 +110,8 @@ export default function InfrastructurePage() {
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {numField('Total Buildings', 'totalBuildings')}
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">Building Condition</label>
-                  <select value={form.buildingCondition} onChange={(e) => setForm({ ...form, buildingCondition: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500">
+                  <label htmlFor="infra-building-condition" className="mb-1 block text-sm font-medium text-gray-700">Building Condition</label>
+                  <select id="infra-building-condition" value={form.buildingCondition} onChange={(e) => setForm({ ...form, buildingCondition: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500">
                     <option value="">Select...</option>
                     <option value="good">Good</option><option value="average">Average</option>
                     <option value="poor">Poor</option><option value="critical">Critical</option>
@@ -130,8 +133,8 @@ export default function InfrastructurePage() {
                 {numField('Smart Classrooms', 'smartClassroomCount')}
                 {numField('Projectors', 'projectorCount')}
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">Furniture Condition</label>
-                  <select value={form.furnitureCondition} onChange={(e) => setForm({ ...form, furnitureCondition: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500">
+                  <label htmlFor="infra-furniture-condition" className="mb-1 block text-sm font-medium text-gray-700">Furniture Condition</label>
+                  <select id="infra-furniture-condition" value={form.furnitureCondition} onChange={(e) => setForm({ ...form, furnitureCondition: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500">
                     <option value="">Select...</option>
                     <option value="good">Good</option><option value="average">Average</option><option value="poor">Poor</option>
                   </select>
@@ -151,13 +154,13 @@ export default function InfrastructurePage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">Remarks</label>
-                <textarea rows={3} value={form.remarks} onChange={(e) => setForm({ ...form, remarks: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
+                <label htmlFor="infra-remarks" className="mb-1 block text-sm font-medium text-gray-700">Remarks</label>
+                <textarea id="infra-remarks" rows={3} value={form.remarks} onChange={(e) => setForm({ ...form, remarks: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
               </div>
 
               <div className="flex items-center justify-end gap-3 border-t pt-4">
                 {saved && <span className="flex items-center gap-1 text-sm text-green-600"><CheckCircle2 size={16} /> Saved!</span>}
-                <Button onClick={handleSubmit} loading={saving} className="min-w-[140px]"><Save size={16} className="mr-1.5" />{existing ? 'Update' : 'Submit'}</Button>
+                <Button onClick={handleSubmit} loading={saving} className="min-w-[140px]"><Save size={16} className="mr-1.5" aria-hidden="true" />{existing ? 'Update' : 'Submit'}</Button>
               </div>
             </CardContent>
           </Card>

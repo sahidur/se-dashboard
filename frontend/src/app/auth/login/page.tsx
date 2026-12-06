@@ -175,8 +175,10 @@ export default function LoginPage() {
   return (
     <Card className="shadow-xl">
       <CardHeader className="text-center">
-        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-brand-600 text-xl font-bold text-white">
-          SE
+        <div className="mb-4">
+          <span className="text-3xl font-bold tracking-tight text-gray-900">
+            SE<span className="text-brand-500">360</span>
+          </span>
         </div>
         <CardTitle className="text-2xl">Welcome Back</CardTitle>
         <CardDescription>
@@ -232,7 +234,7 @@ export default function LoginPage() {
                 loading={passkeyLoading}
                 onClick={onPasskeyLogin}
               >
-                <Fingerprint size={16} className="mr-2" />
+                <Fingerprint size={16} className="mr-2" aria-hidden="true" />
                 Sign in with a passkey
               </Button>
             </>

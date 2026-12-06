@@ -124,8 +124,8 @@ export default function StudentLedgerPage() {
             <p>Search and select a student to view the ledger</p>
           </div>
         ) : loading ? (
-          <div className="flex h-40 items-center justify-center">
-            <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
+          <div className="flex h-40 items-center justify-center" role="status" aria-live="polite">
+            <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" aria-hidden="true" />
           </div>
         ) : (
           <Card>
@@ -138,14 +138,14 @@ export default function StudentLedgerPage() {
                 <table className="modern-table">
                   <thead className="border-b bg-gray-50 text-left text-xs uppercase text-gray-500">
                     <tr>
-                      <th className="px-4 py-3">Year</th>
-                      <th className="px-4 py-3">Month</th>
-                      <th className="px-4 py-3">Base</th>
-                      <th className="px-4 py-3">Discount</th>
-                      <th className="px-4 py-3">Payable</th>
-                      <th className="px-4 py-3">Paid</th>
-                      <th className="px-4 py-3">Due</th>
-                      <th className="px-4 py-3">Status</th>
+                      <th scope="col" className="px-4 py-3">Year</th>
+                      <th scope="col" className="px-4 py-3">Month</th>
+                      <th scope="col" className="px-4 py-3">Base</th>
+                      <th scope="col" className="px-4 py-3">Discount</th>
+                      <th scope="col" className="px-4 py-3">Payable</th>
+                      <th scope="col" className="px-4 py-3">Paid</th>
+                      <th scope="col" className="px-4 py-3">Due</th>
+                      <th scope="col" className="px-4 py-3">Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">

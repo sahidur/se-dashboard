@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useId } from 'react';
 import NextImage from 'next/image';
 import {
   Library, School, MapPin, Save, Trash2, AlertCircle, CheckCircle2, PlusCircle,
@@ -74,6 +74,7 @@ interface Props { schoolId: string }
 /* ─── Component ─────────────────────────────────────────── */
 
 export function ActivityParticipationForm({ schoolId }: Props) {
+  const uid = useId();
   const YEARS = useAcademicYearOptions();
   const canEditSubmitted = useAuthStore((s) => s.hasPermission('data-collection-edit', 'update'));
   const canDeleteSubmitted = useAuthStore((s) => s.hasPermission('data-collection', 'delete', 'activity-participation'));
@@ -295,10 +296,11 @@ export function ActivityParticipationForm({ schoolId }: Props) {
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
-                  <Label className="mb-1.5 block text-sm font-medium text-gray-700">
+                  <Label htmlFor={`${uid}-item`} className="mb-1.5 block text-sm font-medium text-gray-700">
                     Item <span className="text-red-500">*</span>
                   </Label>
                   <select
+                    id={`${uid}-item`}
                     value={form.item}
                     onChange={(e) => { set('item', e.target.value); set('year', ''); set('month', ''); set('grade', ''); }}
                     className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-amber-400 focus:border-amber-400"
@@ -309,10 +311,11 @@ export function ActivityParticipationForm({ schoolId }: Props) {
                 </div>
 
                 <div>
-                  <Label className="mb-1.5 block text-sm font-medium text-gray-700">
+                  <Label htmlFor={`${uid}-year`} className="mb-1.5 block text-sm font-medium text-gray-700">
                     Year <span className="text-red-500">*</span>
                   </Label>
                   <select
+                    id={`${uid}-year`}
                     value={form.year}
                     onChange={(e) => { set('year', e.target.value); set('month', ''); set('grade', ''); }}
                     disabled={yearDisabled}
@@ -324,10 +327,11 @@ export function ActivityParticipationForm({ schoolId }: Props) {
                 </div>
 
                 <div>
-                  <Label className="mb-1.5 block text-sm font-medium text-gray-700">
+                  <Label htmlFor={`${uid}-month`} className="mb-1.5 block text-sm font-medium text-gray-700">
                     Month <span className="text-red-500">*</span>
                   </Label>
                   <select
+                    id={`${uid}-month`}
                     value={form.month}
                     onChange={(e) => { set('month', e.target.value); set('grade', ''); }}
                     disabled={monthDisabled}
@@ -339,10 +343,11 @@ export function ActivityParticipationForm({ schoolId }: Props) {
                 </div>
 
                 <div>
-                  <Label className="mb-1.5 block text-sm font-medium text-gray-700">
+                  <Label htmlFor={`${uid}-grade`} className="mb-1.5 block text-sm font-medium text-gray-700">
                     Grade <span className="text-red-500">*</span>
                   </Label>
                   <select
+                    id={`${uid}-grade`}
                     value={form.grade}
                     onChange={(e) => set('grade', e.target.value)}
                     disabled={gradeDisabled}
@@ -356,10 +361,11 @@ export function ActivityParticipationForm({ schoolId }: Props) {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <Label className="mb-1.5 block text-sm font-medium text-gray-700">
+                  <Label htmlFor={`${uid}-activityName`} className="mb-1.5 block text-sm font-medium text-gray-700">
                     Name of Activity / Books
                   </Label>
                   <textarea
+                    id={`${uid}-activityName`}
                     value={form.activityName}
                     onChange={(e) => set('activityName', e.target.value)}
                     disabled={fieldsDisabled}
@@ -370,10 +376,11 @@ export function ActivityParticipationForm({ schoolId }: Props) {
                 </div>
 
                 <div>
-                  <Label className="mb-1.5 block text-sm font-medium text-gray-700">
+                  <Label htmlFor={`${uid}-conductedCount`} className="mb-1.5 block text-sm font-medium text-gray-700">
                     How Many Times Conducted
                   </Label>
                   <Input
+                    id={`${uid}-conductedCount`}
                     type="number"
                     min={0}
                     disabled={fieldsDisabled}
@@ -383,10 +390,11 @@ export function ActivityParticipationForm({ schoolId }: Props) {
                     className="disabled:opacity-50 mb-4"
                   />
 
-                  <Label className="mb-1.5 block text-sm font-medium text-gray-700">
+                  <Label htmlFor={`${uid}-participationRate`} className="mb-1.5 block text-sm font-medium text-gray-700">
                     Number of Students Participated
                   </Label>
                   <Input
+                    id={`${uid}-participationRate`}
                     type="number"
                     min={0}
                     disabled={fieldsDisabled}
@@ -415,8 +423,8 @@ export function ActivityParticipationForm({ schoolId }: Props) {
                         />
                       )}
                       <span className="flex-1 truncate text-xs text-gray-500">Photo uploaded</span>
-                      <Button type="button" size="sm" variant="ghost" onClick={removePhoto} className="h-7 px-2 text-red-500 hover:text-red-700 hover:bg-red-50">
-                        <X size={14} />
+                      <Button type="button" size="sm" variant="ghost" onClick={removePhoto} aria-label="Remove photo" className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-red-500 hover:text-red-700 hover:bg-red-50">
+                        <X size={14} aria-hidden="true" />
                       </Button>
                     </div>
                   ) : (
@@ -452,7 +460,7 @@ export function ActivityParticipationForm({ schoolId }: Props) {
                 {editingId ? (
                   <>
                     <Button type="submit" disabled={saving || fieldsDisabled || uploading} className="gap-2">
-                      <Save size={15} />
+                      <Save size={15} aria-hidden="true" />
                       {saving ? 'Saving…' : 'Update Record'}
                     </Button>
                     <Button type="button" variant="outline" onClick={resetForm}>Cancel</Button>
@@ -567,9 +575,10 @@ export function ActivityParticipationForm({ schoolId }: Props) {
                     if (!canDeleteSubmitted) { showToast('error', 'You do not have permission to delete submitted data'); return; }
                     handleDelete(rec.id);
                   }}
-                  className="h-6 px-2 text-red-500 hover:text-red-700 hover:bg-red-50"
+                  aria-label="Delete record"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-red-500 hover:text-red-700 hover:bg-red-50"
                 >
-                  <Trash2 size={12} />
+                  <Trash2 size={12} aria-hidden="true" />
                 </Button>
               </div>
             )}

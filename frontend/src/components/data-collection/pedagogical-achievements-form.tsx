@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useId } from 'react';
 import {
   Trophy, School, MapPin, Save, Trash2, AlertCircle, CheckCircle2,
   ChevronDown, PlusCircle,
@@ -86,6 +86,7 @@ interface Props { schoolId: string }
 /* ─── Component ─────────────────────────────────────────── */
 
 export function PedagogicalAchievementsForm({ schoolId }: Props) {
+  const uid = useId();
   const ALL_YEARS = useAcademicYearOptions();
   const canEditSubmitted = useAuthStore((s) => s.hasPermission('data-collection-edit', 'update'));
   const canDeleteSubmitted = useAuthStore((s) => s.hasPermission('data-collection', 'delete', 'pedagogical-achievements'));
@@ -283,7 +284,7 @@ export function PedagogicalAchievementsForm({ schoolId }: Props) {
 
   const achievementColumns: TableColumn<AchievementRecord>[] = [
     { key: 'year', header: 'Year', sortable: true, render: (rec) => (
-      <Badge variant="default" className="font-mono text-indigo-700 border-indigo-200 bg-indigo-50">{rec.year}</Badge>
+      <Badge variant="default" className="font-mono text-brand-700 border-brand-200 bg-brand-50">{rec.year}</Badge>
     )},
     { key: 'talentGrantAwarded', header: 'Talent Grants', className: 'text-right', render: (rec) => (
       <span className="font-medium">{rec.talentGrantAwarded}<span className="text-xs font-normal text-gray-400"> / {rec.talentGrantParticipated ?? 0}</span></span>
@@ -301,7 +302,7 @@ export function PedagogicalAchievementsForm({ schoolId }: Props) {
       key: 'sscScholarship' as const, header: 'SSC', className: 'text-right', render: (rec: AchievementRecord) => (
         <span className="font-medium">
           {rec.sscScholarship}<span className="text-xs font-normal text-gray-400"> / {rec.sscParticipated ?? 0}</span>
-          <span className="ml-1.5 text-xs font-normal text-indigo-500">A+ {rec.sscAPlus ?? 0}</span>
+          <span className="ml-1.5 text-xs font-normal text-brand-500">A+ {rec.sscAPlus ?? 0}</span>
         </span>
       ),
     }] : []),
@@ -330,7 +331,7 @@ export function PedagogicalAchievementsForm({ schoolId }: Props) {
         <Card className="overflow-hidden">
           <CardContent className="p-5">
             <div className="flex items-start gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-700 text-white shadow">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow">
                 <Trophy size={22} />
               </div>
               <div className="flex-1 min-w-0">
@@ -358,7 +359,7 @@ export function PedagogicalAchievementsForm({ schoolId }: Props) {
         <Card className="overflow-hidden">
           <CardHeader className="pb-2 pt-5 px-6">
             <CardTitle className="flex items-center gap-2 text-base font-semibold text-gray-800">
-              <PlusCircle size={18} className="text-indigo-500" />
+              <PlusCircle size={18} className="text-brand-500" />
               {editingId ? 'Edit Achievement Record' : 'Add Achievement Record'}
             </CardTitle>
             <p className="text-sm text-gray-500 mt-0.5">
@@ -369,19 +370,20 @@ export function PedagogicalAchievementsForm({ schoolId }: Props) {
             <form onSubmit={handleSubmit} className="space-y-6">
               {/* Year selector */}
               <div className="max-w-xs">
-                <Label className="mb-1.5 block text-sm font-medium text-gray-700">
+                <Label htmlFor={`${uid}-year`} className="mb-1.5 block text-sm font-medium text-gray-700">
                   Academic Year <span className="text-red-500">*</span>
                 </Label>
                 <div className="relative" ref={yearDropRef}>
                   <button
                     type="button"
+                    id={`${uid}-year`}
                     onClick={() => setYearOpen((v) => !v)}
                     className={`w-full flex items-center justify-between rounded-lg border px-3 py-2.5 text-sm
                       bg-white text-left shadow-sm transition focus:outline-none
-                      ${form.year ? 'border-indigo-400 text-gray-900' : 'border-gray-300 text-gray-400'}`}
+                      ${form.year ? 'border-brand-400 text-gray-900' : 'border-gray-300 text-gray-400'}`}
                   >
                     <span>{form.year || 'Select year…'}</span>
-                    <ChevronDown size={16} className={`transition-transform ${yearOpen ? 'rotate-180' : ''}`} />
+                    <ChevronDown size={16} aria-hidden="true" className={`transition-transform ${yearOpen ? 'rotate-180' : ''}`} />
                   </button>
                   {yearOpen && (
                     <div className="absolute z-20 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg">
@@ -391,8 +393,9 @@ export function PedagogicalAchievementsForm({ schoolId }: Props) {
                           type="text"
                           value={yearSearch}
                           onChange={(e) => setYearSearch(e.target.value)}
+                          aria-label="Search year"
                           placeholder="Search year…"
-                          className="w-full rounded border border-gray-200 px-2 py-1.5 text-sm focus:outline-none focus:border-indigo-400"
+                          className="w-full rounded border border-gray-200 px-2 py-1.5 text-sm focus:outline-none focus:border-brand-400"
                         />
                       </div>
                       <ul className="max-h-52 overflow-y-auto divide-y divide-gray-50">
@@ -401,8 +404,8 @@ export function PedagogicalAchievementsForm({ schoolId }: Props) {
                             <button
                               type="button"
                               onClick={() => { handleYearSelect(y); setYearOpen(false); setYearSearch(''); setError(''); }}
-                              className={`w-full text-left px-3 py-2 text-sm hover:bg-indigo-50 transition
-                                ${form.year === String(y) ? 'bg-indigo-100 font-semibold text-indigo-700' : 'text-gray-700'}`}
+                              className={`w-full text-left px-3 py-2 text-sm hover:bg-brand-50 transition
+                                ${form.year === String(y) ? 'bg-brand-100 font-semibold text-brand-700' : 'text-gray-700'}`}
                             >
                               {y}
                             </button>
@@ -431,12 +434,13 @@ export function PedagogicalAchievementsForm({ schoolId }: Props) {
                     .map(({ key, participatedKey, awardedKey, label }) => (
                     <div key={key} className="rounded-xl border border-gray-100 bg-gray-50 p-4 space-y-3">
                       <div className="flex items-center gap-2">
-                        <div className="h-2 w-2 rounded-full bg-indigo-400" />
+                        <div className="h-2 w-2 rounded-full bg-brand-400" />
                         <span className="text-sm font-semibold text-gray-800">{label}</span>
                       </div>
                       <div>
-                        <Label className="mb-1 block text-xs text-gray-500">Number of Students Participated</Label>
+                        <Label htmlFor={`${uid}-participated-${key}`} className="mb-1 block text-xs text-gray-500">Number of Students Participated</Label>
                         <Input
+                          id={`${uid}-participated-${key}`}
                           type="number"
                           min={0}
                           value={form[participatedKey]}
@@ -446,8 +450,9 @@ export function PedagogicalAchievementsForm({ schoolId }: Props) {
                         />
                       </div>
                       <div>
-                        <Label className="mb-1 block text-xs text-gray-500">Number of Students Awarded</Label>
+                        <Label htmlFor={`${uid}-awarded-${key}`} className="mb-1 block text-xs text-gray-500">Number of Students Awarded</Label>
                         <Input
+                          id={`${uid}-awarded-${key}`}
                           type="number"
                           min={0}
                           value={form[awardedKey]}
@@ -458,8 +463,9 @@ export function PedagogicalAchievementsForm({ schoolId }: Props) {
                       </div>
                       {key === 'ssc' && (
                         <div>
-                          <Label className="mb-1 block text-xs text-gray-500">Number of Students Obtained A+</Label>
+                          <Label htmlFor={`${uid}-aplus-${key}`} className="mb-1 block text-xs text-gray-500">Number of Students Obtained A+</Label>
                           <Input
+                            id={`${uid}-aplus-${key}`}
                             type="number"
                             min={0}
                             value={form.sscAPlus}
@@ -484,7 +490,7 @@ export function PedagogicalAchievementsForm({ schoolId }: Props) {
                 {editingId ? (
                   <>
                     <Button type="submit" disabled={saving} className="gap-2">
-                      <Save size={15} />
+                      <Save size={15} aria-hidden="true" />
                       {saving ? 'Saving…' : 'Update Record'}
                     </Button>
                     <Button type="button" variant="outline" onClick={resetForm}>Cancel</Button>
@@ -544,7 +550,7 @@ export function PedagogicalAchievementsForm({ schoolId }: Props) {
                   if (!canEditSubmitted) { showToast('error', 'You do not have permission to edit submitted data'); return; }
                   handleEdit(rec);
                 }}
-                className="h-7 px-2 text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50"
+                className="h-7 px-2 text-brand-600 hover:text-brand-700 hover:bg-brand-50"
               >
                 Edit
               </Button>
@@ -553,12 +559,13 @@ export function PedagogicalAchievementsForm({ schoolId }: Props) {
                 variant="ghost"
                 onClick={() => {
                   if (!canDeleteSubmitted) { showToast('error', 'You do not have permission to delete submitted data'); return; }
-                  handleDelete(rec.id);
-                }}
-                className="h-7 px-2 text-red-500 hover:text-red-700 hover:bg-red-50"
-              >
-                <Trash2 size={13} />
-              </Button>
+                    handleDelete(rec.id);
+                  }}
+                  aria-label="Delete record"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-red-500 hover:text-red-700 hover:bg-red-50"
+                >
+                  <Trash2 size={13} aria-hidden="true" />
+                </Button>
             </div>
           )}
         />

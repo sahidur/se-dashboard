@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, useId } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Save, CheckCircle2, AlertCircle, CalendarDays, School,
@@ -53,6 +53,7 @@ const toNum = (v: unknown) => {
 /* ─── Component ─────────────────────────────────────────── */
 
 export function RevenueMonthlyForm({ schoolId, mode }: Props) {
+  const uid = useId();
   const YEARS = useAcademicYearOptions();
   const router = useRouter();
   const [school, setSchool] = useState<DcSchool | null>(null);
@@ -316,7 +317,7 @@ export function RevenueMonthlyForm({ schoolId, mode }: Props) {
         }`}>
           {toast.type === 'success' ? <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-600" /> : <AlertCircle size={18} className="mt-0.5 shrink-0 text-red-600" />}
           <p className="flex-1 text-sm font-medium">{toast.msg}</p>
-          <button type="button" onClick={() => setToast(null)} className="shrink-0 opacity-60 hover:opacity-100"><X size={15} /></button>
+          <button type="button" onClick={() => setToast(null)} aria-label="Dismiss notification" className="inline-flex h-11 w-11 items-center justify-center rounded-lg shrink-0 opacity-60 hover:opacity-100"><X size={15} aria-hidden="true" /></button>
         </div>
       )}
 
@@ -382,11 +383,12 @@ export function RevenueMonthlyForm({ schoolId, mode }: Props) {
             {/* Academic Year + Month selectors */}
             <div className="grid gap-4 sm:grid-cols-2 max-w-xl">
               <div>
-                <Label className="mb-1.5 block text-xs font-medium text-gray-600">
+                <Label htmlFor={`${uid}-academicYear`} className="mb-1.5 block text-xs font-medium text-gray-600">
                   Academic Year <span className="text-red-500">*</span>
                 </Label>
                 <div className="relative">
                   <select
+                    id={`${uid}-academicYear`}
                     value={academicYear}
                     onChange={(e) => handleYearChange(e.target.value)}
                     className="w-full appearance-none rounded-lg border border-gray-200 bg-white px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-orange-300"
@@ -399,11 +401,12 @@ export function RevenueMonthlyForm({ schoolId, mode }: Props) {
               </div>
 
               <div>
-                <Label className="mb-1.5 block text-xs font-medium text-gray-600">
+                <Label htmlFor={`${uid}-month`} className="mb-1.5 block text-xs font-medium text-gray-600">
                   Select Month <span className="text-red-500">*</span>
                 </Label>
                 <div className="relative">
                   <select
+                    id={`${uid}-month`}
                     value={month}
                     onChange={(e) => setMonth(e.target.value)}
                     disabled={!academicYear}
@@ -426,11 +429,11 @@ export function RevenueMonthlyForm({ schoolId, mode }: Props) {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-gray-50/70 border-b border-gray-100">
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500 w-48">Area of Revenue Collection</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">{mode === 'budget' ? 'Planned' : 'Actual'} Revenue Target (Monthly) - BDT</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">Actual Collected Revenue (Monthly) - BDT</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500 w-44">{mode === 'budget' ? 'Revenue Deficit (BDT)' : 'Outstanding Dues %'}</th>
-                    <th className="px-4 py-3 text-center text-xs font-semibold uppercase text-gray-500 w-28">% Collection</th>
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500 w-48">Area of Revenue Collection</th>
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">{mode === 'budget' ? 'Planned' : 'Actual'} Revenue Target (Monthly) - BDT</th>
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">Actual Collected Revenue (Monthly) - BDT</th>
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500 w-44">{mode === 'budget' ? 'Revenue Deficit (BDT)' : 'Outstanding Dues %'}</th>
+                    <th scope="col" className="px-4 py-3 text-center text-xs font-semibold uppercase text-gray-500 w-28">% Collection</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -453,6 +456,7 @@ export function RevenueMonthlyForm({ schoolId, mode }: Props) {
                             min={0}
                             value={form[`${key}Target`] ?? ''}
                             onChange={(e) => setField(`${key}Target`, e.target.value)}
+                            aria-label={`${label} — Revenue Target (BDT)`}
                             placeholder="BDT"
                             className="max-w-[180px]"
                             disabled={!academicYear || !month}
@@ -464,6 +468,7 @@ export function RevenueMonthlyForm({ schoolId, mode }: Props) {
                             min={0}
                             value={form[`${key}Achievement`] ?? ''}
                             onChange={(e) => setField(`${key}Achievement`, e.target.value)}
+                            aria-label={`${label} — Actual Collected Revenue (BDT)`}
                             placeholder="BDT"
                             className="max-w-[180px]"
                             disabled={!academicYear || !month}
@@ -554,21 +559,23 @@ export function RevenueMonthlyForm({ schoolId, mode }: Props) {
                   setMonth(r.month);
                   setTab('entry');
                 }}
-                className="flex h-7 w-7 items-center justify-center rounded-md border border-gray-200 bg-white text-orange-500 hover:border-orange-300 hover:bg-orange-50 transition-colors"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm border border-gray-200 bg-white text-orange-500 hover:border-orange-300 hover:bg-orange-50 transition-colors"
                 title="Edit"
+                aria-label="Edit"
               >
-                <Pencil size={12} />
+                <Pencil size={12} aria-hidden="true" />
               </button>
               <button
                 type="button"
                 onClick={(e) => { e.stopPropagation(); handleDeleteRecord(r); }}
                 disabled={deletingId === r.id}
-                className="flex h-7 w-7 items-center justify-center rounded-md border border-gray-200 bg-white text-red-400 hover:border-red-300 hover:bg-red-50 transition-colors disabled:opacity-50"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm border border-gray-200 bg-white text-red-400 hover:border-red-300 hover:bg-red-50 transition-colors disabled:opacity-50"
                 title="Delete"
+                aria-label="Delete"
               >
                 {deletingId === r.id
-                  ? <RefreshCw size={12} className="animate-spin" />
-                  : <Trash2 size={12} />}
+                  ? <RefreshCw size={12} className="animate-spin" aria-hidden="true" />
+                  : <Trash2 size={12} aria-hidden="true" />}
               </button>
             </div>
           )}

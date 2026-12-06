@@ -44,12 +44,12 @@ function FormLink({ form, href, onNavigate, schoolCategory }: { form: FormCatalo
   return (
     <Link
       href={href}
-      className="group flex items-start gap-2.5 px-3 py-2 text-sm text-gray-600 transition-colors hover:bg-indigo-50 hover:text-indigo-700"
+      className="group flex items-start gap-2.5 px-3 py-2 text-sm text-gray-600 transition-colors hover:bg-brand-50 hover:text-brand-700"
       onClick={onNavigate}
     >
-      <FormIcon size={14} className="mt-0.5 shrink-0 text-gray-400 group-hover:text-indigo-500" />
+      <FormIcon size={14} className="mt-0.5 shrink-0 text-gray-400 group-hover:text-brand-500" />
       <span className="flex-1 break-words font-medium leading-snug">{displayLabel}</span>
-      <ChevronRight size={13} className="mt-0.5 shrink-0 text-gray-300 opacity-0 transition-opacity group-hover:opacity-100 group-hover:text-indigo-500" />
+      <ChevronRight size={13} className="mt-0.5 shrink-0 text-gray-300 opacity-0 transition-opacity group-hover:opacity-100 group-hover:text-brand-500" />
     </Link>
   );
 }
@@ -117,12 +117,12 @@ function NavLinkRow({ label, href, icon: Icon, onNavigate }: { label: string; hr
   return (
     <Link
       href={href}
-      className="group flex items-start gap-2.5 px-3 py-2 text-sm text-gray-600 transition-colors hover:bg-indigo-50 hover:text-indigo-700"
+      className="group flex items-start gap-2.5 px-3 py-2 text-sm text-gray-600 transition-colors hover:bg-brand-50 hover:text-brand-700"
       onClick={onNavigate}
     >
-      <Icon size={14} className="mt-0.5 shrink-0 text-gray-400 group-hover:text-indigo-500" />
+      <Icon size={14} className="mt-0.5 shrink-0 text-gray-400 group-hover:text-brand-500" />
       <span className="flex-1 break-words font-medium leading-snug">{label}</span>
-      <ChevronRight size={13} className="mt-0.5 shrink-0 text-gray-300 opacity-0 transition-opacity group-hover:opacity-100 group-hover:text-indigo-500" />
+      <ChevronRight size={13} className="mt-0.5 shrink-0 text-gray-300 opacity-0 transition-opacity group-hover:opacity-100 group-hover:text-brand-500" />
     </Link>
   );
 }
@@ -263,7 +263,7 @@ export function CategoryMenu({ schoolId, schoolName, schoolCode, schoolCategory 
                   onClick={() => togglePanel(cat.key)}
                   aria-expanded={expanded}
                   className={`flex items-center gap-1.5 whitespace-nowrap px-3 py-2 text-xs font-medium transition-colors first:rounded-l-xl last:rounded-r-xl ${
-                    expanded ? 'bg-white text-indigo-700 shadow-sm' : 'text-gray-600 hover:bg-white/70 hover:text-gray-900'
+                    expanded ? 'bg-white text-brand-700 shadow-sm' : 'text-gray-600 hover:bg-white/70 hover:text-gray-900'
                   }`}
                 >
                   <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-gradient-to-br ${cat.color}`}>
@@ -272,7 +272,7 @@ export function CategoryMenu({ schoolId, schoolName, schoolCode, schoolCategory 
                   {cat.label}
                   <ChevronDown
                     size={12}
-                    className={`shrink-0 text-gray-400 transition-transform duration-200 ${expanded ? 'rotate-180 text-indigo-500' : ''}`}
+                    className={`shrink-0 text-gray-400 transition-transform duration-200 ${expanded ? 'rotate-180 text-brand-500' : ''}`}
                   />
                 </button>
 
@@ -336,7 +336,7 @@ export function CategoryMenu({ schoolId, schoolName, schoolCode, schoolCategory 
                   onClick={() => togglePanel(cat.key)}
                   aria-expanded={expanded}
                   className={`flex items-center gap-1.5 whitespace-nowrap px-3 py-2 text-xs font-medium transition-colors first:rounded-l-xl last:rounded-r-xl ${
-                    expanded ? 'bg-white text-indigo-700 shadow-sm' : 'text-gray-600 hover:bg-white/70 hover:text-gray-900'
+                    expanded ? 'bg-white text-brand-700 shadow-sm' : 'text-gray-600 hover:bg-white/70 hover:text-gray-900'
                   }`}
                 >
                   <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-gradient-to-br ${cat.color}`}>
@@ -345,7 +345,7 @@ export function CategoryMenu({ schoolId, schoolName, schoolCode, schoolCategory 
                   {cat.label}
                   <ChevronDown
                     size={12}
-                    className={`shrink-0 text-gray-400 transition-transform duration-200 ${expanded ? 'rotate-180 text-indigo-500' : ''}`}
+                    className={`shrink-0 text-gray-400 transition-transform duration-200 ${expanded ? 'rotate-180 text-brand-500' : ''}`}
                   />
                 </button>
 

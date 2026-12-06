@@ -115,8 +115,8 @@ export default function UserDesignationsPage() {
 
   if (loading) {
     return (
-      <div className="flex h-64 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
+      <div className="flex h-64 items-center justify-center" role="status" aria-live="polite">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" aria-hidden="true" />
       </div>
     );
   }
@@ -128,7 +128,7 @@ export default function UserDesignationsPage() {
         subtitle="Manage designations available when creating or editing users"
         actions={
           <Button size="sm" onClick={openCreate}>
-            <Plus size={16} className="mr-1" /> Add Designation
+            <Plus size={16} className="mr-1" aria-hidden="true" /> Add Designation
           </Button>
         }
       />
@@ -142,7 +142,7 @@ export default function UserDesignationsPage() {
                 Create designations to use in the user forms.
               </p>
               <Button size="sm" className="mt-4" onClick={openCreate}>
-                <Plus size={14} className="mr-1" /> Create First Designation
+                <Plus size={14} className="mr-1" aria-hidden="true" /> Create First Designation
               </Button>
             </div>
           ) : (
@@ -192,9 +192,10 @@ export default function UserDesignationsPage() {
                       </button>
                       <button
                         onClick={() => openEdit(designation)}
-                        className="rounded p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                        aria-label="Edit designation"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-400 hover:bg-gray-100 hover:text-gray-600"
                       >
-                        <Edit size={16} />
+                        <Edit size={16} aria-hidden="true" />
                       </button>
                       <button
                         onClick={() =>
@@ -204,9 +205,10 @@ export default function UserDesignationsPage() {
                             name: designation.name,
                           })
                         }
-                        className="rounded p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-400 hover:bg-red-50 hover:text-red-600"
+                        aria-label="Delete designation"
                       >
-                        <Trash2 size={16} />
+                        <Trash2 size={16} aria-hidden="true" />
                       </button>
                     </div>
                   </CardContent>
@@ -232,10 +234,11 @@ export default function UserDesignationsPage() {
             onChange={(e) => setForm({ ...form, name: e.target.value })}
           />
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-gray-700">
+            <label htmlFor="designation-description" className="mb-1.5 block text-sm font-medium text-gray-700">
               Description
             </label>
             <textarea
+              id="designation-description"
               placeholder="Optional description"
               value={form.description}
               onChange={(e) =>

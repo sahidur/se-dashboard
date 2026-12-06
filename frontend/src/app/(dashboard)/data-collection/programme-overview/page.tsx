@@ -93,9 +93,9 @@ const CATEGORY_OPTIONS = [
 ];
 
 const CHIP_STYLES: Record<string, { active: string; idle: string }> = {
-  indigo: { active: 'bg-indigo-600 text-white shadow-md shadow-indigo-200', idle: 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100' },
+  indigo: { active: 'bg-brand-600 text-white shadow-md shadow-brand-200', idle: 'bg-brand-50 text-brand-700 hover:bg-brand-100' },
   blue: { active: 'bg-blue-600 text-white shadow-md shadow-blue-200', idle: 'bg-blue-50 text-blue-700 hover:bg-blue-100' },
-  purple: { active: 'bg-purple-600 text-white shadow-md shadow-purple-200', idle: 'bg-purple-50 text-purple-700 hover:bg-purple-100' },
+  purple: { active: 'bg-brand-600 text-white shadow-md shadow-brand-200', idle: 'bg-brand-50 text-brand-700 hover:bg-brand-100' },
   emerald: { active: 'bg-emerald-600 text-white shadow-md shadow-emerald-200', idle: 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' },
 };
 
@@ -156,16 +156,16 @@ function AnimatedNumber({ value }: { value: number }) {
    Tailwind cannot resolve dynamically built colour names. */
 const CARD_ACCENTS: Record<string, { card: string; icon: string }> = {
   indigo: {
-    card: 'border-indigo-100 bg-gradient-to-br from-indigo-50/90 via-white to-white hover:border-indigo-200 hover:shadow-indigo-500/20',
-    icon: 'bg-gradient-to-br from-indigo-500 to-blue-600 shadow-indigo-500/40',
+    card: 'border-brand-100 bg-gradient-to-br from-brand-50/90 via-white to-white hover:border-brand-200 hover:shadow-brand-500/20',
+    icon: 'bg-gradient-to-br from-brand-500 to-blue-600 shadow-brand-500/40',
   },
   purple: {
-    card: 'border-purple-100 bg-gradient-to-br from-purple-50/90 via-white to-white hover:border-purple-200 hover:shadow-purple-500/20',
-    icon: 'bg-gradient-to-br from-purple-500 to-fuchsia-600 shadow-purple-500/40',
+    card: 'border-brand-100 bg-gradient-to-br from-brand-50/90 via-white to-white hover:border-brand-200 hover:shadow-brand-500/20',
+    icon: 'bg-gradient-to-br from-brand-500 to-brand-600 shadow-brand-500/40',
   },
   blue: {
     card: 'border-blue-100 bg-gradient-to-br from-blue-50/90 via-white to-white hover:border-blue-200 hover:shadow-blue-500/20',
-    icon: 'bg-gradient-to-br from-blue-500 to-indigo-600 shadow-blue-500/40',
+    icon: 'bg-gradient-to-br from-blue-500 to-brand-600 shadow-blue-500/40',
   },
   cyan: {
     card: 'border-cyan-100 bg-gradient-to-br from-cyan-50/90 via-white to-white hover:border-cyan-200 hover:shadow-cyan-500/20',
@@ -234,7 +234,7 @@ function MetricRow({ label, value, indent, strong, tone, onInfo }: {
 }) {
   const valueTone = tone === 'danger' ? 'text-red-600' : tone === 'success' ? 'text-emerald-600' : (strong ? 'text-gray-900' : 'text-gray-700');
   return (
-    <div className="flex items-center justify-between gap-3 border-b border-gray-100 bg-white px-4 py-2 transition-colors even:bg-gray-50/80 last:border-0 hover:bg-indigo-50/60">
+    <div className="flex items-center justify-between gap-3 border-b border-gray-100 bg-white px-4 py-2 transition-colors even:bg-gray-50/80 last:border-0 hover:bg-brand-50/60">
       <span className={`text-xs sm:text-sm ${indent ? 'pl-3 text-gray-500' : 'text-gray-700'} ${strong ? 'font-semibold text-gray-800' : 'font-medium'}`}>
         {label}
         {onInfo && (
@@ -242,9 +242,9 @@ function MetricRow({ label, value, indent, strong, tone, onInfo }: {
             type="button"
             onClick={onInfo}
             aria-label={`How "${label}" is calculated`}
-            className="ml-1 inline-flex translate-y-[1px] rounded-full text-gray-300 transition-colors hover:text-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+            className="ml-1 inline-flex h-9 w-9 translate-y-[1px] items-center justify-center rounded-full tap-target-sm text-gray-300 transition-colors hover:text-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-300"
           >
-            <Info size={13} />
+            <Info size={13} aria-hidden="true" />
           </button>
         )}
       </span>
@@ -278,7 +278,7 @@ function ExplainerBody({ e }: { e: Explainer }) {
 
       <div>
         <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-400">Formula</p>
-        <p className="rounded-lg bg-indigo-50 px-3 py-2 font-mono text-xs text-indigo-800 sm:text-sm">{e.formula}</p>
+        <p className="rounded-lg bg-brand-50 px-3 py-2 font-mono text-xs text-brand-800 sm:text-sm">{e.formula}</p>
       </div>
 
       <div>
@@ -553,7 +553,7 @@ const RANK_GRADE_PILL: Record<'A' | 'B' | 'C', string> = {
 };
 
 function RankBadge({ rank, score, grade }: { rank: number; score: number | null; grade: 'A' | 'B' | 'C' | null }) {
-  const medal = rank === 1 ? 'bg-amber-400 text-white shadow-amber-300' : rank === 2 ? 'bg-gray-300 text-gray-700 shadow-gray-200' : rank === 3 ? 'bg-orange-300 text-orange-900 shadow-orange-200' : 'bg-indigo-50 text-indigo-700';
+  const medal = rank === 1 ? 'bg-amber-400 text-white shadow-amber-300' : rank === 2 ? 'bg-gray-300 text-gray-700 shadow-gray-200' : rank === 3 ? 'bg-orange-300 text-orange-900 shadow-orange-200' : 'bg-brand-50 text-brand-700';
   return (
     <div className="flex flex-col items-center gap-1">
       <span className={`inline-flex h-7 min-w-[1.75rem] items-center justify-center rounded-full px-1.5 text-xs font-bold tabular-nums shadow-sm ${medal}`}>
@@ -594,11 +594,11 @@ function SchoolsListTable({ schools, onRowClick }: { schools: SchoolRow[]; onRow
     [s.upazila, s.district, s.division].filter(Boolean).join(', ') || '—';
 
   return (
-    <Card className="overflow-hidden border-indigo-100 shadow-sm">
-      <div className="flex items-center gap-2 border-b border-indigo-100 bg-indigo-50 px-4 py-3 sm:px-5">
-        <School size={16} className="text-indigo-600" />
-        <h3 className="text-sm font-semibold text-indigo-900">Schools ({schools.length})</h3>
-        <span className="ml-auto hidden text-xs text-indigo-500 sm:inline">
+    <Card className="overflow-hidden border-brand-100 shadow-sm">
+      <div className="flex items-center gap-2 border-b border-brand-100 bg-brand-50 px-4 py-3 sm:px-5">
+        <School size={16} className="text-brand-600" />
+        <h3 className="text-sm font-semibold text-brand-900">Schools ({schools.length})</h3>
+        <span className="ml-auto hidden text-xs text-brand-500 sm:inline">
           Ranked by overall score (out of 3.00) — highest first • Click a school to open its full profile
         </span>
       </div>
@@ -611,29 +611,29 @@ function SchoolsListTable({ schools, onRowClick }: { schools: SchoolRow[]; onRow
           <div className="hidden overflow-x-auto sm:block">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-indigo-200 bg-indigo-100 text-left text-xs uppercase tracking-wide text-indigo-900">
-                  <th className="px-4 py-3 text-center font-semibold">School Ranking</th>
-                  <th className="px-4 py-3 font-semibold">Name</th>
-                  <th className="px-4 py-3 font-semibold">Category</th>
-                  <th className="px-4 py-3 font-semibold">Location</th>
-                  <th className="px-4 py-3 text-center font-semibold">Est. Year</th>
-                  <th className="px-4 py-3 text-center font-semibold">Govt. Approval</th>
-                  <th className="px-4 py-3 text-right font-semibold">Total Students</th>
-                  <th className="px-2 py-3" />
+                <tr className="border-b border-brand-200 bg-brand-100 text-left text-xs uppercase tracking-wide text-brand-900">
+                  <th scope="col" className="px-4 py-3 text-center font-semibold">School Ranking</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Name</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Category</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Location</th>
+                  <th scope="col" className="px-4 py-3 text-center font-semibold">Est. Year</th>
+                  <th scope="col" className="px-4 py-3 text-center font-semibold">Govt. Approval</th>
+                  <th scope="col" className="px-4 py-3 text-right font-semibold">Total Students</th>
+                  <th scope="col" className="px-2 py-3" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-indigo-50">
+              <tbody className="divide-y divide-brand-50">
                 {pageRows.map((s, idx) => (
                   <tr
                     key={s.id}
                     onClick={() => onRowClick(s.id)}
-                    className="group cursor-pointer bg-white transition even:bg-indigo-50/40 hover:bg-indigo-100/70"
+                    className="group cursor-pointer bg-white transition even:bg-brand-50/40 hover:bg-brand-100/70"
                   >
                     <td className="px-4 py-3">
                       <RankBadge rank={rankOf(idx)} score={s.overallScore} grade={s.overallGrade} />
                     </td>
                     <td className="px-4 py-3">
-                      <p className="font-medium text-gray-800 group-hover:text-indigo-700">{s.name}</p>
+                      <p className="font-medium text-gray-800 group-hover:text-brand-700">{s.name}</p>
                       <p className="font-mono text-xs text-gray-400">{s.code}</p>
                     </td>
                     <td className="px-4 py-3 text-gray-600">{CATEGORY_LABELS[s.category] ?? s.category}</td>
@@ -650,7 +650,7 @@ function SchoolsListTable({ schools, onRowClick }: { schools: SchoolRow[]; onRow
                     </td>
                     <td className="px-4 py-3 text-right font-semibold tabular-nums text-gray-800">{s.students.total.toLocaleString()}</td>
                     <td className="px-2 py-3 text-right">
-                      <ChevronRight size={16} className="text-gray-300 transition group-hover:translate-x-0.5 group-hover:text-indigo-500" />
+                      <ChevronRight size={16} className="text-gray-300 transition group-hover:translate-x-0.5 group-hover:text-brand-500" />
                     </td>
                   </tr>
                 ))}
@@ -659,12 +659,12 @@ function SchoolsListTable({ schools, onRowClick }: { schools: SchoolRow[]; onRow
           </div>
 
           {/* Mobile stacked cards */}
-          <div className="divide-y divide-indigo-50 sm:hidden">
+          <div className="divide-y divide-brand-50 sm:hidden">
             {pageRows.map((s, idx) => (
               <button
                 key={s.id}
                 onClick={() => onRowClick(s.id)}
-                className="flex w-full items-center gap-3 bg-white px-4 py-3 text-left transition even:bg-indigo-50/40 active:bg-indigo-100/70"
+                className="flex w-full items-center gap-3 bg-white px-4 py-3 text-left transition even:bg-brand-50/40 active:bg-brand-100/70"
               >
                 <RankBadge rank={rankOf(idx)} score={s.overallScore} grade={s.overallGrade} />
                 <div className="min-w-0 flex-1">
@@ -672,24 +672,24 @@ function SchoolsListTable({ schools, onRowClick }: { schools: SchoolRow[]; onRow
                   <p className="font-mono text-xs text-gray-400">{s.code}</p>
                   <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-gray-500">
                     <span>{CATEGORY_LABELS[s.category] ?? s.category}</span>
-                    <span className="inline-flex items-center gap-1"><MapPin size={11} />{location(s)}</span>
+                    <span className="inline-flex items-center gap-1"><MapPin size={11} aria-hidden="true" />{location(s)}</span>
                     {s.establishedYear ? <span>Est. {s.establishedYear}</span> : null}
                     <span className="inline-flex items-center gap-1">
                       {s.governmentApproval
-                        ? <><CheckCircle2 size={11} className="text-green-600" /> Approved</>
-                        : <><XCircle size={11} className="text-gray-400" /> Not approved</>}
+                        ? <><CheckCircle2 size={11} aria-hidden="true" className="text-green-600" /> Approved</>
+                        : <><XCircle size={11} aria-hidden="true" className="text-gray-400" /> Not approved</>}
                     </span>
                     <span className="font-semibold text-gray-700">{s.students.total.toLocaleString()} students</span>
                   </div>
                 </div>
-                <ChevronRight size={18} className="shrink-0 text-gray-300" />
+                <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-gray-300" />
               </button>
             ))}
           </div>
 
           {/* Pagination — 10 schools per page */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-between gap-3 border-t border-indigo-100 bg-indigo-50/50 px-4 py-3">
+            <div className="flex items-center justify-between gap-3 border-t border-brand-100 bg-brand-50/50 px-4 py-3">
               <Button
                 variant="outline"
                 size="sm"
@@ -697,7 +697,7 @@ function SchoolsListTable({ schools, onRowClick }: { schools: SchoolRow[]; onRow
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 className="gap-1"
               >
-                <ChevronDown size={14} className="rotate-90" /> Prev
+                <ChevronDown size={14} aria-hidden="true" className="rotate-90" /> Prev
               </Button>
               <p className="text-xs text-gray-600">
                 Page <span className="font-semibold text-gray-800">{safePage}</span> of {totalPages}
@@ -712,7 +712,7 @@ function SchoolsListTable({ schools, onRowClick }: { schools: SchoolRow[]; onRow
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 className="gap-1"
               >
-                Next <ChevronDown size={14} className="-rotate-90" />
+                Next <ChevronDown size={14} aria-hidden="true" className="-rotate-90" />
               </Button>
             </div>
           )}
@@ -760,10 +760,10 @@ function YearSelect({ value, onChange }: { value: string; onChange: (y: string) 
         onClick={() => { setOpen((o) => !o); setSearch(''); }}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm font-semibold text-gray-700 shadow-sm hover:border-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+        className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm font-semibold text-gray-700 shadow-sm hover:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-200"
       >
         {value}
-        <ChevronDown size={14} className={`text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown size={14} aria-hidden="true" className={`text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (
@@ -774,7 +774,8 @@ function YearSelect({ value, onChange }: { value: string; onChange: (y: string) 
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search year…"
-              className="w-full rounded-md border border-gray-200 px-2 py-1.5 text-sm focus:border-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+              aria-label="Search year"
+              className="w-full rounded-md border border-gray-200 px-2 py-1.5 text-sm focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-200"
             />
           </div>
           <div className="max-h-56 overflow-y-auto py-1">
@@ -786,12 +787,12 @@ function YearSelect({ value, onChange }: { value: string; onChange: (y: string) 
                   key={y}
                   type="button"
                   onClick={() => { onChange(String(y)); setOpen(false); }}
-                  className={`flex w-full items-center justify-between px-3 py-1.5 text-left text-sm hover:bg-indigo-50 ${
-                    String(y) === value ? 'bg-indigo-50 font-semibold text-indigo-700' : 'text-gray-700'
+                  className={`flex w-full items-center justify-between px-3 py-1.5 text-left text-sm hover:bg-brand-50 ${
+                    String(y) === value ? 'bg-brand-50 font-semibold text-brand-700' : 'text-gray-700'
                   }`}
                 >
                   {y}
-                  {String(y) === value && <Check size={14} className="text-indigo-600" />}
+                  {String(y) === value && <Check size={14} aria-hidden="true" className="text-brand-600" />}
                 </button>
               ))
             )}
@@ -841,8 +842,8 @@ export default function ProgrammeOverviewPage() {
       <>
         <Header title="Programme Overview" />
         <div className="flex items-center justify-center py-32">
-          <div className="flex flex-col items-center gap-3">
-            <div className="h-12 w-12 animate-spin rounded-full border-4 border-indigo-200 border-t-indigo-600" />
+          <div role="status" aria-live="polite" className="flex flex-col items-center gap-3">
+            <div aria-hidden="true" className="h-12 w-12 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
             <p className="text-sm text-gray-500">Loading programme data…</p>
           </div>
         </div>
@@ -857,7 +858,7 @@ export default function ProgrammeOverviewPage() {
         subtitle={`Aggregated data across all schools • Academic year ${year}`}
         actions={
           <Button variant="outline" size="sm" onClick={() => { void refetch(); }} className="gap-2">
-            <RefreshCw size={14} />
+            <RefreshCw size={14} aria-hidden="true" />
             Refresh
           </Button>
         }
@@ -984,7 +985,7 @@ export default function ProgrammeOverviewPage() {
         {/* Category summary tables */}
         <div className={`space-y-3 transition-opacity duration-200 ${loading ? 'pointer-events-none opacity-50' : ''}`}>
           <div className="flex items-center gap-2">
-            <BarChart3 size={18} className="text-indigo-500" />
+            <BarChart3 size={18} className="text-brand-500" />
             <h2 className="text-base font-bold text-gray-800">Category Breakdown</h2>
           </div>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

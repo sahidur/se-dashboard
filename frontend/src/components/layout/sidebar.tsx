@@ -7,6 +7,7 @@ import { useAuthStore, logoutAndRedirect } from '@/store/auth-store';
 import { useUiStore } from '@/store/ui-store';
 import {
   Users,
+  GraduationCap,
   Shield,
   ClipboardList,
   ClipboardCheck,
@@ -116,6 +117,12 @@ const navigation: NavEntry[] = [
         icon: Users,
         module: 'student-management',
         exact: true,
+      },
+      {
+        label: 'Grade Promotion',
+        href: '/students/promotion',
+        icon: GraduationCap,
+        module: 'student-promotion',
       },
       {
         label: 'Classes & Sections',
@@ -402,15 +409,17 @@ export function Sidebar({
           key={item.href}
           href={item.href}
           className={cn(
-            'group flex items-start gap-2.5 rounded-lg px-3 py-2 text-sm transition-all duration-150',
+            'group flex items-start gap-2.5 rounded-lg px-3 py-2.5 text-sm transition-all duration-150',
             active
               ? 'bg-brand-50 font-semibold text-brand-700'
               : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900',
           )}
           title={item.label}
+          aria-current={active ? 'page' : undefined}
         >
           <item.icon
             size={16}
+            aria-hidden="true"
             className={cn(
               'mt-0.5 shrink-0 transition-colors',
               active ? 'text-brand-600' : 'text-gray-400 group-hover:text-gray-600',
@@ -432,8 +441,10 @@ export function Sidebar({
           collapsed && 'justify-center px-2',
         )}
         title={collapsed ? item.label : undefined}
+        aria-current={active ? 'page' : undefined}
+        aria-label={collapsed ? item.label : undefined}
       >
-        <item.icon size={18} className={cn('mt-0.5 shrink-0', active && 'drop-shadow-sm')} />
+        <item.icon size={18} aria-hidden="true" className={cn('mt-0.5 shrink-0', active && 'drop-shadow-sm')} />
         {!collapsed && <span className="min-w-0 break-words leading-snug">{item.label}</span>}
       </Link>
     );
@@ -453,8 +464,10 @@ export function Sidebar({
       <div key={group.label}>
         <button
           onClick={() => toggleGroup(group.label)}
+          aria-expanded={expanded}
+          aria-controls={`nav-group-${group.label.replace(/\s+/g, '-').toLowerCase()}`}
           className={cn(
-            'flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 transition-all duration-150',
+            'flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-2.5 py-2 transition-all duration-150',
             hasActiveChild
               ? 'text-brand-700'
               : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900',
@@ -462,6 +475,7 @@ export function Sidebar({
         >
           {/* Icon chip: tinted when the group holds the active page */}
           <span
+            aria-hidden="true"
             className={cn(
               'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors duration-200',
               hasActiveChild
@@ -476,6 +490,7 @@ export function Sidebar({
           </span>
           <ChevronDown
             size={16}
+            aria-hidden="true"
             className={cn(
               'shrink-0 transition-transform duration-300',
               hasActiveChild ? 'text-brand-500' : 'text-gray-400',
@@ -484,7 +499,7 @@ export function Sidebar({
           />
         </button>
         {expanded && (
-          <div className="animate-fadeIn">
+          <div id={`nav-group-${group.label.replace(/\s+/g, '-').toLowerCase()}`} className="animate-fadeIn">
             {/* Vertical guide rail ties the children visually to the parent */}
             <div className="relative ml-[22px] border-l-2 border-gray-100 pl-2.5">
               {visibleChildren.map((child) => renderNavItem(child, 1))}
@@ -500,33 +515,33 @@ export function Sidebar({
       {/* Logo */}
       <div className="flex h-16 items-center justify-between border-b border-gray-100 px-4">
         {!collapsed && (
-          <Link href="/data-collection/programme-overview" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-sm font-bold text-white shadow-md shadow-brand-600/30">
-              SE
-            </div>
+          <Link href="/data-collection/programme-overview" className="flex items-center">
             <span className="text-lg font-bold tracking-tight text-gray-900">
-              SE<span className="text-brand-600">360</span>
+              SE<span className="text-brand-500">360</span>
             </span>
           </Link>
         )}
         {/* Desktop collapse button */}
         <button
           onClick={() => onToggleCollapsed?.()}
-          className="hidden rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 lg:block"
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-expanded={!collapsed}
+          className="hidden inline-flex h-11 w-11 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 lg:flex"
         >
-          {collapsed ? <Menu size={20} /> : <ChevronLeft size={20} />}
+          {collapsed ? <Menu size={20} aria-hidden="true" /> : <ChevronLeft size={20} aria-hidden="true" />}
         </button>
         {/* Mobile close button */}
         <button
           onClick={() => setMobileOpen(false)}
-          className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 lg:hidden"
+          aria-label="Close menu"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 lg:hidden"
         >
-          <X size={20} />
+          <X size={20} aria-hidden="true" />
         </button>
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 space-y-1 overflow-y-auto overflow-x-hidden p-3">
+      <nav aria-label="Main navigation" className="flex-1 space-y-1 overflow-y-auto overflow-x-hidden p-3">
         {navigation
           .filter((entry) => canAccess(entry))
           .map((entry) =>
@@ -553,12 +568,13 @@ export function Sidebar({
         )}
         <button
           onClick={() => logoutAndRedirect()}
+          aria-label={collapsed ? 'Logout' : undefined}
           className={cn(
-            'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-red-600 transition-all duration-150 hover:bg-red-50 active:scale-[0.98]',
+            'flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-red-600 transition-all duration-150 hover:bg-red-50 active:scale-[0.98]',
             collapsed && 'justify-center px-2',
           )}
         >
-          <LogOut size={18} />
+          <LogOut size={18} aria-hidden="true" />
           {!collapsed && <span>Logout</span>}
         </button>
       </div>
@@ -577,6 +593,7 @@ export function Sidebar({
 
       {/* Mobile sidebar (drawer) */}
       <aside
+        aria-label="Site menu"
         className={cn(
           'fixed left-0 top-0 z-50 flex h-screen w-72 flex-col border-r border-gray-100 bg-white shadow-2xl transition-transform duration-300 ease-out lg:hidden',
           mobileOpen ? 'translate-x-0' : '-translate-x-full',
@@ -587,6 +604,7 @@ export function Sidebar({
 
       {/* Desktop sidebar */}
       <aside
+        aria-label="Site menu"
         className={cn(
           'fixed left-0 top-0 z-40 hidden h-screen flex-col border-r border-gray-100 bg-white transition-all duration-300 ease-out lg:flex',
           collapsed ? 'w-16' : 'w-64',

@@ -191,13 +191,13 @@ export default function DuesPage() {
               <table className="modern-table">
                 <thead className="border-b bg-gray-50 text-left text-xs uppercase text-gray-500">
                   <tr>
-                    <th className="px-4 py-3">Student</th>
-                    <th className="px-4 py-3">Class</th>
-                    <th className="px-4 py-3">Section</th>
-                    <th className="px-4 py-3">Payable</th>
-                    <th className="px-4 py-3">Paid</th>
-                    <th className="px-4 py-3">Due</th>
-                    <th className="px-4 py-3">Due Months</th>
+                    <th scope="col" className="px-4 py-3">Student</th>
+                    <th scope="col" className="px-4 py-3">Class</th>
+                    <th scope="col" className="px-4 py-3">Section</th>
+                    <th scope="col" className="px-4 py-3">Payable</th>
+                    <th scope="col" className="px-4 py-3">Paid</th>
+                    <th scope="col" className="px-4 py-3">Due</th>
+                    <th scope="col" className="px-4 py-3">Due Months</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
@@ -283,10 +283,10 @@ export default function DuesPage() {
                     <table className="w-full text-xs">
                       <thead className="text-left text-gray-500">
                         <tr>
-                          <th className="px-3 py-1.5">Fee Head</th>
-                          <th className="px-3 py-1.5">Payable</th>
-                          <th className="px-3 py-1.5">Paid</th>
-                          <th className="px-3 py-1.5">Due</th>
+                          <th scope="col" className="px-3 py-1.5">Fee Head</th>
+                          <th scope="col" className="px-3 py-1.5">Payable</th>
+                          <th scope="col" className="px-3 py-1.5">Paid</th>
+                          <th scope="col" className="px-3 py-1.5">Due</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y">

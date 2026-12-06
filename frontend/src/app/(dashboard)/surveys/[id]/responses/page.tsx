@@ -107,8 +107,8 @@ export default function SurveyResponsesPage() {
 
   if (loading || !survey) {
     return (
-      <div className="flex h-64 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
+      <div className="flex h-64 items-center justify-center" role="status" aria-live="polite">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" aria-hidden="true" />
       </div>
     );
   }
@@ -125,7 +125,7 @@ export default function SurveyResponsesPage() {
               size="sm"
               onClick={() => router.push(`/surveys/${id}`)}
             >
-              <ArrowLeft size={16} className="mr-1" /> Back
+              <ArrowLeft size={16} className="mr-1" aria-hidden="true" /> Back
             </Button>
             {totalResponses > 0 && (
               <Button
@@ -133,7 +133,7 @@ export default function SurveyResponsesPage() {
                 onClick={handleExportCsv}
                 loading={exporting}
               >
-                <Download size={16} className="mr-1" /> Export CSV
+                <Download size={16} className="mr-1" aria-hidden="true" /> Export CSV
               </Button>
             )}
           </div>
@@ -188,7 +188,7 @@ export default function SurveyResponsesPage() {
             <CardContent className="p-4">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <span className="flex items-center gap-2 text-sm font-medium text-gray-700">
-                  <Filter size={16} className="text-gray-400" />
+                  <Filter size={16} className="text-gray-400" aria-hidden="true" />
                   Filter by date:
                 </span>
                 <DateInput
@@ -277,7 +277,7 @@ export default function SurveyResponsesPage() {
                             setShowResponseModal(true);
                           }}
                         >
-                          <Eye size={14} className="mr-1" /> View
+                          <Eye size={14} className="mr-1" aria-hidden="true" /> View
                         </Button>
                       </div>
                     </div>

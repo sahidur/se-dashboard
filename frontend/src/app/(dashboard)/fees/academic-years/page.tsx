@@ -109,8 +109,8 @@ export default function AcademicYearsPage() {
 
   if (loading) {
     return (
-      <div className="flex h-64 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
+      <div className="flex h-64 items-center justify-center" role="status" aria-live="polite">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" aria-hidden="true" />
       </div>
     );
   }
@@ -122,7 +122,7 @@ export default function AcademicYearsPage() {
         subtitle="Normally one academic year is active at a time"
         actions={
           <Button size="sm" onClick={openCreate}>
-            <Plus size={16} className="mr-1" /> Add Year
+            <Plus size={16} className="mr-1" aria-hidden="true" /> Add Year
           </Button>
         }
       />
@@ -132,7 +132,7 @@ export default function AcademicYearsPage() {
             <CalendarRange size={48} className="mb-3" />
             <p className="text-lg font-medium">No academic years yet</p>
             <Button size="sm" className="mt-4" onClick={openCreate}>
-              <Plus size={14} className="mr-1" /> Create First Year
+              <Plus size={14} className="mr-1" aria-hidden="true" /> Create First Year
             </Button>
           </div>
         ) : (
@@ -150,11 +150,19 @@ export default function AcademicYearsPage() {
                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${statusBadge(row.status)}`}>
                       {row.status}
                     </span>
-                    <button onClick={() => openEdit(row)} className="rounded p-1.5 text-gray-500 hover:bg-gray-100">
-                      <Edit size={15} />
+                    <button
+                      onClick={() => openEdit(row)}
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-500 hover:bg-gray-100"
+                      aria-label="Edit academic year"
+                    >
+                      <Edit size={15} aria-hidden="true" />
                     </button>
-                    <button onClick={() => handleDelete(row)} className="rounded p-1.5 text-gray-500 hover:bg-red-50 hover:text-red-600">
-                      <Trash2 size={15} />
+                    <button
+                      onClick={() => handleDelete(row)}
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-500 hover:bg-red-50 hover:text-red-600"
+                      aria-label="Delete academic year"
+                    >
+                      <Trash2 size={15} aria-hidden="true" />
                     </button>
                   </div>
                 </CardContent>
@@ -172,8 +180,9 @@ export default function AcademicYearsPage() {
             <DateInput label="End Date" value={form.endDate} onChange={(v) => setForm({ ...form, endDate: v })} />
           </div>
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-gray-700">Status</label>
+            <label htmlFor="academic-year-status" className="mb-1.5 block text-sm font-medium text-gray-700">Status</label>
             <select
+              id="academic-year-status"
               className="flex h-10 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
               value={form.status}
               onChange={(e) => setForm({ ...form, status: e.target.value })}

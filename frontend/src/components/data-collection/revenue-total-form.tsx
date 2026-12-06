@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo, useId } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Save, CheckCircle2, AlertCircle, Banknote, School,
@@ -80,6 +80,7 @@ interface Props { schoolId: string; mode: 'budget' | 'actual' }
 /* ─── Component ─────────────────────────────────────────── */
 
 export function RevenueTotalForm({ schoolId, mode }: Props) {
+  const uid = useId();
   const YEARS = useAcademicYearOptions();
   const router = useRouter();
   const [school, setSchool] = useState<DcSchool | null>(null);
@@ -282,7 +283,7 @@ export function RevenueTotalForm({ schoolId, mode }: Props) {
         }`}>
           {toast.type === 'success' ? <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-600" /> : <AlertCircle size={18} className="mt-0.5 shrink-0 text-red-600" />}
           <p className="flex-1 text-sm font-medium">{toast.msg}</p>
-          <button type="button" onClick={() => setToast(null)} className="shrink-0 opacity-60 hover:opacity-100"><X size={15} /></button>
+          <button type="button" onClick={() => setToast(null)} aria-label="Dismiss notification" className="inline-flex h-11 w-11 items-center justify-center rounded-lg shrink-0 opacity-60 hover:opacity-100"><X size={15} aria-hidden="true" /></button>
         </div>
       )}
 
@@ -344,10 +345,11 @@ export function RevenueTotalForm({ schoolId, mode }: Props) {
             {/* Academic Year + Total students */}
             <div className="grid gap-4 sm:grid-cols-2 max-w-xl">
               <div>
-                <Label className="mb-1.5 block text-xs font-medium text-gray-600">
+                <Label htmlFor={`${uid}-academicYear`} className="mb-1.5 block text-xs font-medium text-gray-600">
                   Academic Year <span className="text-red-500">*</span>
                 </Label>
                 <select
+                  id={`${uid}-academicYear`}
                   value={academicYear}
                   onChange={(e) => handleYearChange(e.target.value)}
                   className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-orange-300"
@@ -360,8 +362,9 @@ export function RevenueTotalForm({ schoolId, mode }: Props) {
                 )}
               </div>
               <div>
-                <Label className="mb-1.5 block text-xs font-medium text-gray-600">Total Students (Yearly Target)</Label>
+                <Label htmlFor={`${uid}-totalStudentsTarget`} className="mb-1.5 block text-xs font-medium text-gray-600">Total Students (Yearly Target)</Label>
                 <Input
+                  id={`${uid}-totalStudentsTarget`}
                   type="number"
                   min={0}
                   value={form.totalStudentsTarget}
@@ -376,11 +379,11 @@ export function RevenueTotalForm({ schoolId, mode }: Props) {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-gray-50/70 border-b border-gray-100">
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500 w-48">Area of Revenue Collection</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">{mode === 'budget' ? 'Planned' : 'Actual'} Revenue Target (Yearly) - BDT</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">Actual Collected Revenue (Yearly) - BDT</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500 w-44">{mode === 'budget' ? 'Revenue Deficit (BDT)' : 'Outstanding Dues %'}</th>
-                    <th className="px-4 py-3 text-center text-xs font-semibold uppercase text-gray-500 w-28">% Collection</th>
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500 w-48">Area of Revenue Collection</th>
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">{mode === 'budget' ? 'Planned' : 'Actual'} Revenue Target (Yearly) - BDT</th>
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">Actual Collected Revenue (Yearly) - BDT</th>
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500 w-44">{mode === 'budget' ? 'Revenue Deficit (BDT)' : 'Outstanding Dues %'}</th>
+                    <th scope="col" className="px-4 py-3 text-center text-xs font-semibold uppercase text-gray-500 w-28">% Collection</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -403,6 +406,7 @@ export function RevenueTotalForm({ schoolId, mode }: Props) {
                             min={0}
                             value={form[`${key}Target`]}
                             onChange={(e) => setField(`${key}Target`, e.target.value)}
+                            aria-label={`${label} — Revenue Target (BDT)`}
                             placeholder="BDT"
                             className="max-w-[180px]"
                           />
@@ -413,6 +417,7 @@ export function RevenueTotalForm({ schoolId, mode }: Props) {
                             min={0}
                             value={form[`${key}Achievement`]}
                             onChange={(e) => setField(`${key}Achievement`, e.target.value)}
+                            aria-label={`${label} — Actual Collected Revenue (BDT)`}
                             placeholder="BDT"
                             className="max-w-[180px]"
                           />
@@ -530,7 +535,7 @@ export function RevenueTotalForm({ schoolId, mode }: Props) {
                     })()}
                   />
                   <Button variant="outline" size="sm" onClick={handleEditRecord} className="gap-1.5">
-                    <Pencil size={14} /> Edit This Data
+                    <Pencil size={14} aria-hidden="true" /> Edit This Data
                   </Button>
                   <Button
                     variant="outline" size="sm"
@@ -539,8 +544,8 @@ export function RevenueTotalForm({ schoolId, mode }: Props) {
                     className="gap-1.5 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
                   >
                     {deleting
-                      ? <RefreshCw size={14} className="animate-spin" />
-                      : <Trash2 size={14} />}
+                      ? <RefreshCw size={14} className="animate-spin" aria-hidden="true" />
+                      : <Trash2 size={14} aria-hidden="true" />}
                     Delete
                   </Button>
                 </div>
@@ -580,11 +585,11 @@ export function RevenueTotalForm({ schoolId, mode }: Props) {
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="bg-gray-50/70 border-b border-gray-100">
-                          <th className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500 w-48">Area of Revenue Collection</th>
-                          <th className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">{mode === 'budget' ? 'Planned' : 'Actual'} Revenue Target - BDT</th>
-                          <th className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">Actual Collected Revenue - BDT</th>
-                          <th className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">{mode === 'budget' ? 'Revenue Deficit - BDT' : 'Outstanding Dues %'}</th>
-                          <th className="px-4 py-3 text-center text-xs font-semibold uppercase text-gray-500 w-28">% Collection</th>
+                          <th scope="col" className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500 w-48">Area of Revenue Collection</th>
+                          <th scope="col" className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">{mode === 'budget' ? 'Planned' : 'Actual'} Revenue Target - BDT</th>
+                          <th scope="col" className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">Actual Collected Revenue - BDT</th>
+                          <th scope="col" className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">{mode === 'budget' ? 'Revenue Deficit - BDT' : 'Outstanding Dues %'}</th>
+                          <th scope="col" className="px-4 py-3 text-center text-xs font-semibold uppercase text-gray-500 w-28">% Collection</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-100">

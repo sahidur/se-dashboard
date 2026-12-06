@@ -60,8 +60,8 @@ export default function AssignedSurveysPage() {
 
   if (loading) {
     return (
-      <div className="flex h-64 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
+      <div className="flex h-64 items-center justify-center" role="status" aria-live="polite">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" aria-hidden="true" />
       </div>
     );
   }
@@ -78,7 +78,7 @@ export default function AssignedSurveysPage() {
               size="sm"
               onClick={() => router.push('/surveys')}
             >
-              <ArrowLeft size={16} className="mr-1" /> All Surveys
+              <ArrowLeft size={16} className="mr-1" aria-hidden="true" /> All Surveys
             </Button>
           ) : undefined
         }
@@ -137,7 +137,7 @@ export default function AssignedSurveysPage() {
                           router.push(`/surveys/${survey.id}/fill`);
                         }}
                       >
-                        <ClipboardCheck size={16} className="mr-1" /> Fill Survey
+                        <ClipboardCheck size={16} className="mr-1" aria-hidden="true" /> Fill Survey
                       </Button>
                     )}
                   </div>

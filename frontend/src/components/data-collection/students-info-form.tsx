@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useId } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Save, CheckCircle2, AlertCircle, Users, School,
@@ -94,6 +94,7 @@ interface Props { schoolId: string }
 
 export function StudentsInfoForm({ schoolId }: Props) {
   const YEARS = useAcademicYearOptions();
+  const uid = useId();
   const router = useRouter();
 
   const [school, setSchool]           = useState<DcSchool | null>(null);
@@ -391,8 +392,8 @@ export function StudentsInfoForm({ schoolId }: Props) {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-32">
-        <div className="h-12 w-12 animate-spin rounded-full border-4 border-violet-200 border-t-violet-600" />
+      <div role="status" aria-live="polite" className="flex items-center justify-center py-32">
+        <div aria-hidden="true" className="h-12 w-12 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
       </div>
     );
   }
@@ -411,17 +412,17 @@ export function StudentsInfoForm({ schoolId }: Props) {
             ? <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-600" />
             : <AlertCircle size={18} className="mt-0.5 shrink-0 text-red-600" />}
           <p className="flex-1 text-sm font-medium">{toast.msg}</p>
-          <button type="button" onClick={() => setToast(null)} className="shrink-0 opacity-60 hover:opacity-100">
-            <X size={15} />
+          <button type="button" onClick={() => setToast(null)} aria-label="Close notification" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg opacity-60 hover:opacity-100">
+            <X size={15} aria-hidden="true" />
           </button>
         </div>
       )}
 
       {/* ── School Info Header ── */}
       {school && (
-        <div className="overflow-hidden rounded-2xl border border-violet-100 bg-gradient-to-br from-violet-50 to-white shadow-sm">
+        <div className="overflow-hidden rounded-2xl border border-brand-100 bg-gradient-to-br from-brand-50 to-white shadow-sm">
           <div className="flex items-start gap-4 p-5">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 text-white shadow">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-600 text-white shadow">
               <School size={22} />
             </div>
             <div className="min-w-0 flex-1">
@@ -433,7 +434,7 @@ export function StudentsInfoForm({ schoolId }: Props) {
                   </span>
                 )}
                 {school.schoolCategory && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2.5 py-0.5 text-xs font-medium text-violet-700">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-brand-100 px-2.5 py-0.5 text-xs font-medium text-brand-700">
                     <BookOpen size={10} />
                     {SCHOOL_CATEGORY_LABELS[school.schoolCategory] ?? school.schoolCategory}
                   </span>
@@ -480,8 +481,8 @@ export function StudentsInfoForm({ schoolId }: Props) {
       <Card className="overflow-hidden border-0 shadow-sm transition-all duration-200 hover:shadow-md">
         <CardHeader className="pb-3 pt-5 px-5">
           <CardTitle className="flex items-center gap-2.5 text-base font-semibold text-gray-800">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-violet-100 text-xs font-bold text-violet-700">1</span>
-            <Users size={17} className="text-violet-600" />
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-100 text-xs font-bold text-brand-700">1</span>
+            <Users size={17} className="text-brand-600" />
             Select Period &amp; Grade <span className="text-red-500 font-normal text-sm ml-1">*required</span>
           </CardTitle>
         </CardHeader>
@@ -489,15 +490,16 @@ export function StudentsInfoForm({ schoolId }: Props) {
           <div className="grid gap-4 sm:grid-cols-3">
             {/* Academic Year */}
             <div>
-              <Label className="mb-1.5 block text-sm font-medium text-gray-700">
+              <Label htmlFor={`${uid}-academicYear`} className="mb-1.5 block text-sm font-medium text-gray-700">
                 Academic Year <span className="text-red-500">*</span>
               </Label>
               <div className="relative">
                 <select
+                  id={`${uid}-academicYear`}
                   value={academicYear}
                   onChange={(e) => handleYearChange(e.target.value)}
-                  className={`w-full appearance-none rounded-xl border-2 bg-white px-4 py-2.5 pr-9 text-sm font-medium shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-violet-300 ${
-                    fieldErrors.academicYear ? 'border-red-300' : academicYear ? 'border-violet-400 text-violet-800' : 'border-gray-200 text-gray-500'
+                  className={`w-full appearance-none rounded-xl border-2 bg-white px-4 py-2.5 pr-9 text-sm font-medium shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-brand-300 ${
+                    fieldErrors.academicYear ? 'border-red-300' : academicYear ? 'border-brand-400 text-brand-800' : 'border-gray-200 text-gray-500'
                   }`}
                 >
                   <option value="">-- Select Academic Year --</option>
@@ -512,16 +514,17 @@ export function StudentsInfoForm({ schoolId }: Props) {
 
             {/* Month */}
             <div>
-              <Label className="mb-1.5 block text-sm font-medium text-gray-700">
+              <Label htmlFor={`${uid}-month`} className="mb-1.5 block text-sm font-medium text-gray-700">
                 Month <span className="text-red-500">*</span>
               </Label>
               <div className="relative">
                 <select
+                  id={`${uid}-month`}
                   value={month}
                   onChange={(e) => handleMonthChange(e.target.value)}
                   disabled={!academicYear}
-                  className={`w-full appearance-none rounded-xl border-2 bg-white px-4 py-2.5 pr-9 text-sm font-medium shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-violet-300 disabled:cursor-not-allowed disabled:opacity-50 ${
-                    fieldErrors.month ? 'border-red-300' : month ? 'border-violet-400 text-violet-800' : 'border-gray-200 text-gray-500'
+                  className={`w-full appearance-none rounded-xl border-2 bg-white px-4 py-2.5 pr-9 text-sm font-medium shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-brand-300 disabled:cursor-not-allowed disabled:opacity-50 ${
+                    fieldErrors.month ? 'border-red-300' : month ? 'border-brand-400 text-brand-800' : 'border-gray-200 text-gray-500'
                   }`}
                 >
                   <option value="">-- Select Month --</option>
@@ -536,16 +539,17 @@ export function StudentsInfoForm({ schoolId }: Props) {
 
             {/* Grade */}
             <div>
-              <Label className="mb-1.5 block text-sm font-medium text-gray-700">
+              <Label htmlFor={`${uid}-grade`} className="mb-1.5 block text-sm font-medium text-gray-700">
                 Grade <span className="text-red-500">*</span>
               </Label>
               <div className="relative">
                 <select
+                  id={`${uid}-grade`}
                   value={grade}
                   onChange={(e) => handleGradeChange(e.target.value)}
                   disabled={!academicYear || !month}
-                  className={`w-full appearance-none rounded-xl border-2 bg-white px-4 py-2.5 pr-9 text-sm font-medium shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-violet-300 disabled:cursor-not-allowed disabled:opacity-50 ${
-                    fieldErrors.grade ? 'border-red-300' : grade ? 'border-violet-400 text-violet-800' : 'border-gray-200 text-gray-500'
+                  className={`w-full appearance-none rounded-xl border-2 bg-white px-4 py-2.5 pr-9 text-sm font-medium shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-brand-300 disabled:cursor-not-allowed disabled:opacity-50 ${
+                    fieldErrors.grade ? 'border-red-300' : grade ? 'border-brand-400 text-brand-800' : 'border-gray-200 text-gray-500'
                   }`}
                 >
                   <option value="">-- Select Grade --</option>
@@ -561,8 +565,8 @@ export function StudentsInfoForm({ schoolId }: Props) {
 
           {/* Loading indicator for entry lookup */}
           {loadingEntry && (
-            <div className="mt-3 flex items-center gap-2 text-xs text-violet-600">
-              <RefreshCw size={13} className="animate-spin" />
+            <div role="status" aria-live="polite" className="mt-3 flex items-center gap-2 text-xs text-brand-600">
+              <RefreshCw size={13} aria-hidden="true" className="animate-spin" />
               Loading existing data…
             </div>
           )}
@@ -666,7 +670,7 @@ export function StudentsInfoForm({ schoolId }: Props) {
         searchPlaceholder="Search by grade, month..."
         title="All Students Info Records"
         titleIcon={<Users size={18} />}
-        badge={<span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-bold text-violet-700">{allRecords.length}</span>}
+        badge={<span className="rounded-full bg-brand-100 px-2 py-0.5 text-xs font-bold text-brand-700">{allRecords.length}</span>}
         headerExtra={
           <ExportButtons
             payload={{
@@ -700,21 +704,23 @@ export function StudentsInfoForm({ schoolId }: Props) {
             <button
               type="button"
               onClick={() => handleEditRecord(r)}
-              className="flex h-7 w-7 items-center justify-center rounded-md border border-gray-200 bg-white text-violet-500 hover:border-violet-300 hover:bg-violet-50 transition-colors"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm border border-gray-200 bg-white text-brand-500 hover:border-brand-300 hover:bg-brand-50 transition-colors"
               title="Edit"
+              aria-label="Edit"
             >
-              <Pencil size={12} />
+              <Pencil size={12} aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={() => handleDeleteRecord(r)}
               disabled={deletingId === r.id}
-              className="flex h-7 w-7 items-center justify-center rounded-md border border-gray-200 bg-white text-red-400 hover:border-red-300 hover:bg-red-50 transition-colors disabled:opacity-50"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm border border-gray-200 bg-white text-red-400 hover:border-red-300 hover:bg-red-50 transition-colors disabled:opacity-50"
               title="Delete"
+              aria-label="Delete"
             >
               {deletingId === r.id
-                ? <RefreshCw size={12} className="animate-spin" />
-                : <Trash2 size={12} />}
+                ? <RefreshCw size={12} aria-hidden="true" className="animate-spin" />
+                : <Trash2 size={12} aria-hidden="true" />}
             </button>
           </div>
         )}
@@ -731,20 +737,22 @@ function NumberField({
 }: {
   label: string; value: string; onChange: (v: string) => void; disabled?: boolean; color?: string;
 }) {
+  const uid = useId();
   const colors: Record<string, string> = {
     blue:   'focus:ring-blue-300',
     pink:   'focus:ring-pink-300',
     orange: 'focus:ring-orange-300',
-    purple: 'focus:ring-purple-300',
+    purple: 'focus:ring-brand-300',
     slate:  'focus:ring-slate-300',
     gray:   'focus:ring-gray-300',
   };
   return (
     <div className="group">
-      <Label className="mb-1.5 block text-xs font-medium text-gray-500 transition-colors group-focus-within:text-gray-700 leading-tight">
+      <Label htmlFor={`${uid}-input`} className="mb-1.5 block text-xs font-medium text-gray-500 transition-colors group-focus-within:text-gray-700 leading-tight">
         {label}
       </Label>
       <Input
+        id={`${uid}-input`}
         type="number"
         min={0}
         value={value}
@@ -762,13 +770,15 @@ function PercentField({
 }: {
   label: string; value: string; onChange: (v: string) => void; disabled?: boolean;
 }) {
+  const uid = useId();
   return (
     <div className="group">
-      <Label className="mb-1.5 block text-xs font-medium text-gray-500 transition-colors group-focus-within:text-teal-600 leading-tight">
+      <Label htmlFor={`${uid}-input`} className="mb-1.5 block text-xs font-medium text-gray-500 transition-colors group-focus-within:text-teal-600 leading-tight">
         {label}
       </Label>
       <div className="relative">
         <Input
+          id={`${uid}-input`}
           type="number"
           min={0}
           max={100}

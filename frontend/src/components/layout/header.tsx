@@ -31,6 +31,19 @@ export function Header({ title, subtitle, actions }: HeaderProps) {
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
+  // Close dropdown on Escape
+  useEffect(() => {
+    if (!profileOpen) return;
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setProfileOpen(false);
+      }
+    };
+    document.addEventListener('keydown', handler);
+    return () => document.removeEventListener('keydown', handler);
+  }, [profileOpen]);
+
   const handleLogout = () => {
     logoutAndRedirect();
   };
@@ -41,10 +54,11 @@ export function Header({ title, subtitle, actions }: HeaderProps) {
           with the profile icon, so no blank strip is reserved beside content. */}
       <button
         onClick={() => setMobileNavOpen(true)}
-        className="-ml-2 mr-1 shrink-0 rounded-lg p-2 text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 focus-visible:bg-gray-100 lg:hidden"
+        className="-ml-2 mr-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 focus-visible:bg-gray-100 lg:hidden"
         aria-label="Open menu"
+        aria-haspopup="dialog"
       >
-        <Menu size={20} />
+        <Menu size={20} aria-hidden="true" />
       </button>
       {/* Titles are hidden on mobile — long school/form names wrap and crowd
           the compact header row. */}
@@ -63,19 +77,25 @@ export function Header({ title, subtitle, actions }: HeaderProps) {
       </div>
       <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 sm:gap-4">
         {actions}
-        <button className="relative rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600">
-          <Bell size={20} />
+        <button
+          className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+          aria-label="Notifications (not yet available)"
+        >
+          <Bell size={20} aria-hidden="true" />
         </button>
         {/* Profile Dropdown */}
         <div className="relative" ref={dropdownRef}>
           <button
             onClick={() => setProfileOpen(!profileOpen)}
-            className="flex items-center gap-2 rounded-lg p-1 transition-colors hover:bg-gray-100"
+            aria-label={`Profile menu for ${user?.firstName ?? 'user'}`}
+            aria-haspopup="menu"
+            aria-expanded={profileOpen}
+            className="flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-lg px-1 transition-colors hover:bg-gray-100"
           >
             {user?.profilePicture ? (
               <Image
                 src={resolveAssetUrl(user.profilePicture)}
-                alt="Profile"
+                alt=""
                 width={32}
                 height={32}
                 unoptimized

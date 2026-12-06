@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo, useId } from 'react';
 import {
   GraduationCap, School, MapPin, Save, Trash2, AlertCircle, CheckCircle2, PlusCircle,
 } from 'lucide-react';
@@ -97,6 +97,7 @@ interface Props { schoolId: string }
 
 export function StudentsPerformanceForm({ schoolId }: Props) {
   const YEARS = useAcademicYearOptions();
+  const uid = useId();
   const canEditSubmitted = useAuthStore((s) => s.hasPermission('data-collection-edit', 'update'));
   const canDeleteSubmitted = useAuthStore((s) => s.hasPermission('data-collection', 'delete', 'students-performance'));
   const [school, setSchool] = useState<DcSchool | null>(null);
@@ -325,10 +326,11 @@ export function StudentsPerformanceForm({ schoolId }: Props) {
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
                 <div>
-                  <Label className="mb-1.5 block text-sm font-medium text-gray-700">
+                  <Label htmlFor={`${uid}-academicYear`} className="mb-1.5 block text-sm font-medium text-gray-700">
                     Academic Year <span className="text-red-500">*</span>
                   </Label>
                   <select
+                    id={`${uid}-academicYear`}
                     value={form.academicYear}
                     onChange={(e) => { set('academicYear', e.target.value); set('grade', ''); set('examName', ''); }}
                     className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-teal-400 focus:border-teal-400"
@@ -339,10 +341,11 @@ export function StudentsPerformanceForm({ schoolId }: Props) {
                 </div>
 
                 <div>
-                  <Label className="mb-1.5 block text-sm font-medium text-gray-700">
+                  <Label htmlFor={`${uid}-grade`} className="mb-1.5 block text-sm font-medium text-gray-700">
                     Grade <span className="text-red-500">*</span>
                   </Label>
                   <select
+                    id={`${uid}-grade`}
                     value={form.grade}
                     onChange={(e) => set('grade', e.target.value)}
                     disabled={!form.academicYear}
@@ -354,10 +357,11 @@ export function StudentsPerformanceForm({ schoolId }: Props) {
                 </div>
 
                 <div>
-                  <Label className="mb-1.5 block text-sm font-medium text-gray-700">
+                  <Label htmlFor={`${uid}-numberOfStudents`} className="mb-1.5 block text-sm font-medium text-gray-700">
                     Number of Students
                   </Label>
                   <Input
+                    id={`${uid}-numberOfStudents`}
                     type="number"
                     min={0}
                     disabled={!form.academicYear || !form.grade}
@@ -369,10 +373,11 @@ export function StudentsPerformanceForm({ schoolId }: Props) {
                 </div>
 
                 <div>
-                  <Label className="mb-1.5 block text-sm font-medium text-gray-700">
+                  <Label htmlFor={`${uid}-examName`} className="mb-1.5 block text-sm font-medium text-gray-700">
                     Exam Name <span className="text-red-500">*</span>
                   </Label>
                   <select
+                    id={`${uid}-examName`}
                     value={form.examName}
                     onChange={(e) => set('examName', e.target.value)}
                     disabled={!form.academicYear || !form.grade}
@@ -384,10 +389,11 @@ export function StudentsPerformanceForm({ schoolId }: Props) {
                 </div>
 
                 <div>
-                  <Label className="mb-1.5 block text-sm font-medium text-gray-700">
+                  <Label htmlFor={`${uid}-studentsAppearedPercent`} className="mb-1.5 block text-sm font-medium text-gray-700">
                     Students Appeared in the Exam (Number)
                   </Label>
                   <Input
+                    id={`${uid}-studentsAppearedPercent`}
                     type="number"
                     min={0}
                     disabled={inputsDisabled}
@@ -406,8 +412,9 @@ export function StudentsPerformanceForm({ schoolId }: Props) {
                 <div className={`grid gap-3 ${isAcademy ? 'sm:grid-cols-4' : 'sm:grid-cols-4 lg:grid-cols-7'}`}>
                   {activeGradeFields.map(({ key, label }) => (
                     <div key={key}>
-                      <Label className="mb-1 block text-xs text-gray-500">{label}</Label>
+                      <Label htmlFor={`${uid}-${key}`} className="mb-1 block text-xs text-gray-500">{label}</Label>
                       <Input
+                        id={`${uid}-${key}`}
                         type="number"
                         min={0}
                         disabled={inputsDisabled}
@@ -441,8 +448,9 @@ export function StudentsPerformanceForm({ schoolId }: Props) {
                   <div className="grid gap-3 sm:grid-cols-3">
                     {PROGRESS_FIELDS.map(({ key, label }) => (
                       <div key={key}>
-                        <Label className="mb-1 block text-xs text-gray-500">{label}</Label>
+                        <Label htmlFor={`${uid}-${key}`} className="mb-1 block text-xs text-gray-500">{label}</Label>
                         <Input
+                          id={`${uid}-${key}`}
                           type="number"
                           min={0}
                           disabled={inputsDisabled}
@@ -467,7 +475,7 @@ export function StudentsPerformanceForm({ schoolId }: Props) {
                 {editingId ? (
                   <>
                     <Button type="submit" disabled={saving || inputsDisabled} className="gap-2">
-                      <Save size={15} />
+                      <Save size={15} aria-hidden="true" />
                       {saving ? 'Saving…' : 'Update Record'}
                     </Button>
                     <Button type="button" variant="outline" onClick={resetForm}>Cancel</Button>
@@ -569,9 +577,10 @@ export function StudentsPerformanceForm({ schoolId }: Props) {
                     if (!canDeleteSubmitted) { showToast('error', 'You do not have permission to delete submitted data'); return; }
                     handleDelete(rec.id);
                   }}
-                  className="h-6 px-2 text-red-500 hover:text-red-700 hover:bg-red-50"
+                  aria-label="Delete record"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-red-500 hover:text-red-700 hover:bg-red-50"
                 >
-                  <Trash2 size={12} />
+                  <Trash2 size={12} aria-hidden="true" />
                 </Button>
               </div>
             )}

@@ -76,8 +76,8 @@ export default function TeachersSubPage() {
     return (
       <>
         <Header title="Teachers Information" />
-        <div className="flex items-center justify-center py-32">
-          <div className="h-12 w-12 animate-spin rounded-full border-4 border-pink-200 border-t-pink-600" />
+        <div role="status" aria-live="polite" className="flex items-center justify-center py-32">
+          <div aria-hidden="true" className="h-12 w-12 animate-spin rounded-full border-4 border-pink-200 border-t-pink-600" />
         </div>
       </>
     );
@@ -101,7 +101,7 @@ export default function TeachersSubPage() {
         subtitle={school.name}
         actions={
           <Button variant="outline" onClick={() => router.push(`/data-collection/schools/${id}`)}>
-            <ArrowLeft size={16} className="mr-1.5" />
+            <ArrowLeft size={16} aria-hidden="true" className="mr-1.5" />
             <span className="hidden sm:inline">Back to Dashboard</span>
           </Button>
         }
@@ -187,7 +187,7 @@ export default function TeachersSubPage() {
                   : 'border-gray-200 text-gray-500 hover:border-pink-300 hover:bg-pink-50/40 hover:text-pink-600'
               }`}
             >
-              {showIndividual ? <><X size={16} /> Hide</> : <><TableProperties size={16} /> View Responses</>}
+              {showIndividual ? <><X size={16} aria-hidden="true" /> Hide</> : <><TableProperties size={16} aria-hidden="true" /> View Responses</>}
             </button>
           </div>
 
@@ -200,12 +200,12 @@ export default function TeachersSubPage() {
                   <span className="rounded-full bg-pink-100 px-2 py-0.5 text-xs font-bold text-pink-700">{individualRecords.length}</span>
                 </div>
                 <Button variant="outline" size="sm" onClick={loadIndividual} disabled={loadingIndividual} className="gap-1.5 text-xs">
-                  <RefreshCw size={13} className={loadingIndividual ? 'animate-spin' : ''} /> Refresh
+                  <RefreshCw size={13} aria-hidden="true" className={loadingIndividual ? 'animate-spin' : ''} /> Refresh
                 </Button>
               </div>
               {loadingIndividual ? (
-                <div className="flex items-center justify-center py-12">
-                  <div className="h-8 w-8 animate-spin rounded-full border-4 border-pink-200 border-t-pink-600" />
+                <div role="status" aria-live="polite" className="flex items-center justify-center py-12">
+                  <div aria-hidden="true" className="h-8 w-8 animate-spin rounded-full border-4 border-pink-200 border-t-pink-600" />
                 </div>
               ) : individualRecords.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12 text-gray-400">
@@ -217,18 +217,18 @@ export default function TeachersSubPage() {
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-gray-100 bg-gray-50/70">
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">#</th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Name</th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Designation</th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Gender</th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Qualification</th>
-                        <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Exp. (Yrs)</th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Subjects</th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Training</th>
-                        <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">
-                          <span className="flex items-center justify-end gap-1"><TrendingUp size={12} /> Score</span>
+                        <th scope="col" className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">#</th>
+                        <th scope="col" className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Name</th>
+                        <th scope="col" className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Designation</th>
+                        <th scope="col" className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Gender</th>
+                        <th scope="col" className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Qualification</th>
+                        <th scope="col" className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Exp. (Yrs)</th>
+                        <th scope="col" className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Subjects</th>
+                        <th scope="col" className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Training</th>
+                        <th scope="col" className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">
+                          <span className="flex items-center justify-end gap-1"><TrendingUp size={12} aria-hidden="true" /> Score</span>
                         </th>
-                        <th className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Added At</th>
+                        <th scope="col" className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Added At</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
@@ -238,8 +238,8 @@ export default function TeachersSubPage() {
                           <td className="px-4 py-3 font-semibold text-gray-900 whitespace-nowrap">{r.name}</td>
                           <td className="px-4 py-3">
                             <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                              r.designation === 'Head Teacher' ? 'bg-purple-100 text-purple-700' :
-                              r.designation === 'Assistant Head Teacher' ? 'bg-indigo-100 text-indigo-700' :
+                              r.designation === 'Head Teacher' ? 'bg-brand-100 text-brand-700' :
+                              r.designation === 'Assistant Head Teacher' ? 'bg-brand-100 text-brand-700' :
                               r.designation === 'Teacher' ? 'bg-blue-100 text-blue-700' :
                               'bg-gray-100 text-gray-700'
                             }`}>{r.designation}</span>
@@ -303,7 +303,7 @@ export default function TeachersSubPage() {
                   : 'border-gray-200 text-gray-500 hover:border-rose-300 hover:bg-rose-50/40 hover:text-rose-600'
               }`}
             >
-              {showDev ? <><X size={16} /> Hide</> : <><TableProperties size={16} /> View Responses</>}
+              {showDev ? <><X size={16} aria-hidden="true" /> Hide</> : <><TableProperties size={16} aria-hidden="true" /> View Responses</>}
             </button>
           </div>
 
@@ -316,12 +316,12 @@ export default function TeachersSubPage() {
                   <span className="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-bold text-rose-700">{devRecords.length}</span>
                 </div>
                 <Button variant="outline" size="sm" onClick={loadDev} disabled={loadingDev} className="gap-1.5 text-xs">
-                  <RefreshCw size={13} className={loadingDev ? 'animate-spin' : ''} /> Refresh
+                  <RefreshCw size={13} aria-hidden="true" className={loadingDev ? 'animate-spin' : ''} /> Refresh
                 </Button>
               </div>
               {loadingDev ? (
-                <div className="flex items-center justify-center py-12">
-                  <div className="h-8 w-8 animate-spin rounded-full border-4 border-rose-200 border-t-rose-600" />
+                <div role="status" aria-live="polite" className="flex items-center justify-center py-12">
+                  <div aria-hidden="true" className="h-8 w-8 animate-spin rounded-full border-4 border-rose-200 border-t-rose-600" />
                 </div>
               ) : devRecords.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12 text-gray-400">
@@ -333,16 +333,16 @@ export default function TeachersSubPage() {
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-gray-100 bg-gray-50/70">
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Month</th>
-                        <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Online Ref.</th>
-                        <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Offline Ref.</th>
-                        <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Dev. Forum</th>
-                        <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Basic Train.</th>
-                        <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Subject Train.</th>
-                        <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Leadership</th>
-                        <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Others</th>
-                        <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Total</th>
-                        <th className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Updated At</th>
+                        <th scope="col" className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Month</th>
+                        <th scope="col" className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Online Ref.</th>
+                        <th scope="col" className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Offline Ref.</th>
+                        <th scope="col" className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Dev. Forum</th>
+                        <th scope="col" className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Basic Train.</th>
+                        <th scope="col" className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Subject Train.</th>
+                        <th scope="col" className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Leadership</th>
+                        <th scope="col" className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Others</th>
+                        <th scope="col" className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Total</th>
+                        <th scope="col" className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Updated At</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">

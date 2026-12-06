@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useId } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Save, CheckCircle2, AlertCircle, Users, School, MapPin,
@@ -126,6 +126,7 @@ function MultiSelect({ options, selected, onChange, otherValue, onOtherChange, l
         <Input
           value={otherValue}
           onChange={(e) => onOtherChange(e.target.value)}
+          aria-label={`Specify other ${label.toLowerCase()}`}
           placeholder={`Specify other ${label.toLowerCase()}...`}
           className="mt-1 h-8 text-sm"
         />
@@ -136,6 +137,7 @@ function MultiSelect({ options, selected, onChange, otherValue, onOtherChange, l
 
 /* ─── Main Component ────────────────────────────────────── */
 export function TeachersInfoForm({ schoolId }: Props) {
+  const uid = useId();
   const YEARS = useAcademicYearOptions();
   const router = useRouter();
   const canDeleteSubmitted = useAuthStore((s) => s.hasPermission('data-collection', 'delete', 'teachers-individual'));
@@ -386,8 +388,8 @@ export function TeachersInfoForm({ schoolId }: Props) {
     { key: 'name', header: 'Name', sortable: true, render: (r) => <span className="font-semibold text-gray-900 whitespace-nowrap">{r.name}</span> },
     { key: 'designation', header: 'Designation', render: (r) => (
       <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-        r.designation === 'Head Teacher' ? 'bg-purple-100 text-purple-700'
-        : r.designation === 'Assistant Head Teacher' ? 'bg-indigo-100 text-indigo-700'
+        r.designation === 'Head Teacher' ? 'bg-brand-100 text-brand-700'
+        : r.designation === 'Assistant Head Teacher' ? 'bg-brand-100 text-brand-700'
         : r.designation === 'Teacher' ? 'bg-blue-100 text-blue-700'
         : 'bg-gray-100 text-gray-700'
       }`}>{r.designation}</span>
@@ -444,8 +446,8 @@ export function TeachersInfoForm({ schoolId }: Props) {
             ? <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-600" />
             : <AlertCircle size={18} className="mt-0.5 shrink-0 text-red-600" />}
           <p className="flex-1 text-sm font-medium">{toast.msg}</p>
-          <button type="button" onClick={() => setToast(null)} className="shrink-0 opacity-60 hover:opacity-100">
-            <X size={15} />
+          <button type="button" onClick={() => setToast(null)} aria-label="Dismiss notification" className="inline-flex h-11 w-11 items-center justify-center rounded-lg shrink-0 opacity-60 hover:opacity-100">
+            <X size={15} aria-hidden="true" />
           </button>
         </div>
       )}
@@ -499,7 +501,7 @@ export function TeachersInfoForm({ schoolId }: Props) {
               </CardTitle>
               {editingId && (
                 <Button variant="outline" size="sm" onClick={handleCancelEdit} className="gap-1.5">
-                  <X size={14} /> Cancel Edit
+                  <X size={14} aria-hidden="true" /> Cancel Edit
                 </Button>
               )}
             </div>
@@ -516,11 +518,12 @@ export function TeachersInfoForm({ schoolId }: Props) {
             {/* Row 1: Academic Year, Name & Designation */}
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
-                <Label className="mb-1.5 block text-xs font-medium text-gray-600">
+                <Label htmlFor={`${uid}-academicYear`} className="mb-1.5 block text-xs font-medium text-gray-600">
                   Academic Year <span className="text-red-500">*</span>
                 </Label>
                 <div className="relative">
                   <select
+                    id={`${uid}-academicYear`}
                     value={form.academicYear}
                     onChange={(e) => setField('academicYear', e.target.value)}
                     className={`w-full appearance-none rounded-lg border bg-white px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-pink-300 ${fieldErrors.academicYear ? 'border-red-400' : 'border-gray-200'}`}
@@ -533,10 +536,11 @@ export function TeachersInfoForm({ schoolId }: Props) {
                 {fieldErrors.academicYear && <p className="mt-1 text-xs text-red-500">{fieldErrors.academicYear}</p>}
               </div>
               <div>
-                <Label className="mb-1.5 block text-xs font-medium text-gray-600">
+                <Label htmlFor={`${uid}-name`} className="mb-1.5 block text-xs font-medium text-gray-600">
                   Name of Teacher <span className="text-red-500">*</span>
                 </Label>
                 <Input
+                  id={`${uid}-name`}
                   value={form.name}
                   onChange={(e) => setField('name', e.target.value)}
                   placeholder="Full name"
@@ -545,11 +549,12 @@ export function TeachersInfoForm({ schoolId }: Props) {
                 {fieldErrors.name && <p className="mt-1 text-xs text-red-500">{fieldErrors.name}</p>}
               </div>
               <div>
-                <Label className="mb-1.5 block text-xs font-medium text-gray-600">
+                <Label htmlFor={`${uid}-designation`} className="mb-1.5 block text-xs font-medium text-gray-600">
                   Designation <span className="text-red-500">*</span>
                 </Label>
                 <div className="relative">
                   <select
+                    id={`${uid}-designation`}
                     value={form.designation}
                     onChange={(e) => setField('designation', e.target.value)}
                     className={`w-full appearance-none rounded-lg border bg-white px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-pink-300 ${fieldErrors.designation ? 'border-red-400' : 'border-gray-200'}`}
@@ -587,11 +592,12 @@ export function TeachersInfoForm({ schoolId }: Props) {
                 {fieldErrors.gender && <p className="mt-1 text-xs text-red-500">{fieldErrors.gender}</p>}
               </div>
               <div>
-                <Label className="mb-1.5 block text-xs font-medium text-gray-600">
+                <Label htmlFor={`${uid}-qualification`} className="mb-1.5 block text-xs font-medium text-gray-600">
                   Educational Qualification <span className="text-red-500">*</span>
                 </Label>
                 <div className="relative">
                   <select
+                    id={`${uid}-qualification`}
                     value={form.educationalQualification}
                     onChange={(e) => setField('educationalQualification', e.target.value)}
                     className={`w-full appearance-none rounded-lg border bg-white px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-pink-300 ${fieldErrors.educationalQualification ? 'border-red-400' : 'border-gray-200'}`}
@@ -608,10 +614,11 @@ export function TeachersInfoForm({ schoolId }: Props) {
             {/* Row 3: Experience & Assessment Score */}
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <Label className="mb-1.5 block text-xs font-medium text-gray-600">
+                <Label htmlFor={`${uid}-experienceYears`} className="mb-1.5 block text-xs font-medium text-gray-600">
                   Work Experience in BRAC School (Years)
                 </Label>
                 <Input
+                  id={`${uid}-experienceYears`}
                   type="number"
                   min={0}
                   step={0.5}
@@ -621,10 +628,11 @@ export function TeachersInfoForm({ schoolId }: Props) {
                 />
               </div>
               <div>
-                <Label className="mb-1.5 block text-xs font-medium text-gray-600">
+                <Label htmlFor={`${uid}-assessmentScore`} className="mb-1.5 block text-xs font-medium text-gray-600">
                   Score in Teachers&apos; Assessment (0–100)
                 </Label>
                 <Input
+                  id={`${uid}-assessmentScore`}
                   type="number"
                   min={0}
                   max={100}
@@ -640,20 +648,22 @@ export function TeachersInfoForm({ schoolId }: Props) {
             {/* Row 4: Joining Date & Phone Number */}
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <Label className="mb-1.5 block text-xs font-medium text-gray-600">
+                <Label htmlFor={`${uid}-joiningDate`} className="mb-1.5 block text-xs font-medium text-gray-600">
                   Joining Date
                 </Label>
                 <DateInput
+                  id={`${uid}-joiningDate`}
                   value={form.joiningDate}
                   onChange={(v) => setField('joiningDate', v)}
                   max={new Date().toISOString().split('T')[0]}
                 />
               </div>
               <div>
-                <Label className="mb-1.5 block text-xs font-medium text-gray-600">
+                <Label htmlFor={`${uid}-phone`} className="mb-1.5 block text-xs font-medium text-gray-600">
                   Phone Number
                 </Label>
                 <Input
+                  id={`${uid}-phone`}
                   type="tel"
                   value={form.phone}
                   onChange={(e) => setField('phone', e.target.value)}
@@ -667,10 +677,11 @@ export function TeachersInfoForm({ schoolId }: Props) {
             {/* Separation Details */}
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <Label className="mb-1.5 block text-xs font-medium text-gray-600">
+                <Label htmlFor={`${uid}-lastWorkingDay`} className="mb-1.5 block text-xs font-medium text-gray-600">
                   Last Working Day
                 </Label>
                 <DateInput
+                  id={`${uid}-lastWorkingDay`}
                   value={form.lastWorkingDay}
                   onChange={(v) => setField('lastWorkingDay', v)}
                   className={fieldErrors.lastWorkingDay ? 'border-red-400' : ''}
@@ -678,11 +689,12 @@ export function TeachersInfoForm({ schoolId }: Props) {
                 {fieldErrors.lastWorkingDay && <p className="mt-1 text-xs text-red-500">{fieldErrors.lastWorkingDay}</p>}
               </div>
               <div>
-                <Label className="mb-1.5 block text-xs font-medium text-gray-600">
+                <Label htmlFor={`${uid}-separationType`} className="mb-1.5 block text-xs font-medium text-gray-600">
                   Separation Type
                 </Label>
                 <div className="relative">
                   <select
+                    id={`${uid}-separationType`}
                     value={form.separationType}
                     onChange={(e) => {
                       setField('separationType', e.target.value);
@@ -706,10 +718,11 @@ export function TeachersInfoForm({ schoolId }: Props) {
             {form.separationType && (
               <div className="space-y-4 rounded-xl border border-amber-200 bg-amber-50/60 p-4">
                 <div>
-                  <Label className="mb-1.5 block text-xs font-medium text-gray-600">
+                  <Label htmlFor={`${uid}-separationReason`} className="mb-1.5 block text-xs font-medium text-gray-600">
                     Reason of Separation <span className="text-red-500">*</span>
                   </Label>
                   <Input
+                    id={`${uid}-separationReason`}
                     value={form.separationReason}
                     onChange={(e) => setField('separationReason', e.target.value)}
                     placeholder={`Reason for ${form.separationType}...`}
@@ -719,10 +732,11 @@ export function TeachersInfoForm({ schoolId }: Props) {
                   {fieldErrors.separationReason && <p className="mt-1 text-xs text-red-500">{fieldErrors.separationReason}</p>}
                 </div>
                 <div>
-                  <Label className="mb-1.5 block text-xs font-medium text-gray-600">
+                  <Label htmlFor={`${uid}-separationNote`} className="mb-1.5 block text-xs font-medium text-gray-600">
                     Note <span className="text-red-500">*</span>
                   </Label>
                   <textarea
+                    id={`${uid}-separationNote`}
                     value={form.separationNote}
                     onChange={(e) => setField('separationNote', e.target.value)}
                     placeholder="Detailed note about the separation..."
@@ -810,10 +824,11 @@ export function TeachersInfoForm({ schoolId }: Props) {
             <button
               type="button"
               onClick={() => handleEdit(r)}
-              className="rounded-lg p-1.5 text-gray-400 hover:bg-pink-50 hover:text-pink-600 transition-colors"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-400 hover:bg-pink-50 hover:text-pink-600 transition-colors"
               title="Edit"
+              aria-label="Edit"
             >
-              <Pencil size={14} />
+              <Pencil size={14} aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -822,11 +837,12 @@ export function TeachersInfoForm({ schoolId }: Props) {
                 handleDelete(r.id, r.name);
               }}
               disabled={deletingId === r.id}
-              className="rounded-lg p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600 transition-colors disabled:opacity-50"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-400 hover:bg-red-50 hover:text-red-600 transition-colors disabled:opacity-50"
+              aria-label="Delete teacher record"
             >
               {deletingId === r.id
-                ? <RefreshCw size={14} className="animate-spin" />
-                : <Trash2 size={14} />}
+                ? <RefreshCw size={14} className="animate-spin" aria-hidden="true" />
+                : <Trash2 size={14} aria-hidden="true" />}
             </button>
           </div>
         )}

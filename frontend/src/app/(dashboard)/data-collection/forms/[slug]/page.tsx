@@ -158,7 +158,7 @@ const FORM_CONFIGS: Record<string, FormConfig> = {
   'students-information': {
     title: "Students' Information",
     description: 'Student enrollment, attendance and demographic data',
-    color: 'from-violet-500 to-violet-600',
+    color: 'from-brand-500 to-brand-600',
     sections: [
       {
         heading: 'Enrollment Data',
@@ -327,7 +327,7 @@ const FORM_CONFIGS: Record<string, FormConfig> = {
   'pedagogical-achievements': {
     title: "School's Pedagogical Achievements",
     description: 'Academic results, pass rates and merit achievements',
-    color: 'from-indigo-500 to-indigo-600',
+    color: 'from-brand-500 to-brand-600',
     sections: [
       {
         heading: 'Board Exam Results',
@@ -355,7 +355,7 @@ const FORM_CONFIGS: Record<string, FormConfig> = {
   'co-curricular-activities': {
     title: 'Participation in Co-curricular Activities',
     description: 'Sports, cultural events, competitions and extracurricular achievements',
-    color: 'from-purple-500 to-purple-600',
+    color: 'from-brand-500 to-brand-600',
     sections: [
       {
         heading: 'Sports Activities',
@@ -453,15 +453,15 @@ export default function DemoFormPage() {
           subtitle={subtitle}
           actions={
             <Button variant="outline" onClick={() => router.back()}>
-              <ArrowLeft size={16} className="mr-1.5" />
+              <ArrowLeft size={16} aria-hidden="true" className="mr-1.5" />
               <span className="hidden sm:inline">Back</span>
             </Button>
           }
         />
         <div className="p-4 sm:p-6 lg:p-8">
           <Suspense fallback={
-            <div className="flex items-center justify-center py-32">
-              <div className="h-12 w-12 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
+            <div role="status" aria-live="polite" className="flex items-center justify-center py-32">
+              <div aria-hidden="true" className="h-12 w-12 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
             </div>
           }>
             <FormComponent schoolId={schoolId ?? ''} {...extraProps} />
@@ -481,7 +481,7 @@ export default function DemoFormPage() {
         <div className="flex flex-col items-center justify-center py-32 gap-4">
           <p className="text-gray-500">The requested form could not be found.</p>
           <Button variant="outline" onClick={() => router.back()}>
-            <ArrowLeft size={16} className="mr-1.5" /> Go Back
+            <ArrowLeft size={16} aria-hidden="true" className="mr-1.5" /> Go Back
           </Button>
         </div>
       </>
@@ -508,7 +508,7 @@ export default function DemoFormPage() {
         subtitle="Demo Form — Content will be updated later"
         actions={
           <Button variant="outline" onClick={() => router.back()}>
-            <ArrowLeft size={16} className="mr-1.5" />
+            <ArrowLeft size={16} aria-hidden="true" className="mr-1.5" />
             <span className="hidden sm:inline">Back</span>
           </Button>
         }
@@ -609,7 +609,7 @@ export default function DemoFormPage() {
                   </>
                 ) : (
                   <>
-                    <Save size={16} className="mr-1.5" />
+                    <Save size={16} aria-hidden="true" className="mr-1.5" />
                     Submit Form
                   </>
                 )}

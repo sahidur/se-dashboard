@@ -71,7 +71,7 @@ export default function MonitoringDetailPage() {
   };
 
   if (loading) {
-    return (<div><Header title="Monitoring Feedback" /><div className="p-16 text-center text-sm text-gray-400">Loading…</div></div>);
+    return (<div><Header title="Monitoring Feedback" /><div className="p-16 text-center text-sm text-gray-400" role="status" aria-live="polite">Loading…</div></div>);
   }
   if (notFound || !submission) {
     return (
@@ -116,16 +116,16 @@ export default function MonitoringDetailPage() {
         actions={
           <div className="flex flex-wrap items-center justify-end gap-2">
             <Link href="/school-monitoring/feedback">
-              <Button variant="outline" size="sm" className="h-9"><ChevronLeft className="mr-1 h-4 w-4" /> Back</Button>
+              <Button variant="outline" size="sm" className="h-9"><ChevronLeft className="mr-1 h-4 w-4" aria-hidden="true" /> Back</Button>
             </Link>
             {canEdit && (
               <Button variant="outline" size="sm" className="h-9" onClick={() => setEditing(true)}>
-                <Pencil className="mr-1.5 h-4 w-4" /> Edit
+                <Pencil className="mr-1.5 h-4 w-4" aria-hidden="true" /> Edit
               </Button>
             )}
             {canDelete && (
               <Button variant="destructive" size="sm" className="h-9" onClick={() => setConfirmDelete(true)}>
-                <Trash2 className="mr-1.5 h-4 w-4" /> Delete
+                <Trash2 className="mr-1.5 h-4 w-4" aria-hidden="true" /> Delete
               </Button>
             )}
           </div>
@@ -165,7 +165,7 @@ export default function MonitoringDetailPage() {
         <aside className="min-w-0 lg:sticky lg:top-20 lg:self-start">
           <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
             <div className="mb-3 flex items-center gap-2">
-              <History className="h-4 w-4 text-brand-600" />
+              <History className="h-4 w-4 text-brand-600" aria-hidden="true" />
               <h3 className="text-sm font-semibold text-gray-900">Feedback history</h3>
               <span className="ml-auto rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-500">{history.length}</span>
             </div>
@@ -198,7 +198,7 @@ export default function MonitoringDetailPage() {
       <Modal isOpen={confirmDelete} onClose={() => setConfirmDelete(false)} title="Delete feedback" size="sm">
         <div className="space-y-4">
           <div className="flex items-start gap-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
             <p>This will remove this monitoring feedback from the list. This action cannot be undone from the app.</p>
           </div>
           <div className="flex justify-end gap-2">

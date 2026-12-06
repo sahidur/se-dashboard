@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useId } from 'react';
 import {
   Award, School, MapPin, Save, Trash2, AlertCircle, CheckCircle2, PlusCircle,
 } from 'lucide-react';
@@ -49,6 +49,7 @@ interface Props { schoolId: string }
 
 export function EventParticipationForm({ schoolId }: Props) {
   const YEARS = useAcademicYearOptions();
+  const uid = useId();
   const canEditSubmitted = useAuthStore((s) => s.hasPermission('data-collection-edit', 'update'));
   const canDeleteSubmitted = useAuthStore((s) => s.hasPermission('data-collection', 'delete', 'event-participation'));
   const [school, setSchool] = useState<DcSchool | null>(null);
@@ -250,10 +251,11 @@ export function EventParticipationForm({ schoolId }: Props) {
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="grid gap-4 sm:grid-cols-3">
                 <div>
-                  <Label className="mb-1.5 block text-sm font-medium text-gray-700">
+                  <Label htmlFor={`${uid}-academicYear`} className="mb-1.5 block text-sm font-medium text-gray-700">
                     Academic Year <span className="text-red-500">*</span>
                   </Label>
                   <select
+                    id={`${uid}-academicYear`}
                     value={form.academicYear}
                     onChange={(e) => { set('academicYear', e.target.value); set('eventName', ''); set('awardLevel', ''); }}
                     className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-rose-400 focus:border-rose-400"
@@ -264,10 +266,11 @@ export function EventParticipationForm({ schoolId }: Props) {
                 </div>
 
                 <div>
-                  <Label className="mb-1.5 block text-sm font-medium text-gray-700">
+                  <Label htmlFor={`${uid}-eventName`} className="mb-1.5 block text-sm font-medium text-gray-700">
                     Name of Event <span className="text-red-500">*</span>
                   </Label>
                   <select
+                    id={`${uid}-eventName`}
                     value={form.eventName}
                     onChange={(e) => set('eventName', e.target.value)}
                     disabled={fieldsDisabled}
@@ -279,10 +282,11 @@ export function EventParticipationForm({ schoolId }: Props) {
                 </div>
 
                 <div>
-                  <Label className="mb-1.5 block text-sm font-medium text-gray-700">
+                  <Label htmlFor={`${uid}-awardLevel`} className="mb-1.5 block text-sm font-medium text-gray-700">
                     Award Achieved <span className="text-red-500">*</span>
                   </Label>
                   <select
+                    id={`${uid}-awardLevel`}
                     value={form.awardLevel}
                     onChange={(e) => set('awardLevel', e.target.value)}
                     disabled={fieldsDisabled}
@@ -298,16 +302,16 @@ export function EventParticipationForm({ schoolId }: Props) {
                 <p className="mb-3 text-sm font-medium text-gray-700">No. of Students Awarded</p>
                 <div className="grid gap-3 sm:grid-cols-4">
                   <div>
-                    <Label className="mb-1 block text-xs text-gray-500">Male</Label>
-                    <Input type="number" min={0} disabled={fieldsDisabled} value={form.maleAwarded} onChange={(e) => set('maleAwarded', e.target.value)} placeholder="0" className="h-9 text-sm disabled:opacity-50 disabled:cursor-not-allowed" />
+                    <Label htmlFor={`${uid}-maleAwarded`} className="mb-1 block text-xs text-gray-500">Male</Label>
+                    <Input id={`${uid}-maleAwarded`} type="number" min={0} disabled={fieldsDisabled} value={form.maleAwarded} onChange={(e) => set('maleAwarded', e.target.value)} placeholder="0" className="h-9 text-sm disabled:opacity-50 disabled:cursor-not-allowed" />
                   </div>
                   <div>
-                    <Label className="mb-1 block text-xs text-gray-500">Female</Label>
-                    <Input type="number" min={0} disabled={fieldsDisabled} value={form.femaleAwarded} onChange={(e) => set('femaleAwarded', e.target.value)} placeholder="0" className="h-9 text-sm disabled:opacity-50 disabled:cursor-not-allowed" />
+                    <Label htmlFor={`${uid}-femaleAwarded`} className="mb-1 block text-xs text-gray-500">Female</Label>
+                    <Input id={`${uid}-femaleAwarded`} type="number" min={0} disabled={fieldsDisabled} value={form.femaleAwarded} onChange={(e) => set('femaleAwarded', e.target.value)} placeholder="0" className="h-9 text-sm disabled:opacity-50 disabled:cursor-not-allowed" />
                   </div>
                   <div>
-                    <Label className="mb-1 block text-xs text-gray-500">Others</Label>
-                    <Input type="number" min={0} disabled={fieldsDisabled} value={form.othersAwarded} onChange={(e) => set('othersAwarded', e.target.value)} placeholder="0" className="h-9 text-sm disabled:opacity-50 disabled:cursor-not-allowed" />
+                    <Label htmlFor={`${uid}-othersAwarded`} className="mb-1 block text-xs text-gray-500">Others</Label>
+                    <Input id={`${uid}-othersAwarded`} type="number" min={0} disabled={fieldsDisabled} value={form.othersAwarded} onChange={(e) => set('othersAwarded', e.target.value)} placeholder="0" className="h-9 text-sm disabled:opacity-50 disabled:cursor-not-allowed" />
                   </div>
                   <div>
                     <Label className="mb-1 block text-xs text-gray-500">Total</Label>
@@ -328,7 +332,7 @@ export function EventParticipationForm({ schoolId }: Props) {
                 {editingId ? (
                   <>
                     <Button type="submit" disabled={saving || fieldsDisabled} className="gap-2">
-                      <Save size={15} />
+                      <Save size={15} aria-hidden="true" />
                       {saving ? 'Saving…' : 'Update Record'}
                     </Button>
                     <Button type="button" variant="outline" onClick={resetForm}>Cancel</Button>
@@ -390,9 +394,10 @@ export function EventParticipationForm({ schoolId }: Props) {
                   if (!canDeleteSubmitted) { showToast('error', 'You do not have permission to delete submitted data'); return; }
                   handleDelete(rec.id);
                 }}
-                className="h-6 px-2 text-red-500 hover:text-red-700 hover:bg-red-50"
+                aria-label="Delete record"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-red-500 hover:text-red-700 hover:bg-red-50"
               >
-                <Trash2 size={12} />
+                <Trash2 size={12} aria-hidden="true" />
               </Button>
             </div>
           )}

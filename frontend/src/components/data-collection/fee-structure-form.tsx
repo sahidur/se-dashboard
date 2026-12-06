@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useId } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Save, CheckCircle2, AlertCircle, BookOpen, School,
@@ -91,6 +91,7 @@ const gradeRank = (g: string) => {
 
 export function FeeStructureForm({ schoolId }: Props) {
   const YEARS = useAcademicYearOptions();
+  const uid = useId();
   const router = useRouter();
   const { hasPermission } = useAuthStore();
   const [school, setSchool] = useState<DcSchool | null>(null);
@@ -309,8 +310,8 @@ export function FeeStructureForm({ schoolId }: Props) {
 
   if (!school) {
     return (
-      <div className="flex items-center justify-center py-32">
-        <div className="h-12 w-12 animate-spin rounded-full border-4 border-amber-200 border-t-amber-600" />
+      <div role="status" aria-live="polite" className="flex items-center justify-center py-32">
+        <div aria-hidden="true" className="h-12 w-12 animate-spin rounded-full border-4 border-amber-200 border-t-amber-600" />
       </div>
     );
   }
@@ -329,8 +330,8 @@ export function FeeStructureForm({ schoolId }: Props) {
             ? <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-600" />
             : <AlertCircle size={18} className="mt-0.5 shrink-0 text-red-600" />}
           <p className="flex-1 text-sm font-medium">{toast.msg}</p>
-          <button type="button" onClick={() => setToast(null)} className="shrink-0 opacity-60 hover:opacity-100">
-            <X size={15} />
+          <button type="button" onClick={() => setToast(null)} aria-label="Close notification" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg opacity-60 hover:opacity-100">
+            <X size={15} aria-hidden="true" />
           </button>
         </div>
       )}
@@ -394,11 +395,12 @@ export function FeeStructureForm({ schoolId }: Props) {
 
             {/* Academic Year */}
             <div>
-              <Label className="mb-1.5 block text-xs font-medium text-gray-600">
+              <Label htmlFor={`${uid}-academicYear`} className="mb-1.5 block text-xs font-medium text-gray-600">
                 Academic Year <span className="text-red-500">*</span>
               </Label>
               <div className="relative max-w-xs">
                 <select
+                  id={`${uid}-academicYear`}
                   value={academicYear}
                   onChange={(e) => setAcademicYear(e.target.value)}
                   className="w-full appearance-none rounded-lg border border-gray-200 bg-white px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
@@ -453,11 +455,12 @@ export function FeeStructureForm({ schoolId }: Props) {
 
             {/* Grade selector */}
             <div>
-              <Label className="mb-1.5 block text-xs font-medium text-gray-600">
+              <Label htmlFor={`${uid}-grade`} className="mb-1.5 block text-xs font-medium text-gray-600">
                 Select Grade <span className="text-red-500">*</span>
               </Label>
               <div className="relative max-w-xs">
                 <select
+                  id={`${uid}-grade`}
                   value={grade}
                   onChange={(e) => setGrade(e.target.value)}
                   className="w-full appearance-none rounded-lg border border-gray-200 bg-white px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
@@ -478,12 +481,13 @@ export function FeeStructureForm({ schoolId }: Props) {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {feeFields.map(({ key, label, hint }) => (
                 <div key={key}>
-                  <Label className="mb-1.5 block text-xs font-medium text-gray-600">
+                  <Label htmlFor={`${uid}-fee-${key}`} className="mb-1.5 block text-xs font-medium text-gray-600">
                     {label}
                     {hint && <span className="block text-[10px] text-gray-400 font-normal">{hint}</span>}
                   </Label>
                   <div className="relative">
                     <Input
+                      id={`${uid}-fee-${key}`}
                       type="number"
                       min={0}
                       value={amounts[key]}
@@ -522,9 +526,10 @@ export function FeeStructureForm({ schoolId }: Props) {
         <CardContent className="px-5 py-4">
           <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
             <div>
-              <Label className="mb-1.5 block text-xs font-medium text-gray-600">Academic Year</Label>
+              <Label htmlFor={`${uid}-dataYear`} className="mb-1.5 block text-xs font-medium text-gray-600">Academic Year</Label>
               <div className="relative w-44">
                 <select
+                  id={`${uid}-dataYear`}
                   value={dataYear}
                   onChange={(e) => setDataYear(e.target.value)}
                   className="w-full appearance-none rounded-lg border border-gray-200 bg-white px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
@@ -536,9 +541,10 @@ export function FeeStructureForm({ schoolId }: Props) {
               </div>
             </div>
             <div>
-              <Label className="mb-1.5 block text-xs font-medium text-gray-600">Grade</Label>
+              <Label htmlFor={`${uid}-dataGrade`} className="mb-1.5 block text-xs font-medium text-gray-600">Grade</Label>
               <div className="relative w-48">
                 <select
+                  id={`${uid}-dataGrade`}
                   value={dataGrade}
                   onChange={(e) => setDataGrade(e.target.value)}
                   className="w-full appearance-none rounded-lg border border-gray-200 bg-white px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
@@ -558,7 +564,7 @@ export function FeeStructureForm({ schoolId }: Props) {
                 onClick={() => { setDataYear(''); setDataGrade(''); }}
                 className="gap-1.5 text-xs"
               >
-                <RotateCcw size={13} /> Reset
+                <RotateCcw size={13} aria-hidden="true" /> Reset
               </Button>
             </div>
           </div>
@@ -633,19 +639,21 @@ export function FeeStructureForm({ schoolId }: Props) {
             <Button
               type="button" variant="ghost" size="sm"
               onClick={(e) => { e.stopPropagation(); handleEditRecord(r); }}
-              className="h-7 w-7 p-0 text-gray-500 hover:bg-amber-50 hover:text-amber-600"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg p-0 tap-target-sm text-gray-500 hover:bg-amber-50 hover:text-amber-600"
               title="Edit"
+              aria-label="Edit"
             >
-              <Pencil size={13} />
+              <Pencil size={13} aria-hidden="true" />
             </Button>
             <Button
               type="button" variant="ghost" size="sm"
               disabled={deletingId === r.id}
               onClick={(e) => { e.stopPropagation(); handleDeleteRecord(r); }}
-              className="h-7 w-7 p-0 text-red-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg p-0 tap-target-sm text-red-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
               title="Delete"
+              aria-label="Delete"
             >
-              {deletingId === r.id ? <RefreshCw size={13} className="animate-spin" /> : <Trash2 size={13} />}
+              {deletingId === r.id ? <RefreshCw size={13} aria-hidden="true" className="animate-spin" /> : <Trash2 size={13} aria-hidden="true" />}
             </Button>
           </div>
         )}
@@ -674,14 +682,14 @@ export function FeeStructureForm({ schoolId }: Props) {
               disabled={loadingLogs}
               className="gap-1.5 text-xs"
             >
-              {loadingLogs ? <RefreshCw size={13} className="animate-spin" /> : <History size={13} />}
+              {loadingLogs ? <RefreshCw size={13} aria-hidden="true" className="animate-spin" /> : <History size={13} aria-hidden="true" />}
               {showLogs ? 'Hide' : 'Show'} Log
             </Button>
           </div>
           {showLogs && (
             loadingLogs ? (
-              <div className="flex items-center justify-center py-8">
-                <div className="h-7 w-7 animate-spin rounded-full border-4 border-gray-200 border-t-gray-500" />
+              <div role="status" aria-live="polite" className="flex items-center justify-center py-8">
+                <div aria-hidden="true" className="h-7 w-7 animate-spin rounded-full border-4 border-gray-200 border-t-gray-500" />
               </div>
             ) : logs.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-8 text-gray-400">

@@ -19,7 +19,7 @@ import { MONITORING_FORM_LIST, getMonitoringForm } from '@/components/school-mon
 import type { PaginatedMonitoring, MonitoringSubmission } from '@/types';
 
 const FORM_BADGE: Record<string, string> = {
-  combined: 'bg-indigo-100 text-indigo-700',
+  combined: 'bg-brand-100 text-brand-700',
   quality: 'bg-emerald-100 text-emerald-700',
   operations: 'bg-amber-100 text-amber-700',
 };
@@ -95,7 +95,7 @@ export default function MonitoringFeedbackPage() {
         subtitle="Submitted school observation feedback across your schools"
         actions={
           <Link href="/school-monitoring">
-            <Button><Plus className="mr-1.5 h-4 w-4" /> New Observation</Button>
+            <Button><Plus className="mr-1.5 h-4 w-4" aria-hidden="true" /> New Observation</Button>
           </Link>
         }
       />
@@ -104,10 +104,11 @@ export default function MonitoringFeedbackPage() {
         {/* Filters */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
             <Input
               className="pl-9"
               placeholder="Search by school, observer, teacher or remarks…"
+              aria-label="Search feedback"
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             />
@@ -135,10 +136,10 @@ export default function MonitoringFeedbackPage() {
         </p>
 
         {loading ? (
-          <div className="py-16 text-center text-sm text-gray-400">Loading feedback…</div>
+          <div className="py-16 text-center text-sm text-gray-400" role="status" aria-live="polite">Loading feedback…</div>
         ) : displayed.length === 0 ? (
           <Card><CardContent className="py-16 text-center text-sm text-gray-500">
-            <FileText className="mx-auto mb-2 h-8 w-8 text-gray-300" />
+            <FileText className="mx-auto mb-2 h-8 w-8 text-gray-300" aria-hidden="true" />
             No monitoring feedback found.
           </CardContent></Card>
         ) : (
@@ -147,14 +148,14 @@ export default function MonitoringFeedbackPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-gray-200 bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500">
-                    <th className="px-4 py-3 font-semibold">School</th>
-                    <th className="px-4 py-3 font-semibold">Category</th>
-                    <th className="px-4 py-3 font-semibold">Observer</th>
-                    <th className="px-4 py-3 font-semibold">Teacher</th>
-                    <th className="px-4 py-3 font-semibold">Grade(s)</th>
-                    <th className="px-4 py-3 font-semibold">Date</th>
-                    <th className="px-4 py-3 font-semibold">Results</th>
-                    <th className="px-4 py-3 font-semibold">Submitted</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">School</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Category</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Observer</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Teacher</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Grade(s)</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Date</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Results</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Submitted</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -165,7 +166,7 @@ export default function MonitoringFeedbackPage() {
                       <tr
                         key={s.id}
                         onClick={() => router.push(`/school-monitoring/feedback/${s.id}`)}
-                        className="cursor-pointer transition-colors hover:bg-indigo-50/40"
+                        className="cursor-pointer transition-colors hover:bg-brand-50/40"
                       >
                         <td className="max-w-[220px] px-4 py-3">
                           <span className="block whitespace-normal break-words font-medium text-gray-900">{s.school?.name || 'School'}</span>
@@ -180,7 +181,7 @@ export default function MonitoringFeedbackPage() {
                         <td className="px-4 py-3 text-gray-700">
                           {s.className ? (
                             <span className="inline-flex items-center gap-1">
-                              <GraduationCap className="h-3.5 w-3.5 text-gray-400" /> {s.className}
+                              <GraduationCap className="h-3.5 w-3.5 text-gray-400" aria-hidden="true" /> {s.className}
                             </span>
                           ) : <span className="text-gray-300">—</span>}
                         </td>
@@ -207,12 +208,12 @@ export default function MonitoringFeedbackPage() {
         {/* Pagination */}
         {totalPages > 1 && (
           <div className="flex items-center justify-center gap-2 pt-2">
-            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-              <ChevronLeft className="h-4 w-4" />
+            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} aria-label="Previous page">
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </Button>
             <span className="text-sm text-gray-600">Page {page} of {totalPages}</span>
-            <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
-              <ChevronRight className="h-4 w-4" />
+            <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} aria-label="Next page">
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </Button>
           </div>
         )}

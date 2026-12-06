@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, Fragment } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, Fragment } from 'react';
 import {
   X,
   Search,
@@ -45,7 +45,7 @@ const MODULE_GROUPS: {
   },
   {
     label: 'Data Collection',
-    accent: 'bg-violet-50 text-violet-700',
+    accent: 'bg-brand-50 text-brand-700',
     modules: [
       {
         key: 'programme-overview',
@@ -73,7 +73,7 @@ const MODULE_GROUPS: {
   },
   {
     label: 'Per-question Access',
-    accent: 'bg-fuchsia-50 text-fuchsia-700',
+    accent: 'bg-brand-50 text-brand-700',
     modules: [
       {
         key: 'data-collection',
@@ -86,13 +86,19 @@ const MODULE_GROUPS: {
   },
   {
     label: 'Student Management',
-    accent: 'bg-indigo-50 text-indigo-700',
+    accent: 'bg-brand-50 text-brand-700',
     modules: [
       {
         key: 'student-management',
         label: 'Student Management',
         description:
           'Student list, profiles, and Classes & Sections (Student Management menu group)',
+      },
+      {
+        key: 'student-promotion',
+        label: 'Student Grade Promotion',
+        description:
+          'The dedicated Promotion page: "Read" allows opening it and running previews; "Update" allows executing a promotion (adds the next academic year\u2019s enrollment record, keeping every previous year).',
       },
     ],
   },
@@ -255,6 +261,8 @@ export function RoleEditorModal({
   onSave,
   error,
 }: RoleEditorModalProps) {
+  const uid = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<'details' | 'permissions'>('details');
   const [search, setSearch] = useState('');
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({});
@@ -334,6 +342,16 @@ export function RoleEditorModal({
 
   const grantCount = formData.permissions.length;
 
+  useEffect(() => {
+    if (!isOpen) return;
+    panelRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
@@ -342,7 +360,14 @@ export function RoleEditorModal({
         className="fixed inset-0 bg-gray-950/60 backdrop-blur-sm animate-fadeIn"
         onClick={onClose}
       />
-      <div className="relative z-50 flex max-h-[95vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl animate-slideUp sm:rounded-3xl">
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={`${uid}-title`}
+        tabIndex={-1}
+        className="relative z-50 flex max-h-[95vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl animate-slideUp focus:outline-none sm:rounded-3xl"
+      >
         {/* Header */}
         <div className="border-b border-gray-100 px-5 py-5 sm:px-7">
           <div className="flex items-start justify-between gap-3">
@@ -351,7 +376,7 @@ export function RoleEditorModal({
                 <ShieldCheck size={20} />
               </span>
               <div>
-                <h2 className="text-lg font-bold text-gray-900 sm:text-xl">
+                <h2 id={`${uid}-title`} className="text-lg font-bold text-gray-900 sm:text-xl">
                   {editingRole ? `Edit “${editingRole.name}”` : 'Create New Role'}
                 </h2>
                 <p className="mt-0.5 text-xs text-gray-400">
@@ -361,10 +386,10 @@ export function RoleEditorModal({
             </div>
             <button
               onClick={onClose}
-              className="rounded-xl p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-gray-400 transition hover:bg-gray-100 hover:text-gray-600"
               aria-label="Close"
             >
-              <X size={18} />
+              <X size={18} aria-hidden="true" />
             </button>
           </div>
 
@@ -386,7 +411,7 @@ export function RoleEditorModal({
                     : 'text-gray-500 hover:text-gray-700',
                 )}
               >
-                <Icon size={14} />
+                <Icon size={14} aria-hidden="true" />
                 {label}
               </button>
             ))}
@@ -404,11 +429,13 @@ export function RoleEditorModal({
           {tab === 'details' ? (
             <div className="mx-auto max-w-2xl space-y-5 animate-fadeIn">
               <div>
-                <label className="mb-1.5 block text-sm font-semibold text-gray-700">
+                <label htmlFor={`${uid}-role-name`} className="mb-1.5 block text-sm font-semibold text-gray-700">
                   Role Name <span className="text-rose-500">*</span>
                 </label>
                 <input
+                  id={`${uid}-role-name`}
                   type="text"
+                  aria-required="true"
                   value={formData.name}
                   onChange={(e) => onChange({ ...formData, name: e.target.value })}
                   placeholder="e.g. Regional Manager"
@@ -416,7 +443,7 @@ export function RoleEditorModal({
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-sm font-semibold text-gray-700">
+                <label htmlFor={`${uid}-hierarchy`} className="mb-1.5 block text-sm font-semibold text-gray-700">
                   Hierarchy{' '}
                   <span className="font-normal text-gray-400">
                     (lower = more authority)
@@ -424,6 +451,7 @@ export function RoleEditorModal({
                 </label>
                 <div className="flex items-center gap-3">
                   <input
+                    id={`${uid}-hierarchy`}
                     type="range"
                     min={0}
                     max={10}
@@ -446,10 +474,11 @@ export function RoleEditorModal({
                 </div>
               </div>
               <div>
-                <label className="mb-1.5 block text-sm font-semibold text-gray-700">
+                <label htmlFor={`${uid}-description`} className="mb-1.5 block text-sm font-semibold text-gray-700">
                   Description
                 </label>
                 <textarea
+                  id={`${uid}-description`}
                   value={formData.description}
                   onChange={(e) =>
                     onChange({ ...formData, description: e.target.value })
@@ -473,6 +502,7 @@ export function RoleEditorModal({
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search modules…"
+                  aria-label="Search modules"
                   className="w-full rounded-xl border-2 border-gray-200 bg-gray-50/50 py-2.5 pl-10 pr-4 text-sm transition focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-500/10"
                 />
               </div>
@@ -533,9 +563,9 @@ export function RoleEditorModal({
                                   className="flex items-center gap-1 text-left text-sm font-semibold text-gray-800 hover:text-brand-700"
                                 >
                                   {expandedModules[module.key] ? (
-                                    <ChevronDown size={14} className="text-gray-400" />
+                                    <ChevronDown size={14} className="text-gray-400" aria-hidden="true" />
                                   ) : (
-                                    <ChevronRight size={14} className="text-gray-400" />
+                                    <ChevronRight size={14} className="text-gray-400" aria-hidden="true" />
                                   )}
                                   {module.label}
                                 </button>
@@ -561,6 +591,7 @@ export function RoleEditorModal({
                                 <input
                                   type="checkbox"
                                   className="peer sr-only"
+                                  aria-label={`${action} — ${module.label}`}
                                   checked={hasPermission(module.key, action, entryResource)}
                                   onChange={() =>
                                     togglePermission(module.key, action, entryResource)
@@ -626,6 +657,7 @@ export function RoleEditorModal({
                                         <input
                                           type="checkbox"
                                           className="peer sr-only"
+                                          aria-label={`${action} — ${page.label}`}
                                           checked={hasPermission(
                                             module.key,
                                             action,
@@ -664,12 +696,12 @@ export function RoleEditorModal({
 
                         {/* Per-form DC resources */}
                         {module.key === 'data-collection' && !module.resource && expandedModules[module.key] && (
-                          <div className="bg-violet-50/30 px-4 py-3">
+                          <div className="bg-brand-50/30 px-4 py-3">
                             {Object.entries(DC_FORM_GROUPS).map(
                               ([groupName, forms]) => (
                                 <div key={groupName} className="mb-3 last:mb-0">
                                   <div className="mb-1.5 flex items-center justify-between">
-                                    <span className="text-[11px] font-bold uppercase tracking-wide text-violet-500">
+                                    <span className="text-[11px] font-bold uppercase tracking-wide text-brand-500">
                                       {groupName}
                                     </span>
                                     <button
@@ -692,7 +724,7 @@ export function RoleEditorModal({
                                           ),
                                         );
                                       }}
-                                      className="rounded-md bg-white px-2 py-0.5 text-[10px] font-bold uppercase text-violet-500 ring-1 ring-violet-200 transition hover:bg-violet-100"
+                                      className="rounded-md bg-white px-2 py-0.5 text-[10px] font-bold uppercase text-brand-500 ring-1 ring-brand-200 transition hover:bg-brand-100"
                                     >
                                       Toggle group
                                     </button>
@@ -707,7 +739,7 @@ export function RoleEditorModal({
                                             'data-collection',
                                             form.resource,
                                           )
-                                            ? 'border-violet-200'
+                                            ? 'border-brand-200'
                                             : 'border-gray-100',
                                         )}
                                       >
@@ -727,6 +759,7 @@ export function RoleEditorModal({
                                               <input
                                                 type="checkbox"
                                                 className="peer sr-only"
+                                                aria-label={`${action} — ${form.label}`}
                                                 checked={hasPermission(
                                                   'data-collection',
                                                   action,

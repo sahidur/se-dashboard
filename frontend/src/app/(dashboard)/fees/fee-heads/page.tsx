@@ -54,11 +54,11 @@ const CATEGORY_META = [
     value: 'brac_academy',
     label: 'BRAC Academy',
     icon: GraduationCap,
-    accentBorder: 'border-violet-400',
-    softBg: 'bg-violet-50',
-    chipBg: 'bg-violet-100',
-    accentText: 'text-violet-600',
-    dot: 'bg-violet-500',
+    accentBorder: 'border-brand-400',
+    softBg: 'bg-brand-50',
+    chipBg: 'bg-brand-100',
+    accentText: 'text-brand-600',
+    dot: 'bg-brand-500',
   },
   {
     value: 'brac_primary',
@@ -253,17 +253,19 @@ export default function FeeHeadsPage() {
       <div className="flex shrink-0 items-center gap-1 opacity-60 transition-opacity group-hover:opacity-100">
         <button
           onClick={() => openEdit(row)}
-          className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700"
           title="Edit"
+          aria-label="Edit"
         >
-          <Edit size={15} />
+          <Edit size={15} aria-hidden="true" />
         </button>
         <button
           onClick={() => handleDelete(row)}
-          className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600"
           title="Delete"
+          aria-label="Delete"
         >
-          <Trash2 size={15} />
+          <Trash2 size={15} aria-hidden="true" />
         </button>
       </div>
     </div>
@@ -299,7 +301,7 @@ export default function FeeHeadsPage() {
               onClick={() => openCreate(meta.value)}
               className={`flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-all hover:scale-[1.03] hover:shadow-sm active:scale-95 border-gray-200 bg-white ${meta.accentText} hover:bg-gray-50`}
             >
-              <Plus size={14} /> Add
+              <Plus size={14} aria-hidden="true" /> Add
             </button>
           </div>
         </div>
@@ -311,7 +313,7 @@ export default function FeeHeadsPage() {
               onClick={() => openCreate(meta.value)}
               className="flex w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-200 py-8 transition-colors hover:border-gray-300 hover:bg-gray-50"
             >
-              <Inbox size={28} className="mb-2 text-gray-300" />
+              <Inbox size={28} className="mb-2 text-gray-300" aria-hidden="true" />
               <p className="text-sm font-medium text-gray-500">No fee heads yet</p>
               <p className="mt-0.5 text-xs text-gray-400">
                 Click to add the first {meta.label} fee head
@@ -329,8 +331,8 @@ export default function FeeHeadsPage() {
 
   if (loading) {
     return (
-      <div className="flex h-64 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
+      <div className="flex h-64 items-center justify-center" role="status" aria-live="polite">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" aria-hidden="true" />
       </div>
     );
   }
@@ -344,7 +346,7 @@ export default function FeeHeadsPage() {
         subtitle="Fee types scoped per school category and used in class fee structures"
         actions={
           <Button size="sm" onClick={() => openCreate()}>
-            <Plus size={16} className="mr-1" /> Add Fee Head
+            <Plus size={16} className="mr-1" aria-hidden="true" /> Add Fee Head
           </Button>
         }
       />
@@ -359,6 +361,7 @@ export default function FeeHeadsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search fee heads…"
+            aria-label="Search fee heads"
             className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-9 pr-4 text-sm shadow-sm transition focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
           />
         </div>

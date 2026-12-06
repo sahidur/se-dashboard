@@ -89,15 +89,15 @@ export default function AlumniPage() {
         {!schoolId ? (
           <Card><CardContent className="py-16 text-center"><Award size={48} className="mx-auto mb-3 text-gray-300" /><p className="text-gray-500">Select a school to manage alumni.</p></CardContent></Card>
         ) : loading ? (
-          <div className="flex justify-center py-16"><div className="h-10 w-10 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" /></div>
+          <div className="flex justify-center py-16" role="status" aria-live="polite"><div className="h-10 w-10 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" aria-hidden="true" /></div>
         ) : (
           <Card className="overflow-hidden">
             <CardHeader>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <CardTitle className="flex items-center gap-2"><Award size={18} className="text-amber-500" />Alumni Records <Badge variant="info" className="ml-1">{alumni.length}</Badge></CardTitle>
                 <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-                  <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search alumni..." className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 w-full sm:w-48" />
-                  <Button onClick={openCreate} className="shrink-0"><Plus size={16} className="mr-1.5" />Add Alumni</Button>
+                  <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search alumni..." aria-label="Search alumni" className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 w-full sm:w-48" />
+                  <Button onClick={openCreate} className="shrink-0"><Plus size={16} className="mr-1.5" aria-hidden="true" />Add Alumni</Button>
                 </div>
               </div>
             </CardHeader>
@@ -128,8 +128,8 @@ export default function AlumniPage() {
                       {a.institution && <p className="text-xs text-gray-600 mb-1">🏛️ {a.institution}</p>}
                       {a.achievements && <p className="text-xs text-gray-600 mb-1">🏆 {a.achievements}</p>}
                       <div className="mt-3 flex gap-2 border-t pt-2">
-                        <button onClick={() => openEdit(a)} className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-blue-600 hover:bg-blue-50 transition-colors"><Edit2 size={12} />Edit</button>
-                        <button onClick={() => handleDelete(a.id)} className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-red-600 hover:bg-red-50 transition-colors"><Trash2 size={12} />Delete</button>
+                        <button onClick={() => openEdit(a)} className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-blue-600 hover:bg-blue-50 transition-colors"><Edit2 size={12} aria-hidden="true" />Edit</button>
+                        <button onClick={() => handleDelete(a.id)} className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-red-600 hover:bg-red-50 transition-colors"><Trash2 size={12} aria-hidden="true" />Delete</button>
                       </div>
                     </div>
                   ))}
@@ -145,50 +145,50 @@ export default function AlumniPage() {
             <div className="w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-semibold">{editing ? 'Edit Alumni' : 'Add Alumni'}</h3>
-                <button onClick={() => setModal(false)} className="rounded-full p-1 hover:bg-gray-100"><X size={18} /></button>
+                <button onClick={() => setModal(false)} aria-label="Close" className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-gray-100"><X size={18} aria-hidden="true" /></button>
               </div>
               <div className="space-y-4">
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">Name *</label>
-                  <input type="text" value={form.alumniName} onChange={(e) => setForm({ ...form, alumniName: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
+                  <label htmlFor="alumni-name" className="mb-1 block text-sm font-medium text-gray-700">Name *</label>
+                  <input id="alumni-name" type="text" value={form.alumniName} onChange={(e) => setForm({ ...form, alumniName: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-sm font-medium text-gray-700">Graduation Year</label>
-                    <input type="number" value={form.graduationYear} onChange={(e) => setForm({ ...form, graduationYear: parseInt(e.target.value) || 0 })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
+                    <label htmlFor="alumni-graduation-year" className="mb-1 block text-sm font-medium text-gray-700">Graduation Year</label>
+                    <input id="alumni-graduation-year" type="number" value={form.graduationYear} onChange={(e) => setForm({ ...form, graduationYear: parseInt(e.target.value) || 0 })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
                   </div>
                   <div>
-                    <label className="mb-1 block text-sm font-medium text-gray-700">Current Occupation</label>
-                    <input type="text" value={form.currentOccupation} onChange={(e) => setForm({ ...form, currentOccupation: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
-                  </div>
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1 block text-sm font-medium text-gray-700">Higher Education</label>
-                    <input type="text" value={form.higherEducation} onChange={(e) => setForm({ ...form, higherEducation: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-sm font-medium text-gray-700">Institution</label>
-                    <input type="text" value={form.institution} onChange={(e) => setForm({ ...form, institution: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
+                    <label htmlFor="alumni-current-occupation" className="mb-1 block text-sm font-medium text-gray-700">Current Occupation</label>
+                    <input id="alumni-current-occupation" type="text" value={form.currentOccupation} onChange={(e) => setForm({ ...form, currentOccupation: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
                   </div>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-sm font-medium text-gray-700">Contact Phone</label>
-                    <input type="tel" value={form.contactPhone} onChange={(e) => setForm({ ...form, contactPhone: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
+                    <label htmlFor="alumni-higher-education" className="mb-1 block text-sm font-medium text-gray-700">Higher Education</label>
+                    <input id="alumni-higher-education" type="text" value={form.higherEducation} onChange={(e) => setForm({ ...form, higherEducation: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
                   </div>
                   <div>
-                    <label className="mb-1 block text-sm font-medium text-gray-700">Contact Email</label>
-                    <input type="email" value={form.contactEmail} onChange={(e) => setForm({ ...form, contactEmail: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
+                    <label htmlFor="alumni-institution" className="mb-1 block text-sm font-medium text-gray-700">Institution</label>
+                    <input id="alumni-institution" type="text" value={form.institution} onChange={(e) => setForm({ ...form, institution: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
+                  </div>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="alumni-contact-phone" className="mb-1 block text-sm font-medium text-gray-700">Contact Phone</label>
+                    <input id="alumni-contact-phone" type="tel" value={form.contactPhone} onChange={(e) => setForm({ ...form, contactPhone: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
+                  </div>
+                  <div>
+                    <label htmlFor="alumni-contact-email" className="mb-1 block text-sm font-medium text-gray-700">Contact Email</label>
+                    <input id="alumni-contact-email" type="email" value={form.contactEmail} onChange={(e) => setForm({ ...form, contactEmail: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
                   </div>
                 </div>
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">Achievements</label>
-                  <textarea rows={2} value={form.achievements} onChange={(e) => setForm({ ...form, achievements: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
+                  <label htmlFor="alumni-achievements" className="mb-1 block text-sm font-medium text-gray-700">Achievements</label>
+                  <textarea id="alumni-achievements" rows={2} value={form.achievements} onChange={(e) => setForm({ ...form, achievements: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
                 </div>
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">Remarks</label>
-                  <textarea rows={2} value={form.remarks} onChange={(e) => setForm({ ...form, remarks: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
+                  <label htmlFor="alumni-remarks" className="mb-1 block text-sm font-medium text-gray-700">Remarks</label>
+                  <textarea id="alumni-remarks" rows={2} value={form.remarks} onChange={(e) => setForm({ ...form, remarks: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
                 </div>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input type="checkbox" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} className="h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500" />
@@ -197,7 +197,7 @@ export default function AlumniPage() {
               </div>
               <div className="mt-6 flex justify-end gap-2">
                 <Button variant="outline" onClick={() => setModal(false)}>Cancel</Button>
-                <Button onClick={handleSave} loading={saving}><Save size={16} className="mr-1.5" />{editing ? 'Update' : 'Add'}</Button>
+                <Button onClick={handleSave} loading={saving}><Save size={16} className="mr-1.5" aria-hidden="true" />{editing ? 'Update' : 'Add'}</Button>
               </div>
             </div>
           </div>

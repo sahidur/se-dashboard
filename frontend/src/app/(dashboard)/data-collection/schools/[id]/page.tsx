@@ -50,9 +50,9 @@ const CARD_CONFIG = [
     label: 'Students Information',
     icon: Users,
     href: (id: string) => `/data-collection/schools/${id}/students`,
-    color: 'from-purple-500 to-purple-600',
-    bg: 'bg-purple-50',
-    text: 'text-purple-600',
+    color: 'from-brand-500 to-brand-600',
+    bg: 'bg-brand-50',
+    text: 'text-brand-600',
     trackKeys: ['studentsInfo'],
   },
   {
@@ -119,8 +119,8 @@ export default function SchoolDashboardPage() {
     return (
       <>
         <Header title="School Data" />
-        <div className="flex items-center justify-center py-32">
-          <div className="h-12 w-12 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
+        <div role="status" aria-live="polite" className="flex items-center justify-center py-32">
+          <div aria-hidden="true" className="h-12 w-12 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
         </div>
       </>
     );
@@ -161,7 +161,7 @@ export default function SchoolDashboardPage() {
         subtitle="Data Collection Status"
         actions={
           <Button variant="outline" onClick={() => router.push('/data-collection/schools')}>
-            <ArrowLeft size={16} className="mr-1.5" />
+            <ArrowLeft size={16} aria-hidden="true" className="mr-1.5" />
             <span className="hidden sm:inline">Back to Schools</span>
           </Button>
         }

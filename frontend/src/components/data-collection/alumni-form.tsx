@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useId } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Save, CheckCircle2, AlertCircle, UserCheck, School,
@@ -77,6 +77,7 @@ interface Props { schoolId: string }
 
 export function AlumniForm({ schoolId }: Props) {
   const YEAR_OPTIONS = useAcademicYearOptions();
+  const uid = useId();
   const router = useRouter();
   const canEditSubmitted = useAuthStore((s) => s.hasPermission('data-collection-edit', 'update'));
   const canDeleteSubmitted = useAuthStore((s) => s.hasPermission('data-collection', 'delete', 'alumni'));
@@ -281,8 +282,8 @@ export function AlumniForm({ schoolId }: Props) {
 
   if (!school) {
     return (
-      <div className="flex items-center justify-center py-32">
-        <div className="h-12 w-12 animate-spin rounded-full border-4 border-slate-200 border-t-slate-600" />
+      <div role="status" aria-live="polite" className="flex items-center justify-center py-32">
+        <div aria-hidden="true" className="h-12 w-12 animate-spin rounded-full border-4 border-slate-200 border-t-slate-600" />
       </div>
     );
   }
@@ -301,8 +302,8 @@ export function AlumniForm({ schoolId }: Props) {
             ? <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-600" />
             : <AlertCircle size={18} className="mt-0.5 shrink-0 text-red-600" />}
           <p className="flex-1 text-sm font-medium">{toast.msg}</p>
-          <button type="button" onClick={() => setToast(null)} className="shrink-0 opacity-60 hover:opacity-100">
-            <X size={15} />
+          <button type="button" onClick={() => setToast(null)} aria-label="Close notification" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg opacity-60 hover:opacity-100">
+            <X size={15} aria-hidden="true" />
           </button>
         </div>
       )}
@@ -353,7 +354,7 @@ export function AlumniForm({ schoolId }: Props) {
                 </div>
                 {editingId && (
                   <Button type="button" variant="ghost" size="sm" onClick={resetForm} className="gap-1.5 text-xs text-gray-500">
-                    <X size={13} /> Cancel Edit
+                    <X size={13} aria-hidden="true" /> Cancel Edit
                   </Button>
                 )}
               </div>
@@ -380,14 +381,16 @@ export function AlumniForm({ schoolId }: Props) {
                     searchPlaceholder="Search year..."
                     emptyMessage="No year found"
                     invalid={!!fieldErrors.academicYear}
+                    ariaLabel="Academic Year"
                   />
                   {fieldErrors.academicYear && <p className="mt-1 text-xs text-red-500">{fieldErrors.academicYear}</p>}
                 </div>
                 <div>
-                  <Label className="mb-1.5 block text-xs font-medium text-gray-600">
+                  <Label htmlFor={`${uid}-alumniName`} className="mb-1.5 block text-xs font-medium text-gray-600">
                     Name of Student <span className="text-red-500">*</span>
                   </Label>
                   <Input
+                    id={`${uid}-alumniName`}
                     value={form.alumniName}
                     onChange={(e) => setField('alumniName', e.target.value)}
                     placeholder="Full name"
@@ -396,9 +399,10 @@ export function AlumniForm({ schoolId }: Props) {
                   {fieldErrors.alumniName && <p className="mt-1 text-xs text-red-500">{fieldErrors.alumniName}</p>}
                 </div>
                 <div>
-                  <Label className="mb-1.5 block text-xs font-medium text-gray-600">Passing Year from School</Label>
+                  <Label htmlFor={`${uid}-graduationYear`} className="mb-1.5 block text-xs font-medium text-gray-600">Passing Year from School</Label>
                   <div className="relative">
                     <select
+                      id={`${uid}-graduationYear`}
                       value={form.graduationYear}
                       onChange={(e) => setField('graduationYear', e.target.value ? Number(e.target.value) : '')}
                       className="w-full appearance-none rounded-lg border border-gray-200 bg-white px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-slate-300"
@@ -413,8 +417,9 @@ export function AlumniForm({ schoolId }: Props) {
 
               {/* Row 2: Present Address */}
               <div>
-                <Label className="mb-1.5 block text-xs font-medium text-gray-600">Present Address</Label>
+                <Label htmlFor={`${uid}-presentAddress`} className="mb-1.5 block text-xs font-medium text-gray-600">Present Address</Label>
                 <Input
+                  id={`${uid}-presentAddress`}
                   value={form.presentAddress}
                   onChange={(e) => setField('presentAddress', e.target.value)}
                   placeholder="Current residential address"
@@ -424,9 +429,10 @@ export function AlumniForm({ schoolId }: Props) {
               {/* Row 3: Occupation */}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <Label className="mb-1.5 block text-xs font-medium text-gray-600">Present Occupation</Label>
+                  <Label htmlFor={`${uid}-currentOccupation`} className="mb-1.5 block text-xs font-medium text-gray-600">Present Occupation</Label>
                   <div className="relative">
                     <select
+                      id={`${uid}-currentOccupation`}
                       value={form.currentOccupation}
                       onChange={(e) => setField('currentOccupation', e.target.value)}
                       className="w-full appearance-none rounded-lg border border-gray-200 bg-white px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-slate-300"
@@ -439,10 +445,11 @@ export function AlumniForm({ schoolId }: Props) {
                 </div>
                 {form.currentOccupation === 'Others' && (
                   <div>
-                    <Label className="mb-1.5 block text-xs font-medium text-gray-600">
+                    <Label htmlFor={`${uid}-occupationOther`} className="mb-1.5 block text-xs font-medium text-gray-600">
                       Specify Occupation <span className="text-red-500">*</span>
                     </Label>
                     <Input
+                      id={`${uid}-occupationOther`}
                       value={form.occupationOther}
                       onChange={(e) => setField('occupationOther', e.target.value)}
                       placeholder="e.g. Business, Artist, Journalist..."
@@ -456,8 +463,9 @@ export function AlumniForm({ schoolId }: Props) {
 
               {/* Row 4: Institute */}
               <div>
-                <Label className="mb-1.5 block text-xs font-medium text-gray-600">Institute Name</Label>
+                <Label htmlFor={`${uid}-institution`} className="mb-1.5 block text-xs font-medium text-gray-600">Institute Name</Label>
                 <Input
+                  id={`${uid}-institution`}
                   value={form.institution}
                   onChange={(e) => setField('institution', e.target.value)}
                   placeholder="Current workplace or educational institute"
@@ -467,8 +475,9 @@ export function AlumniForm({ schoolId }: Props) {
               {/* Row 5: Phone + Email */}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <Label className="mb-1.5 block text-xs font-medium text-gray-600">Mobile No.</Label>
+                  <Label htmlFor={`${uid}-contactPhone`} className="mb-1.5 block text-xs font-medium text-gray-600">Mobile No.</Label>
                   <Input
+                    id={`${uid}-contactPhone`}
                     value={form.contactPhone}
                     onChange={(e) => setField('contactPhone', e.target.value)}
                     placeholder="e.g. 01700000000"
@@ -477,8 +486,9 @@ export function AlumniForm({ schoolId }: Props) {
                   {fieldErrors.contactPhone && <p className="mt-1 text-xs text-red-500">{fieldErrors.contactPhone}</p>}
                 </div>
                 <div>
-                  <Label className="mb-1.5 block text-xs font-medium text-gray-600">Email (optional)</Label>
+                  <Label htmlFor={`${uid}-contactEmail`} className="mb-1.5 block text-xs font-medium text-gray-600">Email (optional)</Label>
                   <Input
+                    id={`${uid}-contactEmail`}
                     type="email"
                     value={form.contactEmail}
                     onChange={(e) => setField('contactEmail', e.target.value)}
@@ -498,11 +508,11 @@ export function AlumniForm({ schoolId }: Props) {
                     className="gap-2 bg-slate-600 hover:bg-slate-700 text-white"
                   >
                     {saving
-                      ? <><RefreshCw size={15} className="animate-spin" /> Saving...</>
-                      : <><Save size={15} /> Update Record</>}
+                      ? <><RefreshCw size={15} aria-hidden="true" className="animate-spin" /> Saving...</>
+                      : <><Save size={15} aria-hidden="true" /> Update Record</>}
                   </Button>
                   <Button type="button" variant="outline" onClick={resetForm} className="gap-1.5 text-xs">
-                    <X size={13} /> Cancel
+                    <X size={13} aria-hidden="true" /> Cancel
                   </Button>
                 </div>
               ) : (
@@ -564,10 +574,11 @@ export function AlumniForm({ schoolId }: Props) {
                 if (!canEditSubmitted) { showToast('error', 'You do not have permission to edit submitted data'); return; }
                 handleEdit(r);
               }}
-              className="flex h-7 w-7 items-center justify-center rounded-md border border-gray-200 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-50 transition-colors"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm border border-gray-200 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-50 transition-colors"
               title="Edit"
+              aria-label="Edit"
             >
-              <Pencil size={12} />
+              <Pencil size={12} aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -576,12 +587,13 @@ export function AlumniForm({ schoolId }: Props) {
                 handleDelete(r.id);
               }}
               disabled={deletingId === r.id}
-              className="flex h-7 w-7 items-center justify-center rounded-md border border-gray-200 bg-white text-red-400 hover:border-red-300 hover:bg-red-50 transition-colors disabled:opacity-50"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm border border-gray-200 bg-white text-red-400 hover:border-red-300 hover:bg-red-50 transition-colors disabled:opacity-50"
               title="Delete"
+              aria-label="Delete"
             >
               {deletingId === r.id
-                ? <RefreshCw size={12} className="animate-spin" />
-                : <Trash2 size={12} />}
+                ? <RefreshCw size={12} aria-hidden="true" className="animate-spin" />
+                : <Trash2 size={12} aria-hidden="true" />}
             </button>
           </div>
         )}

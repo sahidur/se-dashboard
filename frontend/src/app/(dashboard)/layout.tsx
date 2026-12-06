@@ -99,9 +99,17 @@ export default function DashboardLayout({
 
   return (
     <div className="flex min-h-screen">
+      <a
+        href="#main-content"
+        className="skip-link"
+      >
+        Skip to main content
+      </a>
       <Sidebar collapsed={sidebarCollapsed} onToggleCollapsed={toggleSidebar} />
       <main
-        className={`min-w-0 flex-1 overflow-x-hidden transition-[margin] duration-300 ${
+        id="main-content"
+        tabIndex={-1}
+        className={`min-w-0 flex-1 overflow-x-hidden transition-[margin] duration-300 focus:outline-none ${
           sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'
         }`}
       >

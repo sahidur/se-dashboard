@@ -92,10 +92,11 @@ export default function MySchoolsPage() {
         <div className="mb-5 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
           <div className="flex flex-wrap items-end gap-3">
             <div className="relative min-w-[200px] flex-1">
-              <label className="mb-1 block text-xs font-medium text-gray-500">Search</label>
+              <label htmlFor="school-search" className="mb-1 block text-xs font-medium text-gray-500">Search</label>
               <div className="relative">
                 <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                 <input
+                  id="school-search"
                   type="text"
                   placeholder="Search by name / code..."
                   value={search}
@@ -109,7 +110,7 @@ export default function MySchoolsPage() {
                 onClick={() => setSearch('')}
                 className="h-9 rounded-lg border border-gray-200 px-3 text-xs font-medium text-gray-500 hover:bg-gray-50 transition-colors"
               >
-                <Filter size={12} className="mr-1 inline" />
+                <Filter size={12} aria-hidden="true" className="mr-1 inline" />
                 Clear
               </button>
             )}
@@ -123,8 +124,8 @@ export default function MySchoolsPage() {
 
         {/* Table */}
         {isLoading ? (
-          <div className="flex items-center justify-center py-20">
-            <div className="h-10 w-10 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
+          <div role="status" aria-live="polite" className="flex items-center justify-center py-20">
+            <div aria-hidden="true" className="h-10 w-10 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
           </div>
         ) : schools.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-200 py-20">
@@ -140,10 +141,10 @@ export default function MySchoolsPage() {
               <table className="min-w-full">
                 <thead>
                   <tr className="border-b border-gray-100 bg-gradient-to-r from-gray-50 to-gray-50/50">
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">#</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">School</th>
-                    <th className="hidden px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 lg:table-cell">Location</th>
-                    <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Actions</th>
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">#</th>
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">School</th>
+                    <th scope="col" className="hidden px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 lg:table-cell">Location</th>
+                    <th scope="col" className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -182,27 +183,30 @@ export default function MySchoolsPage() {
                           <div className="flex items-center justify-end gap-1.5">
                             <button
                               onClick={() => router.push(`/data-collection/schools/${s.id}`)}
-                              className="rounded-lg p-1.5 text-brand-600 hover:bg-brand-50 transition-colors"
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-brand-600 hover:bg-brand-50 transition-colors"
                               title="View Data"
+                              aria-label="View Data"
                             >
-                              <Eye size={15} />
+                              <Eye size={15} aria-hidden="true" />
                             </button>
                             <button
                               onClick={() => {
                                 setEditSchool(s);
                                 setModalOpen(true);
                               }}
-                              className="rounded-lg p-1.5 text-blue-600 hover:bg-blue-50 transition-colors"
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-blue-600 hover:bg-blue-50 transition-colors"
                               title="Edit"
+                              aria-label="Edit"
                             >
-                              <Edit size={15} />
+                              <Edit size={15} aria-hidden="true" />
                             </button>
                             <button
                               onClick={() => setDeleteModal({ open: true, school: s })}
-                              className="rounded-lg p-1.5 text-red-500 hover:bg-red-50 transition-colors"
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-red-500 hover:bg-red-50 transition-colors"
                               title="Delete"
+                              aria-label="Delete"
                             >
-                              <Trash2 size={15} />
+                              <Trash2 size={15} aria-hidden="true" />
                             </button>
                           </div>
                         </td>
@@ -223,9 +227,10 @@ export default function MySchoolsPage() {
                   <button
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
                     disabled={page === 1}
-                    className="rounded-lg p-1.5 text-gray-500 hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-40 transition-colors"
+                    aria-label="Previous page"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-40 transition-colors"
                   >
-                    <ChevronLeft size={16} />
+                    <ChevronLeft size={16} aria-hidden="true" />
                   </button>
                   {Array.from({ length: totalPages }, (_, i) => i + 1)
                     .filter((p) => p === 1 || p === totalPages || Math.abs(p - page) <= 1)
@@ -241,7 +246,7 @@ export default function MySchoolsPage() {
                         <button
                           key={p}
                           onClick={() => setPage(p)}
-                          className={`h-7 min-w-[28px] rounded-lg text-xs font-medium transition-colors ${
+                          className={`inline-flex h-11 min-w-[44px] items-center justify-center rounded-lg text-xs font-medium transition-colors ${
                             page === p ? 'bg-brand-600 text-white' : 'text-gray-600 hover:bg-gray-200'
                           }`}
                         >
@@ -252,9 +257,10 @@ export default function MySchoolsPage() {
                   <button
                     onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                     disabled={page === totalPages}
-                    className="rounded-lg p-1.5 text-gray-500 hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-40 transition-colors"
+                    aria-label="Next page"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-40 transition-colors"
                   >
-                    <ChevronRight size={16} />
+                    <ChevronRight size={16} aria-hidden="true" />
                   </button>
                 </div>
               </div>

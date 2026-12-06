@@ -539,7 +539,7 @@ export function BulkUploadModal({
                 </p>
               </div>
               <Button size="sm" variant="outline" onClick={downloadTemplate}>
-                <Download size={14} className="mr-1" /> Download Template
+                <Download size={14} className="mr-1" aria-hidden="true" /> Download Template
               </Button>
             </div>
 
@@ -623,7 +623,7 @@ export function BulkUploadModal({
               Cancel
             </Button>
             <Button onClick={handleUpload} disabled={!canUpload}>
-              <Upload size={14} className="mr-1" />
+              <Upload size={14} className="mr-1" aria-hidden="true" />
               {uploading
                 ? 'Uploading…'
                 : `Upload ${students.length} Student${students.length === 1 ? '' : 's'}`}

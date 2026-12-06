@@ -73,7 +73,7 @@ const pctText = (p: number | null | undefined) => (p == null ? '—' : `${p.toFi
 /* Month group header colours — one distinct pastel per month so month columns
    are instantly recognisable when scanning the wide matrix. */
 const MONTH_HEADER: string[] = [
-  'bg-indigo-200 text-indigo-900',
+  'bg-brand-200 text-brand-900',
   'bg-sky-200 text-sky-900',
   'bg-teal-200 text-teal-900',
   'bg-emerald-200 text-emerald-900',
@@ -81,8 +81,8 @@ const MONTH_HEADER: string[] = [
   'bg-amber-200 text-amber-900',
   'bg-orange-200 text-orange-900',
   'bg-rose-200 text-rose-900',
-  'bg-fuchsia-200 text-fuchsia-900',
-  'bg-violet-200 text-violet-900',
+  'bg-brand-200 text-brand-900',
+  'bg-brand-200 text-brand-900',
   'bg-cyan-200 text-cyan-900',
   'bg-blue-200 text-blue-900',
 ];
@@ -248,7 +248,7 @@ export default function RevenueReportPage() {
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">% of Collection</p>
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600"><TrendingUp size={15} /></span>
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-100 text-brand-600"><TrendingUp size={15} /></span>
               </div>
               <p className={`mt-1.5 text-lg font-bold tabular-nums sm:text-xl ${pctClass(t.collectionPct)}`}>
                 {t.collectionPct == null ? 'n/a' : `${t.collectionPct.toFixed(1)}%`}
@@ -281,8 +281,8 @@ export default function RevenueReportPage() {
         </div>
 
         {loading ? (
-          <div className="flex h-40 items-center justify-center">
-            <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
+          <div className="flex h-40 items-center justify-center" role="status" aria-live="polite">
+            <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" aria-hidden="true" />
           </div>
         ) : !data || view.heads.length === 0 ? (
           <Card>
@@ -306,24 +306,24 @@ export default function RevenueReportPage() {
                   <table className="modern-table text-xs">
                     <thead>
                       <tr className="border-b text-xs uppercase">
-                        <th rowSpan={2} className="sticky left-0 z-10 bg-indigo-200 px-4 py-2 text-left font-bold text-indigo-900">Fee Head</th>
+                        <th rowSpan={2} scope="col" className="sticky left-0 z-10 bg-brand-200 px-4 py-2 text-left font-bold text-brand-900">Fee Head</th>
                         {months.map((m) => (
-                          <th key={m} colSpan={2} className={`border-l border-white/60 px-3 py-2 text-center font-bold ${monthHeader(m)}`}>
+                          <th key={m} colSpan={2} scope="col" className={`border-l border-white/60 px-3 py-2 text-center font-bold ${monthHeader(m)}`}>
                             {monthName(m).slice(0, 3)}
                           </th>
                         ))}
-                        <th colSpan={3} className="border-l border-white/60 bg-gray-800 px-3 py-2 text-center font-bold text-white">Total</th>
+                        <th colSpan={3} scope="col" className="border-l border-white/60 bg-gray-800 px-3 py-2 text-center font-bold text-white">Total</th>
                       </tr>
                       <tr className="border-b text-[10px] uppercase">
                         {months.map((m) => (
                           <Fragment key={m}>
-                            <th className={`border-l border-white/60 px-2 py-1.5 text-right font-bold ${TARGET_TH}`}>Target</th>
-                            <th className={`px-2 py-1.5 text-right font-bold ${COLLECTED_TH}`}>Collected</th>
+                            <th scope="col" className={`border-l border-white/60 px-2 py-1.5 text-right font-bold ${TARGET_TH}`}>Target</th>
+                            <th scope="col" className={`px-2 py-1.5 text-right font-bold ${COLLECTED_TH}`}>Collected</th>
                           </Fragment>
                         ))}
-                        <th className="border-l border-white/60 bg-blue-200 px-2 py-1.5 text-right font-bold text-blue-900">Target</th>
-                        <th className="bg-emerald-200 px-2 py-1.5 text-right font-bold text-emerald-900">Collected</th>
-                        <th className="bg-gray-200 px-2 py-1.5 text-right font-bold text-gray-800">%</th>
+                        <th scope="col" className="border-l border-white/60 bg-blue-200 px-2 py-1.5 text-right font-bold text-blue-900">Target</th>
+                        <th scope="col" className="bg-emerald-200 px-2 py-1.5 text-right font-bold text-emerald-900">Collected</th>
+                        <th scope="col" className="bg-gray-200 px-2 py-1.5 text-right font-bold text-gray-800">%</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y">

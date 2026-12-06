@@ -427,7 +427,7 @@ export default function MonthlyCollectionPage() {
               disabled={!showTable || exporting}
               onClick={exportExcel}
             >
-              <Download size={14} className="mr-1" /> {exporting ? 'Preparing…' : 'Download Excel'}
+              <Download size={14} className="mr-1" aria-hidden="true" /> {exporting ? 'Preparing…' : 'Download Excel'}
             </Button>
             <Button
               size="sm"
@@ -515,8 +515,8 @@ export default function MonthlyCollectionPage() {
         ) : !activeYearId ? (
           <p className="py-12 text-center text-sm text-gray-400">Select an academic year</p>
         ) : loading ? (
-          <div className="flex h-40 items-center justify-center">
-            <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
+          <div className="flex h-40 items-center justify-center" role="status" aria-live="polite">
+            <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" aria-hidden="true" />
           </div>
         ) : (
           <Card>
@@ -525,17 +525,17 @@ export default function MonthlyCollectionPage() {
                 <table className="modern-table">
                   <thead className="border-b bg-gray-50 text-left text-xs uppercase text-gray-500">
                     <tr>
-                      <th className="px-4 py-3">Student</th>
-                      <th className="px-4 py-3">Reference No</th>
-                      <th className="px-4 py-3">Month</th>
-                      <th className="px-4 py-3">Gross Total Fee</th>
-                      <th className="px-4 py-3">Discount</th>
-                      <th className="px-4 py-3">Payable</th>
-                      <th className="px-4 py-3">Paid</th>
-                      <th className="px-4 py-3">Current Due</th>
-                      <th className="px-4 py-3">Previous Due</th>
-                      <th className="px-4 py-3">Status</th>
-                      <th className="px-4 py-3">Action</th>
+                      <th scope="col" className="px-4 py-3">Student</th>
+                      <th scope="col" className="px-4 py-3">Reference No</th>
+                      <th scope="col" className="px-4 py-3">Month</th>
+                      <th scope="col" className="px-4 py-3">Gross Total Fee</th>
+                      <th scope="col" className="px-4 py-3">Discount</th>
+                      <th scope="col" className="px-4 py-3">Payable</th>
+                      <th scope="col" className="px-4 py-3">Paid</th>
+                      <th scope="col" className="px-4 py-3">Current Due</th>
+                      <th scope="col" className="px-4 py-3">Previous Due</th>
+                      <th scope="col" className="px-4 py-3">Status</th>
+                      <th scope="col" className="px-4 py-3">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
@@ -584,7 +584,7 @@ export default function MonthlyCollectionPage() {
                           <td className="px-4 py-3">
                             {row.fee && row.fee.dueAmount > 0 && (
                               <Button size="sm" onClick={() => openCollect(row)}>
-                                <HandCoins size={14} className="mr-1" /> Collect
+                                <HandCoins size={14} className="mr-1" aria-hidden="true" /> Collect
                               </Button>
                             )}
                           </td>
@@ -664,12 +664,12 @@ export default function MonthlyCollectionPage() {
                     <table className="w-full text-xs">
                       <thead className="text-left text-gray-500">
                         <tr>
-                          <th className="py-1">Pay</th>
-                          <th className="py-1">Fee Head</th>
-                          <th className="py-1">Payable</th>
-                          <th className="py-1">Paid</th>
-                          <th className="py-1">Due</th>
-                          <th className="py-1">Amount Now</th>
+                          <th scope="col" className="py-1">Pay</th>
+                          <th scope="col" className="py-1">Fee Head</th>
+                          <th scope="col" className="py-1">Payable</th>
+                          <th scope="col" className="py-1">Paid</th>
+                          <th scope="col" className="py-1">Due</th>
+                          <th scope="col" className="py-1">Amount Now</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -689,6 +689,7 @@ export default function MonthlyCollectionPage() {
                                 <td className="py-1">
                                   <input
                                     type="checkbox"
+                                    id={`collect-head-${h.feeHeadId}`}
                                     checked={alloc?.checked ?? false}
                                     onChange={(e) =>
                                       updateAlloc(h.feeHeadId, { checked: e.target.checked, amount: String(h.due) })
@@ -696,16 +697,18 @@ export default function MonthlyCollectionPage() {
                                   />
                                 </td>
                                 <td className="py-1">
-                                  {h.feeHeadName}
-                                  <span className="ml-1 text-gray-400">
-                                    {schedule === 'yearly'
-                                      ? '(yearly)'
-                                      : schedule === 'half_yearly'
-                                        ? '(half-yearly)'
-                                        : installment
-                                          ? '(installment ok)'
-                                          : ''}
-                                  </span>
+                                  <label htmlFor={`collect-head-${h.feeHeadId}`}>
+                                    {h.feeHeadName}
+                                    <span className="ml-1 text-gray-400">
+                                      {schedule === 'yearly'
+                                        ? '(yearly)'
+                                        : schedule === 'half_yearly'
+                                          ? '(half-yearly)'
+                                          : installment
+                                            ? '(installment ok)'
+                                            : ''}
+                                    </span>
+                                  </label>
                                 </td>
                                 <td className="py-1">{formatBDT(h.payable)}</td>
                                 <td className="py-1">{formatBDT(h.paid)}</td>
@@ -718,6 +721,7 @@ export default function MonthlyCollectionPage() {
                                     step="0.01"
                                     value={alloc?.amount ?? ''}
                                     disabled={!alloc?.checked}
+                                    aria-label={`Amount to pay for ${h.feeHeadName}`}
                                     onChange={(e) => {
                                       const raw = e.target.value;
                                       const val = parseFloat(raw);
@@ -819,7 +823,7 @@ export default function MonthlyCollectionPage() {
             <div className="mt-4 flex justify-end gap-2">
               <Button variant="outline" onClick={() => setCollectTarget(null)}>Cancel</Button>
               <Button onClick={handleCollect} disabled={collecting}>
-                <HandCoins size={14} className="mr-1" /> {collecting ? 'Processing…' : 'Collect Payment'}
+                <HandCoins size={14} className="mr-1" aria-hidden="true" /> {collecting ? 'Processing…' : 'Collect Payment'}
               </Button>
             </div>
           </>
@@ -864,7 +868,7 @@ export default function MonthlyCollectionPage() {
             </p>
             <div className="mt-4 flex justify-end gap-2">
               <Button variant="outline" onClick={() => window.print()}>
-                <Printer size={14} className="mr-1" /> Print
+                <Printer size={14} className="mr-1" aria-hidden="true" /> Print
               </Button>
               <Button onClick={() => setReceipt(null)}>Done</Button>
             </div>

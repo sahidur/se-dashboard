@@ -349,7 +349,7 @@ export default function UsersPage() {
         subtitle={`${meta.total} users registered`}
         actions={
           canCreate ? <Button onClick={openCreateModal} size="sm">
-            <Plus size={16} className="mr-1" /> Add User
+            <Plus size={16} className="mr-1" aria-hidden="true" /> Add User
           </Button> : undefined
         }
       />
@@ -395,10 +395,11 @@ export default function UsersPage() {
         <div className="mb-5 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
           <div className="flex flex-wrap items-end gap-3">
             <div className="relative flex-1 min-w-[160px]">
-              <label className="mb-1 block text-xs font-medium text-gray-500">Name</label>
+              <label htmlFor="users-filter-name" className="mb-1 block text-xs font-medium text-gray-500">Name</label>
               <div className="relative">
-                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true" />
                 <input
+                  id="users-filter-name"
                   type="text"
                   value={searchName}
                   onChange={(e) => { setSearchName(e.target.value); setPage(1); }}
@@ -408,10 +409,11 @@ export default function UsersPage() {
               </div>
             </div>
             <div className="relative flex-1 min-w-[160px]">
-              <label className="mb-1 block text-xs font-medium text-gray-500">Phone</label>
+              <label htmlFor="users-filter-phone" className="mb-1 block text-xs font-medium text-gray-500">Phone</label>
               <div className="relative">
-                <Phone size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <Phone size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true" />
                 <input
+                  id="users-filter-phone"
                   type="text"
                   value={searchPhone}
                   onChange={(e) => { setSearchPhone(e.target.value); setPage(1); }}
@@ -421,10 +423,11 @@ export default function UsersPage() {
               </div>
             </div>
             <div className="relative flex-1 min-w-[180px]">
-              <label className="mb-1 block text-xs font-medium text-gray-500">Email</label>
+              <label htmlFor="users-filter-email" className="mb-1 block text-xs font-medium text-gray-500">Email</label>
               <div className="relative">
-                <Mail size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <Mail size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true" />
                 <input
+                  id="users-filter-email"
                   type="text"
                   value={searchEmail}
                   onChange={(e) => { setSearchEmail(e.target.value); setPage(1); }}
@@ -438,7 +441,7 @@ export default function UsersPage() {
                 onClick={clearFilters}
                 className="h-9 rounded-lg border border-gray-200 px-3 text-xs font-medium text-gray-500 hover:bg-gray-50 transition-colors"
               >
-                <Filter size={13} className="mr-1 inline" />
+                <Filter size={13} className="mr-1 inline" aria-hidden="true" />
                 Clear
               </button>
             )}
@@ -447,8 +450,8 @@ export default function UsersPage() {
 
         {/* Table */}
         {loading ? (
-          <div className="flex h-48 items-center justify-center">
-            <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
+          <div className="flex h-48 items-center justify-center" role="status" aria-live="polite">
+            <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" aria-hidden="true" />
           </div>
         ) : users.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-gray-400 animate-fadeIn">
@@ -462,14 +465,14 @@ export default function UsersPage() {
               <table className="min-w-full">
                 <thead>
                   <tr className="border-b border-gray-100 bg-gradient-to-r from-gray-50 to-gray-50/50">
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">#</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Name</th>
-                    <th className="hidden px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 md:table-cell">Email</th>
-                    <th className="hidden px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 lg:table-cell">Phone</th>
-                    <th className="hidden px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 lg:table-cell">Roles</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Status</th>
-                    <th className="hidden px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 xl:table-cell">Joined</th>
-                    <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Actions</th>
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">#</th>
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Name</th>
+                    <th scope="col" className="hidden px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 md:table-cell">Email</th>
+                    <th scope="col" className="hidden px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 lg:table-cell">Phone</th>
+                    <th scope="col" className="hidden px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 lg:table-cell">Roles</th>
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Status</th>
+                    <th scope="col" className="hidden px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 xl:table-cell">Joined</th>
+                    <th scope="col" className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
@@ -542,7 +545,7 @@ export default function UsersPage() {
                           title={user.isActive ? 'Deactivate user' : 'Activate user'}
                           className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors ${user.isActive ? 'bg-green-50 text-green-700 hover:bg-green-100' : 'bg-red-50 text-red-600 hover:bg-red-100'}`}
                          >
-                           <Power size={9} />
+                            <Power size={9} aria-hidden="true" />
                            {user.isActive ? 'Active' : 'Inactive'}
                          </button> : <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium ${user.isActive ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-600'}`}>
                            {user.isActive ? 'Active' : 'Inactive'}
@@ -556,25 +559,28 @@ export default function UsersPage() {
                           {canResetPassword && (
                             <button
                               onClick={() => openResetModal(user)}
-                              className="rounded-lg p-1.5 bg-amber-50 text-amber-600 transition-colors hover:bg-amber-100"
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm bg-amber-50 text-amber-600 transition-colors hover:bg-amber-100"
                               title="Reset password"
+                              aria-label="Reset password"
                             >
-                              <KeyRound size={14} />
+                              <KeyRound size={14} aria-hidden="true" />
                             </button>
                           )}
                            {canResetPassword && <button
                              onClick={() => openEditModal(user)}
-                            className="rounded-lg p-1.5 bg-blue-50 text-blue-600 transition-colors hover:bg-blue-100"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm bg-blue-50 text-blue-600 transition-colors hover:bg-blue-100"
                             title="Edit user"
+                            aria-label="Edit user"
                           >
-                            <Edit size={14} />
+                            <Edit size={14} aria-hidden="true" />
                            </button>}
                            {canDelete && <button
                              onClick={() => handleDelete(user.id)}
-                            className="rounded-lg p-1.5 bg-red-50 text-red-500 transition-colors hover:bg-red-100"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm bg-red-50 text-red-500 transition-colors hover:bg-red-100"
                             title="Delete user"
+                            aria-label="Delete user"
                           >
-                            <Trash2 size={14} />
+                            <Trash2 size={14} aria-hidden="true" />
                            </button>}
                         </div>
                       </td>
@@ -598,9 +604,10 @@ export default function UsersPage() {
               <button
                 onClick={() => setPage(Math.max(1, page - 1))}
                 disabled={page <= 1}
-                className="rounded-lg border border-gray-200 p-2 text-gray-500 transition-colors hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                aria-label="Previous page"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition-colors hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                <ChevronLeft size={16} />
+                <ChevronLeft size={16} aria-hidden="true" />
               </button>
               {Array.from({ length: Math.min(5, meta.totalPages) }, (_, i) => {
                 let p: number;
@@ -612,7 +619,7 @@ export default function UsersPage() {
                   <button
                     key={p}
                     onClick={() => setPage(p)}
-                    className={`min-w-[36px] rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                    className={`inline-flex h-11 min-w-[44px] items-center justify-center rounded-lg px-3 text-sm font-medium transition-colors ${
                       page === p ? 'bg-brand-600 text-white shadow-sm' : 'text-gray-600 hover:bg-gray-100'
                     }`}
                   >
@@ -623,9 +630,10 @@ export default function UsersPage() {
               <button
                 onClick={() => setPage(Math.min(meta.totalPages, page + 1))}
                 disabled={page >= meta.totalPages}
-                className="rounded-lg border border-gray-200 p-2 text-gray-500 transition-colors hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                aria-label="Next page"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition-colors hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                <ChevronRight size={16} />
+                <ChevronRight size={16} aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -670,7 +678,7 @@ export default function UsersPage() {
                 onClick={() => fileInputRef.current?.click()}
                 loading={uploadingPicture}
               >
-                <Upload size={13} className="mr-1.5" /> Upload Photo
+                <Upload size={13} className="mr-1.5" aria-hidden="true" /> Upload Photo
               </Button>
               <p className="mt-1 text-[11px] text-gray-400">JPG or PNG only (optional)</p>
             </div>
@@ -814,7 +822,7 @@ export default function UsersPage() {
                       : 'bg-white border border-green-200 text-green-700 hover:bg-green-100'
                   }`}
                 >
-                  {copied ? <Check size={13} /> : <Copy size={13} />}
+                  {copied ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
                   {copied ? 'Copied!' : 'Copy'}
                 </button>
               </div>
@@ -828,7 +836,7 @@ export default function UsersPage() {
                 Cancel
               </Button>
               <Button onClick={handleResetPassword} loading={resetLoading}>
-                <KeyRound size={14} className="mr-1.5" />
+                <KeyRound size={14} className="mr-1.5" aria-hidden="true" />
                 Generate New Password
               </Button>
             </div>

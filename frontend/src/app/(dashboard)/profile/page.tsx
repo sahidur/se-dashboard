@@ -268,9 +268,10 @@ export default function ProfilePage() {
                 )}
                 <button
                   onClick={() => fileRef.current?.click()}
-                  className="absolute -bottom-2 -right-2 rounded-full bg-white p-2 text-brand-600 shadow-lg transition-transform duration-200 hover:scale-110"
+                  aria-label="Change profile photo"
+                  className="absolute -bottom-2 -right-2 inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand-600 shadow-lg transition-transform duration-200 hover:scale-110"
                 >
-                  <Camera size={16} />
+                  <Camera size={16} aria-hidden="true" />
                 </button>
                 <input
                   ref={fileRef}
@@ -312,11 +313,11 @@ export default function ProfilePage() {
                     : 'text-gray-500 hover:text-gray-700'
                 }`}
               >
-                {t === 'overview' && <UserIcon size={14} />}
-                {t === 'schools' && <School size={14} />}
-                {t === 'activity' && <Activity size={14} />}
-                {t === 'security' && <Lock size={14} />}
-                {t === 'passkeys' && <Fingerprint size={14} />}
+                {t === 'overview' && <UserIcon size={14} aria-hidden="true" />}
+                {t === 'schools' && <School size={14} aria-hidden="true" />}
+                {t === 'activity' && <Activity size={14} aria-hidden="true" />}
+                {t === 'security' && <Lock size={14} aria-hidden="true" />}
+                {t === 'passkeys' && <Fingerprint size={14} aria-hidden="true" />}
                 {t === 'schools' ? 'Assigned Schools' : t === 'security' ? 'Password Reset' : t}
               </button>
             ))}
@@ -339,11 +340,11 @@ export default function ProfilePage() {
                 </div>
                 {!editing ? (
                   <Button size="sm" variant="outline" onClick={startEditing}>
-                    <Pencil size={13} className="mr-1.5" /> Edit
+                    <Pencil size={13} className="mr-1.5" aria-hidden="true" /> Edit
                   </Button>
                 ) : (
                   <Button size="sm" variant="outline" onClick={() => setEditing(false)}>
-                    <X size={13} className="mr-1.5" /> Cancel
+                    <X size={13} className="mr-1.5" aria-hidden="true" /> Cancel
                   </Button>
                 )}
               </div>
@@ -448,7 +449,7 @@ export default function ProfilePage() {
                       Cancel
                     </Button>
                     <Button onClick={handleUpdateProfile} loading={saving}>
-                      <Save size={14} className="mr-1.5" /> Save Changes
+                      <Save size={14} className="mr-1.5" aria-hidden="true" /> Save Changes
                     </Button>
                   </div>
                 </div>
@@ -549,7 +550,7 @@ export default function ProfilePage() {
                       disabled={page <= 1}
                       onClick={() => setPage((p) => Math.max(1, p - 1))}
                     >
-                      <ChevronLeft size={15} className="mr-1" /> Prev
+                      <ChevronLeft size={15} className="mr-1" aria-hidden="true" /> Prev
                     </Button>
                     <span className="text-sm text-gray-500">
                       Page {page} of {totalPages}
@@ -560,7 +561,7 @@ export default function ProfilePage() {
                       disabled={page >= totalPages}
                       onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                     >
-                      Next <ChevronRight size={15} className="ml-1" />
+                      Next <ChevronRight size={15} className="ml-1" aria-hidden="true" />
                     </Button>
                   </div>
                 )}
@@ -605,7 +606,7 @@ export default function ProfilePage() {
                 />
                 <div className="flex justify-end pt-2">
                   <Button onClick={handleChangePassword} loading={changingPassword}>
-                    <Lock size={14} className="mr-1.5" /> Update Password
+                    <Lock size={14} className="mr-1.5" aria-hidden="true" /> Update Password
                   </Button>
                 </div>
               </div>
