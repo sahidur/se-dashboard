@@ -280,29 +280,31 @@ export default function DuesPage() {
                         Due: <strong>BDT {formatBDT(m.due)}</strong>
                       </span>
                     </div>
-                    <table className="w-full text-xs">
-                      <thead className="text-left text-gray-500">
-                        <tr>
-                          <th scope="col" className="px-3 py-1.5">Fee Head</th>
-                          <th scope="col" className="px-3 py-1.5">Payable</th>
-                          <th scope="col" className="px-3 py-1.5">Paid</th>
-                          <th scope="col" className="px-3 py-1.5">Due</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y">
-                        {m.heads.map((h) => (
-                          <tr key={h.feeHeadId}>
-                            <td className="px-3 py-1.5">{h.feeHeadName}</td>
-                            <td className="px-3 py-1.5">{formatBDT(h.payable)}</td>
-                            <td className="px-3 py-1.5">{formatBDT(h.paid)}</td>
-                            <td className="px-3 py-1.5 font-medium text-red-600">{formatBDT(h.due)}</td>
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[360px] text-xs">
+                        <thead className="text-left text-gray-500">
+                          <tr>
+                            <th scope="col" className="px-3 py-1.5">Fee Head</th>
+                            <th scope="col" className="px-3 py-1.5">Payable</th>
+                            <th scope="col" className="px-3 py-1.5">Paid</th>
+                            <th scope="col" className="px-3 py-1.5">Due</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody className="divide-y">
+                          {m.heads.map((h) => (
+                            <tr key={h.feeHeadId}>
+                              <td className="px-3 py-1.5">{h.feeHeadName}</td>
+                              <td className="px-3 py-1.5">{formatBDT(h.payable)}</td>
+                              <td className="px-3 py-1.5">{formatBDT(h.paid)}</td>
+                              <td className="px-3 py-1.5 font-medium text-red-600">{formatBDT(h.due)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 ))}
-                <div className="flex justify-end gap-6 border-t pt-3 text-sm font-semibold">
+                <div className="flex flex-wrap justify-end gap-x-6 gap-y-1 border-t pt-3 text-sm font-semibold">
                   <span className="text-gray-500">Payable: {formatBDT(detailMonths.reduce((s, m) => s + m.payable, 0))}</span>
                   <span className="text-gray-500">Paid: {formatBDT(detailMonths.reduce((s, m) => s + m.paid, 0))}</span>
                   <span className="text-red-600">Due: {formatBDT(detailMonths.reduce((s, m) => s + m.due, 0))}</span>

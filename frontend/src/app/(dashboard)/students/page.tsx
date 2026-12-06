@@ -507,7 +507,7 @@ export default function StudentsPage() {
         title="Student List"
         subtitle="Search, filter and manage students of your schools"
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button size="sm" variant="outline" onClick={() => router.push('/students/promotion')}>
               <GraduationCap size={16} className="mr-1" /> Promotion
             </Button>

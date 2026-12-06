@@ -184,7 +184,7 @@ export function UserProfileModal({ isOpen, onClose, user, onEdit }: UserProfileM
                 <X size={18} aria-hidden="true" />
               </button>
             </div>
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-4 pr-28 sm:pr-0">
               {user.profilePicture ? (
                 <Image
                   src={resolveAssetUrl(user.profilePicture)}

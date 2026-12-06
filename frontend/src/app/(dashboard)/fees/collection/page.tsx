@@ -661,7 +661,8 @@ export default function MonthlyCollectionPage() {
                   {loadingDues ? (
                     <p className="py-2 text-xs text-gray-400">Loading head-wise dues…</p>
                   ) : (
-                    <table className="w-full text-xs">
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[480px] text-xs">
                       <thead className="text-left text-gray-500">
                         <tr>
                           <th scope="col" className="py-1">Pay</th>
@@ -746,7 +747,8 @@ export default function MonthlyCollectionPage() {
                           })
                         )}
                       </tbody>
-                    </table>
+                      </table>
+                    </div>
                   )}
                   {amountNotice && (
                     <p className="mt-2 text-xs font-medium text-red-600">{amountNotice}</p>

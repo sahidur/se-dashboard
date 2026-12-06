@@ -418,8 +418,8 @@ export default function CreateSurveyPage() {
             <Card key={sIdx}>
               <CardHeader>
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3 flex-1">
-                    <Layers size={18} className="text-brand-500" aria-hidden="true" />
+                  <div className="flex min-w-0 items-center gap-3 flex-1">
+                    <Layers size={18} className="shrink-0 text-brand-500" aria-hidden="true" />
                     <input
                       type="text"
                       value={section.title}
@@ -428,7 +428,7 @@ export default function CreateSurveyPage() {
                         updateSection(sIdx, { title: e.target.value })
                       }
                       placeholder="Section Title"
-                      className="text-lg font-semibold bg-transparent border-none outline-none flex-1 focus:ring-0"
+                      className="min-w-0 text-lg font-semibold bg-transparent border-none outline-none flex-1 focus:ring-0"
                     />
                   </div>
                   <div className="flex items-center gap-1">

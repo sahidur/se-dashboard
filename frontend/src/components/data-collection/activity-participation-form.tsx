@@ -247,7 +247,7 @@ export function ActivityParticipationForm({ schoolId }: Props) {
   return (
     <div className="space-y-6">
       {toast && (
-        <div className={`fixed top-4 right-4 z-50 flex items-center gap-2 rounded-xl px-4 py-3 shadow-lg text-sm font-medium
+        <div className={`fixed top-4 right-4 z-50 flex max-w-[min(24rem,calc(100vw-2rem))] items-center gap-2 rounded-xl px-4 py-3 shadow-lg text-sm font-medium
           ${toast.type === 'success' ? 'bg-green-600 text-white' : 'bg-red-600 text-white'}`}>
           {toast.type === 'success' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
           {toast.msg}

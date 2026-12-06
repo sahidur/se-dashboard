@@ -831,11 +831,11 @@ export default function UsersPage() {
               </p>
             </div>
           ) : (
-            <div className="flex justify-end gap-3 pt-2">
-              <Button variant="outline" onClick={() => setResetModal({ open: false, userId: '', userName: '' })}>
+            <div className="flex flex-wrap justify-end gap-3 pt-2">
+              <Button variant="outline" onClick={() => setResetModal({ open: false, userId: '', userName: '' })} className="w-full sm:w-auto">
                 Cancel
               </Button>
-              <Button onClick={handleResetPassword} loading={resetLoading}>
+              <Button onClick={handleResetPassword} loading={resetLoading} className="w-full sm:w-auto">
                 <KeyRound size={14} className="mr-1.5" aria-hidden="true" />
                 Generate New Password
               </Button>

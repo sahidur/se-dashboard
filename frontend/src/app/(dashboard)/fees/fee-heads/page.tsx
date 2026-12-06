@@ -451,7 +451,7 @@ export default function FeeHeadsPage() {
             <label className="mb-1.5 block text-sm font-medium text-gray-700">
               Fee Schedule
             </label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {FEE_SCHEDULES.map((s) => {
                 const selected = form.feeSchedule === s.value;
                 return (
@@ -475,7 +475,7 @@ export default function FeeHeadsPage() {
             <label className="mb-1.5 block text-sm font-medium text-gray-700">
               Charged To
             </label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {APPLICABLE_TO.map((a) => {
                 const selected = form.applicableTo === a.value;
                 return (

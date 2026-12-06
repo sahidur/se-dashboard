@@ -116,7 +116,7 @@ export default function CollectionReportPage() {
             <p>No data</p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-3">
             {[
               { label: 'Total Gross Annual Fee', value: summary.baseAmount, color: 'text-blue-700 bg-gradient-to-br from-blue-50 to-blue-100/60' },
               { label: 'Total Discount', value: summary.discountAmount, color: 'text-brand-700 bg-gradient-to-br from-brand-50 to-brand-100/60' },
@@ -130,12 +130,12 @@ export default function CollectionReportPage() {
                 style={{ animationDelay: `${i * 0.05}s` }}
               >
                 <p className="text-xs font-medium uppercase tracking-wide">{c.label}</p>
-                <p className="mt-1 text-2xl font-bold tracking-tight">BDT {formatBDT(c.value)}</p>
+                <p className="mt-1 text-xl font-bold tracking-tight tabular-nums sm:text-2xl">BDT {formatBDT(c.value)}</p>
               </div>
             ))}
             <div className="rounded-2xl bg-gradient-to-br from-gray-50 to-gray-100 p-5 text-gray-700 transition-transform duration-300 hover:-translate-y-1">
               <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Students covered</p>
-              <p className="mt-1 text-2xl font-bold tracking-tight text-gray-900">{summary.studentCount}</p>
+              <p className="mt-1 text-xl font-bold tracking-tight tabular-nums text-gray-900 sm:text-2xl">{summary.studentCount}</p>
             </div>
           </div>
         )}
