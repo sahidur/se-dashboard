@@ -1434,12 +1434,13 @@ export class DataCollectionService {
 
   /**
    * Distinct schools that submitted ANY form data per academic year. Used to
-   * pick the programme overview's default year: the newest year with real
-   * coverage, not merely the newest year some single school touched.
+   * pick the programme overview's default year (the newest year with real
+   * coverage, not merely the newest year some single school touched) and to
+   * scope the overview to the schools that actually have data for a year.
    */
-  private async getAcademicYearCoverage(schoolIds: string[]): Promise<Map<number, number>> {
+  private async getAcademicYearCoverage(schoolIds: string[]): Promise<Map<number, Set<string>>> {
     const coverage = new Map<number, Set<string>>();
-    if (schoolIds.length === 0) return coverage as unknown as Map<number, number>;
+    if (schoolIds.length === 0) return coverage;
 
     const results = await Promise.all(
       this.yearSources().map(({ repo, field }) =>
@@ -1473,7 +1474,7 @@ export class DataCollectionService {
         coverage.set(y, schools);
       }
     }
-    return new Map([...coverage].map(([y, schools]) => [y, schools.size]));
+    return coverage;
   }
 
   async getProgrammeOverview(
@@ -1522,7 +1523,7 @@ export class DataCollectionService {
         ? currentYear
         : availableYears.reduce<number | null>(
             (best, y) =>
-              best === null || yearCoverage.get(y)! > yearCoverage.get(best)!
+              best === null || yearCoverage.get(y)!.size > yearCoverage.get(best)!.size
                 ? y
                 : best,
             null,
@@ -1831,7 +1832,27 @@ export class DataCollectionService {
     // the yearly student target (Σ AOP target students per class).
     const aopSummary = await this.financeReportsService.aopPlannedSummary(schoolIds, year);
 
-    const schoolRows = schools.map((school) => {
+    // Schools in scope for the selected year: any school with year-scoped data
+    // — dc form submissions, enrollments, generated fee snapshots or an AOP
+    // plan. Without this filter "Total Schools" (and the ranking list) counted
+    // every school in the system for every year, so e.g. 2027 — with nothing
+    // submitted — still displayed all schools. When no year was resolved at
+    // all (no data anywhere) the full school list is kept.
+    let activeSchoolIds: Set<string> | null = null;
+    if (year != null) {
+      activeSchoolIds = new Set(yearCoverage.get(year) ?? []);
+      if (enrollmentScoped) {
+        for (const row of studentCountRows) {
+          if (Number(row.total) > 0) activeSchoolIds.add(row.schoolId);
+        }
+      }
+      for (const schoolId of feeRevenue.keys()) activeSchoolIds.add(schoolId);
+      for (const schoolId of aopSummary.keys()) activeSchoolIds.add(schoolId);
+    }
+
+    const schoolRows = schools
+      .filter((school) => !activeSchoolIds || activeSchoolIds.has(school.id))
+      .map((school) => {
       const t = teacherMap[school.id] ?? { male: 0, female: 0 };
       const s = studentMap[school.id] ?? { boys: 0, girls: 0, total: 0, pwd: 0, ethnic: 0 };
       const feeRev = feeRevenue.get(school.id) ?? null;
