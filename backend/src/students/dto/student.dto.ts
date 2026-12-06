@@ -157,6 +157,11 @@ export class CreateStudentDto {
   @IsBoolean()
   isPwd?: boolean;
 
+  @ApiPropertyOptional({ description: 'Ethnic (minority/indigenous) student' })
+  @IsOptional()
+  @IsBoolean()
+  isEthnic?: boolean;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
@@ -385,6 +390,11 @@ export class UpdateStudentDto {
   @IsBoolean()
   isPwd?: boolean;
 
+  @ApiPropertyOptional({ description: 'Ethnic (minority/indigenous) student' })
+  @IsOptional()
+  @IsBoolean()
+  isEthnic?: boolean;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
@@ -563,7 +573,45 @@ export class PromoteStudentsDto {
   @IsUUID()
   targetAcademicYearId: string;
 
+  @ApiPropertyOptional({
+    description:
+      'Academic year the students are promoted FROM. Defaults to each student\'s current academic year. The dedicated Promotion page always sends it explicitly.',
+  })
+  @IsOptional()
+  @IsUUID()
+  fromAcademicYearId?: string;
+
   @ApiProperty({ type: [String] })
+  @IsArray()
+  @IsUUID('4', { each: true })
+  studentIds: string[];
+}
+
+export class PromotionPreviewDto {
+  @ApiProperty({ description: 'School running the promotion' })
+  @IsUUID()
+  schoolId: string;
+
+  @ApiProperty({ description: 'Academic year the students are promoted FROM' })
+  @IsUUID()
+  fromAcademicYearId: string;
+
+  @ApiProperty({ description: 'Target academic year' })
+  @IsUUID()
+  targetAcademicYearId: string;
+
+  @ApiProperty({ description: 'Target class for the promoted students' })
+  @IsUUID()
+  targetClassId: string;
+
+  @ApiProperty({ description: 'Target section for the promoted students' })
+  @IsUUID()
+  targetSectionId: string;
+
+  @ApiProperty({
+    type: [String],
+    description: 'Students to preview (their from-year enrollment is inspected)',
+  })
   @IsArray()
   @IsUUID('4', { each: true })
   studentIds: string[];

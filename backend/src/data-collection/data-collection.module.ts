@@ -27,6 +27,7 @@ import { DcActivityParticipation } from './entities/dc-activity-participation.en
 import { DcEventParticipation } from './entities/dc-event-participation.entity';
 import { DcFormDraft } from './entities/dc-form-draft.entity';
 import { Student } from '../students/entities/student.entity';
+import { StudentEnrollment } from '../students/entities/student-enrollment.entity';
 import { StudentFee } from '../fee-collection/entities/student-fee.entity';
 import { AcademicYear } from '../fee-management/entities/academic-year.entity';
 import { UsersModule } from '../users/users.module';
@@ -59,6 +60,7 @@ import { FeeCollectionModule } from '../fee-collection/fee-collection.module';
       DcEventParticipation,
       DcFormDraft,
       Student,
+      StudentEnrollment,
       StudentFee,
       AcademicYear,
     ]),

@@ -21,6 +21,7 @@ import {
   CreateStudentDto,
   UpdateStudentDto,
   PromoteStudentsDto,
+  PromotionPreviewDto,
   TransferStudentDto,
   ListStudentsQueryDto,
   BulkUploadStudentsDto,
@@ -161,9 +162,33 @@ export class StudentsController {
     return this.service.removeStudent(id);
   }
 
+  @Get(':id/enrollments')
+  @Permissions({ module: 'student-management', action: 'read' })
+  @ApiOperation({ summary: 'Year-by-year enrollment (grade) history of a student' })
+  listEnrollments(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('roles') roles: string[],
+  ) {
+    return this.service.listEnrollments(id, userId, roles);
+  }
+
+  @Post('promotion/preview')
+  @Permissions({ module: 'student-promotion', action: 'read' })
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Dry-run promotion preview (per-student from→to, warnings, eligibility)',
+  })
+  previewPromotion(@Body() dto: PromotionPreviewDto) {
+    return this.service.previewPromotion(dto);
+  }
+
   @Post('promote')
-  @Permissions({ module: 'student-management', action: 'update' })
-  @ApiOperation({ summary: 'Promote students to a class/section/academic year' })
+  @Permissions({ module: 'student-promotion', action: 'update' })
+  @ApiOperation({
+    summary:
+      'Promote students to a class/section/academic year (writes the target year\'s enrollment history row)',
+  })
   promote(@Body() dto: PromoteStudentsDto, @CurrentUser('id') userId: string) {
     return this.service.promote(dto, userId);
   }

@@ -72,6 +72,9 @@ export class Student {
   @Column({ name: 'is_pwd', type: 'boolean', nullable: true })
   isPwd: boolean;
 
+  @Column({ name: 'is_ethnic', type: 'boolean', nullable: true })
+  isEthnic: boolean;
+
   @Column({ name: 'mother_name', length: 200, nullable: true })
   motherName: string;
 

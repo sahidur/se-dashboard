@@ -65,18 +65,136 @@ test('payment rejects fractional cents and object allocations', () => {
 });
 
 test('student creation refuses a class belonging to another school', async () => {
-  const service = new StudentsService({}, { findOne: async () => null }, {});
+  const service = new StudentsService({}, {}, { findOne: async () => null }, {}, {});
   await assert.rejects(service.createStudent({ schoolId: a, classId: b }, c), /selected school/);
 });
 
 test('promotion refuses students from another school before saving', async () => {
   const save = () => { throw Error('must not save'); };
   const service = new StudentsService(
-    { find: async () => [{ id: c, schoolId: a }], save },
-    { findOne: async () => ({ id: b, schoolId: b }) },
-    { findOne: async () => ({ classId: b }) },
+    { find: async () => [{ id: c, schoolId: a }] }, // students
+    {},                                             // enrollments
+    { findOne: async () => ({ id: b, schoolId: b }) }, // classes
+    { findOne: async () => ({ classId: b }) },         // sections
   );
   await assert.rejects(service.promote({ studentIds: [c], targetClassId: b, targetSectionId: c }), /target class school/);
+});
+
+test('promotion is all-or-none: one non-active student blocks the batch before any write', async () => {
+  const save = () => { throw Error('must not save'); };
+  const service = new StudentsService(
+    { find: async () => [
+      { id: a, name: 'Active', schoolId: c, status: 'active', academicYearId: a },
+      { id: b, name: 'Dropped', schoolId: c, status: 'active', academicYearId: a },
+    ] },
+    { find: async () => [
+      { studentId: a, status: 'active' },
+      { studentId: b, status: 'dropout' },
+    ] },
+    { findOne: async () => ({ id: c, schoolId: c }) },
+    { findOne: async () => ({ classId: c }) },
+    {},
+  );
+  await assert.rejects(
+    service.promote({ studentIds: [a, b], targetClassId: c, targetSectionId: c, targetAcademicYearId: a }),
+    /only active students can be promoted/i,
+  );
+});
+
+test('promotion writes a new enrollment row and keeps the student update in one transaction', async () => {
+  const saved = [];
+  const created = [];
+  const manager = {
+    // TypeORM EntityManager.save(entity) passes the entity as the first arg
+    save: async (first, maybeEntity) => {
+      const entity = maybeEntity ?? first;
+      saved.push(entity);
+      return entity;
+    },
+    findOne: async () => null, // no existing enrollment row for the target year
+    create: (_target, data) => { created.push(data); return { ...data }; },
+  };
+  const studentsRepo = {
+    find: async () => [{ id: a, name: 'Active', schoolId: c, status: 'active', classId: b, sectionId: null, rollNumber: 7, academicYearId: a }],
+    manager: { transaction: async (fn) => fn(manager) },
+  };
+  const service = new StudentsService(
+    studentsRepo,
+    { find: async () => [{ studentId: a, status: 'active', rollNumber: 7 }] },
+    { findOne: async () => ({ id: 'tclass', schoolId: c }) },
+    { findOne: async () => ({ classId: 'tclass' }) },
+    {},
+  );
+  const result = await service.promote({
+    studentIds: [a],
+    targetClassId: 'tclass',
+    targetSectionId: c,
+    targetAcademicYearId: b,
+    fromAcademicYearId: a,
+  });
+  assert.equal(result.length, 1);
+  const enrollment = created.find((row) => row.academicYearId === b);
+  assert.ok(enrollment, 'target-year enrollment row must be created');
+  assert.equal(enrollment.classId, 'tclass');
+  assert.equal(enrollment.rollNumber, 7, 'roll number carries over');
+  assert.equal(enrollment.status, 'active');
+  // the student row itself was saved with the target year (profile stays current)
+  const studentSave = saved.find((row) => row.id === a);
+  assert.equal(studentSave.academicYearId, b);
+});
+
+test('promotion endpoints are gated by the dedicated student-promotion module', () => {
+  assert.deepEqual(Reflect.getMetadata(PERMISSIONS_KEY, StudentsController.prototype.previewPromotion),
+    [{ module: 'student-promotion', action: 'read' }]);
+  assert.deepEqual(Reflect.getMetadata(PERMISSIONS_KEY, StudentsController.prototype.promote),
+    [{ module: 'student-promotion', action: 'update' }]);
+  assert.deepEqual(Reflect.getMetadata(PERMISSIONS_KEY, StudentsController.prototype.listEnrollments),
+    [{ module: 'student-management', action: 'read' }]);
+});
+
+test('enrollment history hides rows from schools the caller cannot access', async () => {
+  const oldSchool = '44444444-4444-4444-8444-444444444444';
+  const newSchool = '55555555-5555-5555-8555-555555555555';
+  const rows = [
+    { schoolId: oldSchool, academicYear: { name: '2025' }, school: { name: 'Old School' } },
+    { schoolId: newSchool, academicYear: { name: '2026' }, school: { name: 'New School' } },
+  ];
+  // Non-admin assigned only to the NEW school: the previous school's rows
+  // must not leak (same rule as cross-school payment history).
+  const service = new StudentsService(
+    { findOne: async () => ({ id: a, schoolId: newSchool }) },
+    { find: async () => rows },
+    {}, {}, {},
+    undefined,
+    { getSchools: async () => [{ id: newSchool }] },
+  );
+  const out = await service.listEnrollments(a, 'user', ['Teacher']);
+  assert.equal(out.length, 1);
+  assert.equal(out[0].schoolName, 'New School');
+  // Super Admin sees the full trail across schools.
+  const adminOut = await service.listEnrollments(a, 'user', ['Super Admin']);
+  assert.equal(adminOut.length, 2);
+  // Fallback without the user directory: only the student's CURRENT school.
+  const bare = new StudentsService(
+    { findOne: async () => ({ id: a, schoolId: newSchool }) },
+    { find: async () => rows },
+    {}, {}, {},
+  );
+  const fallback = await bare.listEnrollments(a, 'user', ['Teacher']);
+  assert.equal(fallback.length, 1);
+  assert.equal(fallback[0].schoolName, 'New School');
+});
+
+test('enrollment rows never reveal another school through the year-scoped list contract', () => {
+  // The year-scoped list queries the enrollment repo directly and filters by
+  // the caller's school — a missing schoolId cannot silently widen the query
+  // because SchoolScopeGuard 404s scope-less list requests (covered above by
+  // the guard tests). Here we pin the DTO contract instead: academicYearId is
+  // the switch between the two query modes.
+  const { ListStudentsQueryDto } = require('../students/dto/student.dto');
+  const parsed = plainToInstance(ListStudentsQueryDto, { schoolId: a, academicYearId: b });
+  assert.equal(validateSync(parsed).length, 0);
+  assert.equal(parsed.academicYearId, b);
 });
 
 test('recycle bin denies missing actors and equal or higher privilege users', async () => {

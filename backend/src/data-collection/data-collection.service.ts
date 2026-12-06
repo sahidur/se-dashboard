@@ -55,6 +55,7 @@ import {
 } from './dto';
 import { StudentFee, StudentFeeStatus } from '../fee-collection/entities/student-fee.entity';
 import { Student } from '../students/entities/student.entity';
+import { StudentEnrollment } from '../students/entities/student-enrollment.entity';
 import { AcademicYear } from '../fee-management/entities/academic-year.entity';
 import { FinanceReportsService } from '../fee-collection/finance-reports.service';
 import { UsersService } from '../users/users.service';
@@ -232,19 +233,19 @@ export class DataCollectionService {
 
   /**
    * `total_students` on a school is OWNED by the Students module: it is always
-   * the live count of registered (non soft-deleted) students and can never be
-   * set or edited through the school API. Every school response is stamped
-   * with the freshly counted value here.
+   * the live count of registered (non soft-deleted) students in
+   * `edu_students` — the system-wide source of truth for every student count
+   * and gender split — and can never be set or edited through the school API.
+   * Every school response is stamped with the freshly counted value here.
    */
-  private async applyLiveStudentCounts(schools: DcSchool[]): Promise<void> {
+  private async applyRegisteredStudentCounts(schools: DcSchool[]): Promise<void> {
     if (schools.length === 0) return;
     const rows = await this.studentCountRepo
       .createQueryBuilder('student')
-      .select('student.schoolId', 'schoolId')
+      .select('student.school_id', 'schoolId')
       .addSelect('COUNT(*)', 'total')
-      .where('student.schoolId IN (:...ids)', { ids: schools.map((s) => s.id) })
-      .andWhere('student.deletedAt IS NULL')
-      .groupBy('student.schoolId')
+      .where('student.school_id IN (:...ids)', { ids: schools.map((s) => s.id) })
+      .groupBy('student.school_id')
       .getRawMany<{ schoolId: string; total: string }>();
     const counts = new Map(rows.map((r) => [r.schoolId, Number(r.total)]));
     for (const school of schools) {
@@ -294,7 +295,7 @@ export class DataCollectionService {
         relations,
         order: { createdAt: 'DESC' },
       });
-      await this.applyLiveStudentCounts(found);
+      await this.applyRegisteredStudentCounts(found);
       return found;
     }
 
@@ -303,13 +304,13 @@ export class DataCollectionService {
       relations,
       order: { createdAt: 'DESC' },
     });
-    await this.applyLiveStudentCounts(found);
+    await this.applyRegisteredStudentCounts(found);
     return found;
   }
 
   async findOneSchool(id: string, userId: string, roles: string[]): Promise<DcSchool> {
     const school = await this.validateSchoolAccess(id, userId, roles);
-    await this.applyLiveStudentCounts([school]);
+    await this.applyRegisteredStudentCounts([school]);
     return school;
   }
 
@@ -1484,15 +1485,89 @@ export class DataCollectionService {
       ...(year != null ? { academicYear: year } : {}),
     };
 
+    // Year-scoped student counts come from the enrollment history: for the
+    // selected academic year, each (student, school) enrollment row counts
+    // once — a mid-year transferee counts at BOTH schools they attended that
+    // year, while the programme-wide TOTALS count DISTINCT students so nobody
+    // is double-counted at that level. When the year has no academic-year
+    // row (no enrollments can exist) the all-time registry counts are the
+    // fallback.
+    const ayRows = year != null
+      ? await this.academicYearRepo.find({ where: { name: String(year) } })
+      : [];
+    const enrollmentScoped = ayRows.length > 0;
+    const ayIds = ayRows.map((a) => a.id);
+    const schoolExpr = enrollmentScoped ? 'enr.school_id' : 'student.school_id';
+
+    const studentCountQb = this.studentCountRepo.createQueryBuilder('student');
+    if (enrollmentScoped) {
+      studentCountQb
+        .innerJoin(
+          StudentEnrollment,
+          'enr',
+          'enr.student_id = student.id AND enr.academic_year_id IN (:...ayIds) AND enr.deleted_at IS NULL',
+          { ayIds },
+        )
+        .where('enr.school_id IN (:...ids)', { ids: schoolIds });
+    } else {
+      studentCountQb.where('student.school_id IN (:...ids)', { ids: schoolIds });
+    }
+    studentCountQb
+      .select(schoolExpr, 'schoolId')
+      .addSelect('COUNT(*)', 'total')
+      .addSelect("COUNT(CASE WHEN student.gender = 'male' THEN 1 END)", 'boys')
+      .addSelect("COUNT(CASE WHEN student.gender = 'female' THEN 1 END)", 'girls')
+      .addSelect('COUNT(CASE WHEN student.is_pwd = true THEN 1 END)', 'pwd')
+      .addSelect('COUNT(CASE WHEN student.is_ethnic = true THEN 1 END)', 'ethnic')
+      .groupBy(schoolExpr);
+
+    const studentTotalsQb = this.studentCountRepo.createQueryBuilder('student');
+    if (enrollmentScoped) {
+      studentTotalsQb
+        .innerJoin(
+          StudentEnrollment,
+          'enr',
+          'enr.student_id = student.id AND enr.academic_year_id IN (:...ayIds) AND enr.deleted_at IS NULL',
+          { ayIds },
+        )
+        .where('enr.school_id IN (:...ids)', { ids: schoolIds });
+    } else {
+      studentTotalsQb.where('student.school_id IN (:...ids)', { ids: schoolIds });
+    }
+    studentTotalsQb
+      .select('COUNT(DISTINCT student.id)', 'total')
+      .addSelect(
+        "COUNT(DISTINCT CASE WHEN student.gender = 'male' THEN student.id END)",
+        'boys',
+      )
+      .addSelect(
+        "COUNT(DISTINCT CASE WHEN student.gender = 'female' THEN student.id END)",
+        'girls',
+      )
+      .addSelect('COUNT(DISTINCT CASE WHEN student.is_pwd = true THEN student.id END)', 'pwd')
+      .addSelect(
+        'COUNT(DISTINCT CASE WHEN student.is_ethnic = true THEN student.id END)',
+        'ethnic',
+      );
+
     // Parallel aggregate queries
     const [
-      teacherRows, studentRecords,
+      teacherRows, studentRecords, studentCountRows, studentTotalsRow,
       teacherIndividuals, teachersDevRecords, activityRecords,
       pedagRecords, studentsPerfRecords, eventRecords,
       studentPerfBssRecords, performanceRecords,
     ] = await Promise.all([
       teacherQb.getRawMany(),
       this.studentsRepo.find({ where: studentWhere }),
+      // ── Registered students (edu_students) joined to their enrollment
+      // history: the system-wide source of truth for student totals, gender
+      // splits, PWD and ethnic counts. ──
+      studentCountQb.getRawMany<
+        { schoolId: string; total: string; boys: string; girls: string; pwd: string; ethnic: string }
+      >(),
+      studentTotalsQb.getRawOne<
+        { total: string; boys: string; girls: string; pwd: string; ethnic: string }
+      >(),
       // ── School-ranking inputs (mirror the Overall Score / 3.00 in
       // school-information: Students', Teachers', Revenue Collection and
       // Pedagogical Performance status groups; Infrastructure & Head
@@ -1552,15 +1627,17 @@ export class DataCollectionService {
       else if (g === 'female') teacherMap[row.schoolId].female += parseInt(row.cnt, 10);
     }
 
-    // Aggregate student counts from the latest reported month per school+grade
+    // Student totals + gender split + PWD + ethnic all come from the
+    // registered students (edu_students) — the system-wide source of truth.
     const studentMap: Record<string, { boys: number; girls: number; total: number; pwd: number; ethnic: number }> = {};
-    for (const rec of this.latestStudentSnapshot(studentRecords)) {
-      const entry = (studentMap[rec.schoolId] ??= { boys: 0, girls: 0, total: 0, pwd: 0, ethnic: 0 });
-      entry.boys += rec.boys || 0;
-      entry.girls += rec.girls || 0;
-      entry.total += rec.total || 0;
-      entry.pwd += rec.personsWithDisability || 0;
-      entry.ethnic += rec.ethnic || 0;
+    for (const row of studentCountRows) {
+      studentMap[row.schoolId] = {
+        boys: Number(row.boys),
+        girls: Number(row.girls),
+        total: Number(row.total),
+        pwd: Number(row.pwd),
+        ethnic: Number(row.ethnic),
+      };
     }
 
     // ── School-ranking aggregates (grouped per school) ──
@@ -1793,6 +1870,7 @@ export class DataCollectionService {
     });
 
     // Programme totals
+    // Programme totals
     const totals = schoolRows.reduce(
       (acc, r) => {
         acc.totalSchools++;
@@ -1819,6 +1897,18 @@ export class DataCollectionService {
         sscPassRate: null as number | null, sscAPlusRate: null as number | null,
       },
     );
+
+    // Programme-wide student totals count DISTINCT students for the year —
+    // a mid-year transferee appears in two schools' rows but must be counted
+    // once at programme level. (All-time fallback scope: the per-school rows
+    // already count each student once, so the reduce result stands.)
+    if (enrollmentScoped && studentTotalsRow) {
+      totals.totalStudents = Number(studentTotalsRow.total);
+      totals.totalStudentsBoys = Number(studentTotalsRow.boys);
+      totals.totalStudentsGirls = Number(studentTotalsRow.girls);
+      totals.totalPWD = Number(studentTotalsRow.pwd);
+      totals.totalEthnic = Number(studentTotalsRow.ethnic);
+    }
 
     // Category breakdown
     const categories: Record<string, typeof totals> = {};
@@ -2121,16 +2211,64 @@ export class DataCollectionService {
 
     // ── Aggregate students by grade (latest month snapshot per grade) ──
     const studentsByGrade = this.latestStudentSnapshot(students);
-    const studentTotals = studentsByGrade.reduce(
-      (acc, r) => ({
-        boys: acc.boys + (r.boys || 0),
-        girls: acc.girls + (r.girls || 0),
-        pwd: acc.pwd + (r.personsWithDisability || 0),
-        ethnic: acc.ethnic + (r.ethnic || 0),
-        total: acc.total + (r.total || 0),
-      }),
-      { boys: 0, girls: 0, pwd: 0, ethnic: 0, total: 0 },
-    );
+    // ── Student totals from the registered student list (edu_students) — the
+    // system-wide source of truth for student counts, gender splits, PWD and
+    // ethnic counts. Year-scoped: when the profile is viewed for an academic
+    // year, counts come from that year's enrollment records; without a year
+    // (no data at all) the all-time registry count is the fallback. ──
+    const profileAyRow =
+      year != null
+        ? await this.academicYearRepo.findOne({ where: { name: String(year) } })
+        : null;
+    let studentTotals: { boys: number; girls: number; pwd: number; ethnic: number; total: number };
+    if (profileAyRow) {
+      const enrRow = await this.studentCountRepo
+        .createQueryBuilder('student')
+        .innerJoin(
+          StudentEnrollment,
+          'enr',
+          'enr.student_id = student.id AND enr.academic_year_id = :ayId AND enr.deleted_at IS NULL AND enr.school_id = :enrSchoolId',
+          { ayId: profileAyRow.id, enrSchoolId: schoolId },
+        )
+        .select('COUNT(*)', 'total')
+        .addSelect("COUNT(CASE WHEN student.gender = 'male' THEN 1 END)", 'boys')
+        .addSelect("COUNT(CASE WHEN student.gender = 'female' THEN 1 END)", 'girls')
+        .addSelect('COUNT(CASE WHEN student.is_pwd = true THEN 1 END)', 'pwd')
+        .addSelect('COUNT(CASE WHEN student.is_ethnic = true THEN 1 END)', 'ethnic')
+        .getRawOne<{ total: string; boys: string; girls: string; pwd: string; ethnic: string }>();
+      studentTotals = {
+        boys: Number(enrRow?.boys ?? 0),
+        girls: Number(enrRow?.girls ?? 0),
+        pwd: Number(enrRow?.pwd ?? 0),
+        ethnic: Number(enrRow?.ethnic ?? 0),
+        total: Number(enrRow?.total ?? 0),
+      };
+    } else {
+      const [registeredGenderRows, registeredPwdCount, registeredEthnicCount] = await Promise.all([
+        this.studentCountRepo
+          .createQueryBuilder('student')
+          .select('student.gender', 'gender')
+          .addSelect('COUNT(*)', 'cnt')
+          .where('student.school_id = :schoolId', { schoolId })
+          .groupBy('student.gender')
+          .getRawMany<{ gender: string | null; cnt: string }>(),
+        this.studentCountRepo.count({ where: { schoolId, isPwd: true } }),
+        this.studentCountRepo.count({ where: { schoolId, isEthnic: true } }),
+      ]);
+      studentTotals = {
+        boys: 0,
+        girls: 0,
+        pwd: registeredPwdCount,
+        ethnic: registeredEthnicCount,
+        total: 0,
+      };
+      for (const row of registeredGenderRows) {
+        const cnt = parseInt(row.cnt, 10);
+        studentTotals.total += cnt;
+        if (row.gender === 'male') studentTotals.boys += cnt;
+        else if (row.gender === 'female') studentTotals.girls += cnt;
+      }
+    }
 
     // ── Teacher gender split ──
     const teacherTotals = teachers.reduce(

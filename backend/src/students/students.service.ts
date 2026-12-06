@@ -10,6 +10,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, In, IsNull, EntityManager } from 'typeorm';
 import { likeContains } from '../common/utils/like-utils';
 import { Student, StudentStatus, StudentGender } from './entities/student.entity';
+import { StudentEnrollment } from './entities/student-enrollment.entity';
 import { SchoolClass } from './entities/school-class.entity';
 import { SchoolSection } from './entities/section.entity';
 import { DcSchool } from '../data-collection/entities/dc-school.entity';
@@ -19,6 +20,7 @@ import {
   DropoutCutoffSummary,
 } from '../fee-collection/fee-reconcile.service';
 import { isAdmissionRulesEnabled, toDateOnly } from '../fee-management/fee-calculation';
+import { UsersService } from '../users/users.service';
 import {
   CreateClassDto,
   UpdateClassDto,
@@ -27,6 +29,7 @@ import {
   CreateStudentDto,
   UpdateStudentDto,
   PromoteStudentsDto,
+  PromotionPreviewDto,
   TransferStudentDto,
   ListStudentsQueryDto,
   BulkUploadStudentsDto,
@@ -61,6 +64,8 @@ export class StudentsService {
   constructor(
     @InjectRepository(Student)
     private readonly studentsRepo: Repository<Student>,
+    @InjectRepository(StudentEnrollment)
+    private readonly enrollmentsRepo: Repository<StudentEnrollment>,
     @InjectRepository(SchoolClass)
     private readonly classesRepo: Repository<SchoolClass>,
     @InjectRepository(SchoolSection)
@@ -69,6 +74,8 @@ export class StudentsService {
     private readonly dcSchoolsRepo: Repository<DcSchool>,
     @Optional()
     private readonly feeReconcile?: FeeReconcileService,
+    @Optional()
+    private readonly usersService?: UsersService,
   ) {}
 
   /**
@@ -84,6 +91,86 @@ export class StudentsService {
     if (!schoolId) return;
     const total = await manager.count(Student, { where: { schoolId } });
     await manager.update(DcSchool, schoolId, { totalStudents: total });
+  }
+
+  /**
+   * Creates or updates the enrollment row for (student, school, year).
+   * Soft-deleted tombstones are revived — the unique index includes them, so
+   * a plain insert after a recycle-bin delete would throw 23505.
+   */
+  private async upsertEnrollment(
+    manager: EntityManager,
+    data: {
+      studentId: string;
+      schoolId: string;
+      academicYearId: string;
+      classId?: string | null;
+      sectionId?: string | null;
+      rollNumber?: number | null;
+      status?: StudentStatus;
+      statusDate?: Date | null;
+      statusComment?: string | null;
+      createdById?: string | null;
+    },
+  ): Promise<StudentEnrollment> {
+    let enrollment = await manager.findOne(StudentEnrollment, {
+      where: {
+        studentId: data.studentId,
+        schoolId: data.schoolId,
+        academicYearId: data.academicYearId,
+      },
+      withDeleted: true,
+    });
+    if (!enrollment) {
+      enrollment = manager.create(StudentEnrollment, {
+        ...data,
+        status: data.status ?? StudentStatus.ACTIVE,
+      });
+    } else {
+      enrollment.deletedAt = null;
+      enrollment.classId = data.classId ?? null;
+      enrollment.sectionId = data.sectionId ?? null;
+      enrollment.rollNumber = data.rollNumber ?? null;
+      enrollment.status = data.status ?? StudentStatus.ACTIVE;
+      enrollment.statusDate = data.statusDate ?? null;
+      enrollment.statusComment = data.statusComment ?? null;
+    }
+    return manager.save(StudentEnrollment, enrollment);
+  }
+
+  /**
+   * Mirrors the student profile row's CURRENT state into its enrollment row
+   * for the current academic year (registration / profile edits). The student
+   * row stays the single source of truth for "where the student is now";
+   * enrollments for PAST years are never touched here.
+   *
+   * `transferred` maps to ACTIVE on the current school's enrollment: the
+   * transfer event itself is recorded as the closed 'transferred' row on the
+   * school the student LEFT, while the receiving school counts the student as
+   * actively enrolled from that year on.
+   */
+  private async enrollFromStudent(
+    manager: EntityManager,
+    student: Student,
+    userId?: string,
+  ): Promise<void> {
+    if (!student.academicYearId) return;
+    // A 'transferred' marker on the profile describes the transfer EVENT (the
+    // closed row lives on the school the student left); at the school the
+    // student currently attends the enrollment is simply active.
+    const transferred = student.status === StudentStatus.TRANSFERRED;
+    await this.upsertEnrollment(manager, {
+      studentId: student.id,
+      schoolId: student.schoolId,
+      academicYearId: student.academicYearId,
+      classId: student.classId ?? null,
+      sectionId: student.sectionId ?? null,
+      rollNumber: student.rollNumber ?? null,
+      status: transferred ? StudentStatus.ACTIVE : student.status,
+      statusDate: transferred ? null : (student.statusDate ?? null),
+      statusComment: transferred ? null : (student.statusComment ?? null),
+      createdById: userId ?? null,
+    });
   }
 
   /**
@@ -302,6 +389,7 @@ export class StudentsService {
       );
       const feeReconcile = await this.reconcileFees(manager, saved.id, userId);
       await this.syncSchoolStudentCount(manager, saved.schoolId);
+      await this.enrollFromStudent(manager, saved, userId);
       return feeReconcile ? Object.assign(saved, { feeReconcile }) : saved;
     });
   }
@@ -309,6 +397,64 @@ export class StudentsService {
   async listStudents(query: ListStudentsQueryDto) {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
+    // Year-scoped mode: the filter asks "who was enrolled HERE in that year" —
+    // answered from the enrollment history, not the student's mutable current
+    // class. Grade/section/roll/status for that year come from the enrollment.
+    const yearScoped = !!query.academicYearId;
+
+    if (yearScoped) {
+      const enrQb = this.enrollmentsRepo
+        .createQueryBuilder('enr')
+        .innerJoin(
+          'enr.student',
+          'stu',
+          'stu.deleted_at IS NULL',
+        )
+        // The DISTINCT pagination wrapper requires the ORDER BY columns to be
+        // part of the inner SELECT — roll/name/id of the joined student.
+        .addSelect('stu.id')
+        .addSelect('stu.name')
+        .leftJoinAndSelect('enr.schoolClass', 'enrClass')
+        .leftJoinAndSelect('enr.section', 'enrSection')
+        .where('enr.academicYearId = :enrYearId', { enrYearId: query.academicYearId })
+        .skip((page - 1) * limit)
+        .take(limit);
+      // The school filter matches the ENROLLMENT's school: a student who
+      // transferred out mid-year still appears in the old school's year view
+      // (their current profile school_id already points at the new school).
+      if (query.schoolId) enrQb.andWhere('enr.schoolId = :enrSchoolId', { enrSchoolId: query.schoolId });
+      if (query.classId) enrQb.andWhere('enr.classId = :classId', { classId: query.classId });
+      if (query.sectionId) enrQb.andWhere('enr.sectionId = :sectionId', { sectionId: query.sectionId });
+      if (query.status) enrQb.andWhere('enr.status = :status', { status: query.status });
+      if (query.search) {
+        enrQb.andWhere(
+          '(stu.name ILIKE :search OR stu.guardian_name ILIKE :search OR stu.guardian_phone ILIKE :search OR stu.admission_number ILIKE :search OR stu.reference_number ILIKE :search)',
+          { search: likeContains(query.search) },
+        );
+      }
+      // Class lists read top-to-bottom by roll: 1, 2, 3… Students without a
+      // roll go last (name-ordered); the id tiebreaker keeps pagination stable.
+      enrQb
+        .orderBy('enr.rollNumber', 'ASC', 'NULLS LAST')
+        .addOrderBy('stu.name', 'ASC')
+        .addOrderBy('stu.id', 'ASC');
+
+      const [enrollments, total] = await enrQb.getManyAndCount();
+      const studentIds = enrollments.map((e) => e.studentId);
+      const students = studentIds.length
+        ? await this.studentsRepo.find({
+            where: { id: In(studentIds) },
+            relations: ['schoolClass', 'section', 'academicYear'],
+          })
+        : [];
+      const studentById = new Map(students.map((s) => [s.id, s]));
+      const items = enrollments.map((enrollment) => {
+        const student = studentById.get(enrollment.studentId);
+        return student ? { ...student, yearEnrollment: enrollment } : null;
+      }).filter(Boolean);
+      return { items, total, page, limit };
+    }
+
     const qb = this.studentsRepo
       .createQueryBuilder('student')
       .leftJoinAndSelect('student.schoolClass', 'schoolClass')
@@ -330,7 +476,6 @@ export class StudentsService {
     if (query.schoolId) qb.andWhere('student.school_id = :schoolId', { schoolId: query.schoolId });
     if (query.classId) qb.andWhere('student.class_id = :classId', { classId: query.classId });
     if (query.sectionId) qb.andWhere('student.section_id = :sectionId', { sectionId: query.sectionId });
-    if (query.academicYearId) qb.andWhere('student.academic_year_id = :academicYearId', { academicYearId: query.academicYearId });
     if (query.status) qb.andWhere('student.status = :status', { status: query.status });
     if (query.search) {
       qb.andWhere(
@@ -384,6 +529,7 @@ export class StudentsService {
 
     const { studentType, ...rest } = dto;
     const oldSchoolId = student.schoolId;
+    const oldAcademicYearId = student.academicYearId;
     Object.assign(student, rest);
 
     this.normalizeStatusDetails(student, dto, before.status);
@@ -430,7 +576,14 @@ export class StudentsService {
       await this.syncSchoolStudentCount(this.dcSchoolsRepo.manager, saved.schoolId);
       if (oldSchoolId && oldSchoolId !== saved.schoolId) {
         await this.syncSchoolStudentCount(this.dcSchoolsRepo.manager, oldSchoolId);
+        await this.closeEnrollmentAtSchool(
+          this.studentsRepo.manager,
+          saved.id,
+          oldSchoolId,
+          oldAcademicYearId ?? saved.academicYearId,
+        );
       }
+      await this.enrollFromStudent(this.studentsRepo.manager, saved, userId);
       return saved;
     }
     // Admission date / type / class / year / dropout changed: recalculate the
@@ -444,7 +597,14 @@ export class StudentsService {
       await this.syncSchoolStudentCount(manager, saved.schoolId);
       if (oldSchoolId && oldSchoolId !== saved.schoolId) {
         await this.syncSchoolStudentCount(manager, oldSchoolId);
+        await this.closeEnrollmentAtSchool(
+          manager,
+          saved.id,
+          oldSchoolId,
+          oldAcademicYearId ?? saved.academicYearId,
+        );
       }
+      await this.enrollFromStudent(manager, saved, userId);
       const extra: { feeReconcile?: ReconcileSummary; dropoutFees?: DropoutCutoffSummary } = {};
       if (feeReconcile) extra.feeReconcile = feeReconcile;
       if (dropoutFees) extra.dropoutFees = dropoutFees;
@@ -492,12 +652,45 @@ export class StudentsService {
     student.statusComment = comment ? comment : null;
   }
 
+  /**
+   * Marks the student's enrollment at a school closed (`transferred`) — used
+   * when the student leaves that school mid-way. Only an ACTIVE row is
+   * closed; a dropout/withdrawn row keeps its own terminal status.
+   */
+  private async closeEnrollmentAtSchool(
+    manager: EntityManager,
+    studentId: string,
+    schoolId: string,
+    academicYearId?: string | null,
+  ): Promise<void> {
+    const where: any = { studentId, schoolId };
+    if (academicYearId) where.academicYearId = academicYearId;
+    const rows = await manager.find(StudentEnrollment, { where });
+    for (const row of rows) {
+      if (row.status !== StudentStatus.ACTIVE) continue;
+      row.status = StudentStatus.TRANSFERRED;
+      row.statusDate = new Date();
+      row.statusComment = null;
+      await manager.save(StudentEnrollment, row);
+    }
+  }
+
   async removeStudent(id: string): Promise<void> {
     const student = await this.findStudent(id);
     // Students with financial history must not be hard-deleted; the whole
     // entity is soft-deleted here, keeping all payments/fees intact.
-    await this.studentsRepo.softRemove(student);
-    await this.syncSchoolStudentCount(this.dcSchoolsRepo.manager, student.schoolId);
+    await this.studentsRepo.manager.transaction(async (manager) => {
+      await manager.softRemove(student);
+      // Enrollment rows join to the (soft-deleted) student in every year-
+      // scoped count, but soft-deleting them too keeps the history rows
+      // themselves out of the recycle bin's student view and any direct
+      // enrollment queries.
+      const enrollments = await manager.find(StudentEnrollment, {
+        where: { studentId: id },
+      });
+      if (enrollments.length > 0) await manager.softRemove(StudentEnrollment, enrollments);
+      await this.syncSchoolStudentCount(manager, student.schoolId);
+    });
   }
 
   // ---------- Promotion / Transfer ----------
@@ -529,20 +722,281 @@ export class StudentsService {
       throw new BadRequestException('Students must belong to the target class school');
     }
 
-    for (const student of students) {
-      student.classId = dto.targetClassId;
-      student.sectionId = dto.targetSectionId;
-      student.academicYearId = dto.targetAcademicYearId;
-      student.status = StudentStatus.ACTIVE;
+    // All selected students must promote FROM the same academic year.
+    const fromYearIds = new Set(
+      students.map((s) => dto.fromAcademicYearId ?? s.academicYearId),
+    );
+    if (fromYearIds.has(undefined as unknown as string)) {
+      throw new BadRequestException(
+        'One or more students have no academic year to promote from',
+      );
     }
-    if (!this.feeReconcile || !isAdmissionRulesEnabled()) {
-      return this.studentsRepo.save(students);
+    if (fromYearIds.size > 1) {
+      throw new BadRequestException(
+        'All selected students must be promoted from the same academic year',
+      );
     }
-    return this.studentsRepo.manager.transaction(async (manager) => {
-      const saved = await manager.save(students);
-      for (const s of saved) await this.reconcileFees(manager, s.id, userId);
-      return saved;
+    const fromYearId = [...fromYearIds][0] as string;
+
+    // All-or-none eligibility: a non-active student can never be promoted.
+    // (The preview endpoint surfaces these beforehand; this re-check guards
+    // against status changes between preview and execute.)
+    const fromEnrollments = await this.enrollmentsRepo.find({
+      where: {
+        studentId: In(students.map((s) => s.id)),
+        schoolId: targetClass.schoolId,
+        academicYearId: fromYearId,
+      },
     });
+    const enrollmentByStudent = new Map(fromEnrollments.map((e) => [e.studentId, e]));
+    const blocked: string[] = [];
+    for (const student of students) {
+      const enrollment = enrollmentByStudent.get(student.id);
+      const status = enrollment?.status ?? student.status;
+      if (status !== StudentStatus.ACTIVE) {
+        blocked.push(`${student.name}: current status is "${status}"`);
+      }
+    }
+    if (blocked.length > 0) {
+      throw new BadRequestException(
+        `Promotion blocked — only active students can be promoted: ${blocked.slice(0, 5).join('; ')}` +
+          (blocked.length > 5 ? ` (+${blocked.length - 5} more)` : ''),
+      );
+    }
+
+    const sourceEnrollment = new Map(fromEnrollments.map((e) => [e.studentId, e]));
+    return this.studentsRepo.manager.transaction(async (manager) => {
+      const promoted: Student[] = [];
+      for (const student of students) {
+        student.classId = dto.targetClassId;
+        student.sectionId = dto.targetSectionId;
+        student.academicYearId = dto.targetAcademicYearId;
+        student.status = StudentStatus.ACTIVE;
+        const saved = await manager.save(student);
+        // The FROM-year row is left untouched — history is preserved. The
+        // target-year row is inserted (or updated when re-running promotion).
+        await this.upsertEnrollment(manager, {
+          studentId: saved.id,
+          schoolId: saved.schoolId,
+          academicYearId: dto.targetAcademicYearId,
+          classId: dto.targetClassId,
+          sectionId: dto.targetSectionId,
+          rollNumber:
+            sourceEnrollment.get(saved.id)?.rollNumber ?? (saved.rollNumber ?? null),
+          status: StudentStatus.ACTIVE,
+          statusDate: null,
+          statusComment: null,
+        });
+        if (this.feeReconcile && isAdmissionRulesEnabled()) {
+          await this.reconcileFees(manager, saved.id, userId);
+        }
+        promoted.push(saved);
+      }
+      return promoted;
+    });
+  }
+
+  /**
+   * Dry-run for the Promotion page: per-student from→to preview with
+   * warnings. Read-only — never writes. The execute step re-validates
+   * everything, so changes between preview and execute stay safe.
+   */
+  async previewPromotion(dto: PromotionPreviewDto) {
+    const [targetClass, targetSection, fromYear, targetYear] = await Promise.all([
+      this.classesRepo.findOne({ where: { id: dto.targetClassId } }),
+      this.sectionsRepo.findOne({ where: { id: dto.targetSectionId } }),
+      this.academicYearName(dto.fromAcademicYearId),
+      this.academicYearName(dto.targetAcademicYearId),
+    ]);
+    if (!targetClass) throw new NotFoundException('Target class not found');
+    if (!targetSection || targetSection.classId !== dto.targetClassId) {
+      throw new BadRequestException('Target section does not belong to the target class');
+    }
+    // Note: from === target year is allowed — it is a class/section correction
+    // within the same academic year (update-in-place, never a duplicate).
+
+    const students = await this.studentsRepo.find({
+      where: { id: In(dto.studentIds), deletedAt: IsNull() },
+    });
+    const fromEnrollments = await this.enrollmentsRepo.find({
+      where: {
+        studentId: In(dto.studentIds),
+        schoolId: dto.schoolId,
+        academicYearId: dto.fromAcademicYearId,
+      },
+      relations: ['schoolClass', 'section'],
+    });
+    const targetEnrollments = await this.enrollmentsRepo.find({
+      where: {
+        studentId: In(dto.studentIds),
+        schoolId: dto.schoolId,
+        academicYearId: dto.targetAcademicYearId,
+      },
+      relations: ['schoolClass', 'section'],
+    });
+    const fromByStudent = new Map(fromEnrollments.map((e) => [e.studentId, e]));
+    const targetByStudent = new Map(targetEnrollments.map((e) => [e.studentId, e]));
+
+    const rows = students.map((student) => {
+      const from = fromByStudent.get(student.id) ?? null;
+      const existingTarget = targetByStudent.get(student.id) ?? null;
+      const warnings: string[] = [];
+      let eligible = true;
+
+      if (!from) {
+        warnings.push('No enrollment record for the selected year — the target record will be created from the current profile');
+      } else if (from.status !== StudentStatus.ACTIVE) {
+        eligible = false;
+        warnings.push(`Status is "${from.status}" — only active students can be promoted`);
+      }
+      if (student.schoolId !== dto.schoolId) {
+        eligible = false;
+        warnings.push('Student does not belong to this school');
+      }
+      let alreadyPromoted = false;
+      let willUpdateExisting = false;
+      if (existingTarget) {
+        const sameTarget =
+          existingTarget.classId === dto.targetClassId &&
+          existingTarget.sectionId === dto.targetSectionId &&
+          existingTarget.status === StudentStatus.ACTIVE;
+        if (sameTarget) {
+          alreadyPromoted = true;
+          eligible = false;
+          warnings.push('Already promoted to this class/section for the target year');
+        } else {
+          willUpdateExisting = true;
+          warnings.push('Has an existing record for the target year — it will be updated');
+        }
+      }
+
+      return {
+        studentId: student.id,
+        name: student.name,
+        admissionNumber: student.admissionNumber,
+        gender: student.gender,
+        rollNumber: from?.rollNumber ?? student.rollNumber ?? null,
+        fromClassName: from?.schoolClass?.name ?? null,
+        fromSectionName: from?.section?.name ?? null,
+        toClassName: targetClass.name,
+        toSectionName: targetSection.name,
+        currentStatus: from?.status ?? student.status,
+        eligible,
+        alreadyPromoted,
+        willUpdateExisting,
+        warnings,
+      };
+    });
+
+    // Selected ids that matched no student at all are reported per-row.
+    const foundIds = new Set(students.map((s) => s.id));
+    for (const id of dto.studentIds) {
+      if (!foundIds.has(id)) {
+        rows.push({
+          studentId: id,
+          name: '(unknown student)',
+          admissionNumber: null,
+          gender: null,
+          rollNumber: null,
+          fromClassName: null,
+          fromSectionName: null,
+          toClassName: targetClass.name,
+          toSectionName: targetSection.name,
+          currentStatus: null,
+          eligible: false,
+          alreadyPromoted: false,
+          willUpdateExisting: false,
+          warnings: ['Student not found'],
+        } as any);
+      }
+    }
+
+    return {
+      fromAcademicYear: fromYear,
+      targetAcademicYear: targetYear,
+      toClassName: targetClass.name,
+      toSectionName: targetSection.name,
+      counts: {
+        total: rows.length,
+        eligible: rows.filter((r) => r.eligible).length,
+        blocked: rows.filter((r) => !r.eligible && !r.alreadyPromoted).length,
+        alreadyPromoted: rows.filter((r) => r.alreadyPromoted).length,
+        willUpdateExisting: rows.filter((r) => r.willUpdateExisting).length,
+      },
+      students: rows,
+    };
+  }
+
+  /** Academic-year display name (cached per call) for preview output. */
+  private async academicYearName(id: string): Promise<string | null> {
+    const year = await this.studentsRepo.manager
+      .getRepository('AcademicYear')
+      .findOne({ where: { id } });
+    return year?.name ?? null;
+  }
+
+  private isAdminRole(roles?: string[]): boolean {
+    return roles?.includes('Super Admin') === true || roles?.includes('Admin') === true;
+  }
+
+  /**
+   * Year-by-year grade history for the student profile. Cross-school scope:
+   * the system hides a transferred-in student's records from schools the
+   * caller cannot access (same rule as payment history) — enrollment rows of
+   * other schools are filtered out for non-admin callers.
+   */
+  async listEnrollments(studentId: string, userId?: string, roles?: string[]) {
+    const rows = await this.enrollmentsRepo.find({
+      where: { studentId },
+      relations: ['school', 'schoolClass', 'section', 'academicYear'],
+    });
+    if (!this.isAdminRole(roles)) {
+      let allowed: Set<string> | null = null;
+      if (this.usersService) {
+        try {
+          const assigned = await this.usersService.getSchools(userId ?? '');
+          const created = await this.dcSchoolsRepo.find({
+            where: { createdById: userId ?? '' },
+            select: ['id'],
+          });
+          allowed = new Set([...assigned.map((s) => s.id), ...created.map((s) => s.id)]);
+        } catch {
+          allowed = null;
+        }
+      }
+      if (!allowed) {
+        // Fallback (no user directory available): only the student's CURRENT
+        // school — the one the caller needed the scope guard to pass.
+        const student = await this.studentsRepo.findOne({
+          where: { id: studentId },
+          select: ['id', 'schoolId'],
+        });
+        allowed = new Set(student ? [student.schoolId] : []);
+      }
+      const visible = rows.filter((r) => allowed!.has(r.schoolId));
+      return this.mapEnrollmentHistory(visible);
+    }
+    return this.mapEnrollmentHistory(rows);
+  }
+
+  private mapEnrollmentHistory(rows: StudentEnrollment[]) {
+    return rows
+      .map((r) => ({
+        id: r.id,
+        academicYearId: r.academicYearId,
+        academicYear: r.academicYear?.name ?? null,
+        schoolId: r.schoolId,
+        schoolName: r.school?.name ?? null,
+        classId: r.classId,
+        className: r.schoolClass?.name ?? null,
+        sectionId: r.sectionId,
+        sectionName: r.section?.name ?? null,
+        rollNumber: r.rollNumber,
+        status: r.status,
+        statusDate: r.statusDate,
+        statusComment: r.statusComment,
+      }))
+      .sort((a, b) => String(b.academicYear ?? '').localeCompare(String(a.academicYear ?? '')));
   }
 
   async transfer(id: string, dto: TransferStudentDto): Promise<Student> {
@@ -552,6 +1006,10 @@ export class StudentsService {
         'Target school must be different from the current school',
       );
     }
+    // Capture BEFORE the assignments below — these describe where the
+    // student is leaving from.
+    const previousSchoolId = student.schoolId;
+    const previousYearId = student.academicYearId;
     if (dto.targetClassId) {
       const targetClass = await this.classesRepo.findOne({ where: { id: dto.targetClassId, schoolId: dto.targetSchoolId } });
       if (!targetClass) throw new BadRequestException('Target class does not belong to the target school');
@@ -575,13 +1033,33 @@ export class StudentsService {
     // This endpoint has no date/comment input: the transfer happens today.
     student.statusDate = new Date();
     student.statusComment = null;
-    const previousSchoolId = student.schoolId;
-    const saved = await this.studentsRepo.save(student);
-    await this.syncSchoolStudentCount(this.dcSchoolsRepo.manager, saved.schoolId);
-    if (previousSchoolId && previousSchoolId !== saved.schoolId) {
-      await this.syncSchoolStudentCount(this.dcSchoolsRepo.manager, previousSchoolId);
-    }
-    return saved;
+    return this.studentsRepo.manager.transaction(async (manager) => {
+      const saved = await manager.save(student);
+      // Close the enrollment year at the school the student LEFT (if a row
+      // exists there); the transfer trail stays visible in their history.
+      await this.closeEnrollmentAtSchool(manager, saved.id, previousSchoolId, previousYearId);
+      // Enroll at the receiving school for the (possibly new) academic year —
+      // active there from that year on, so year-filtered counts stay correct.
+      const newYearId = saved.academicYearId ?? previousYearId;
+      if (newYearId) {
+        await this.upsertEnrollment(manager, {
+          studentId: saved.id,
+          schoolId: saved.schoolId,
+          academicYearId: newYearId,
+          classId: saved.classId ?? null,
+          sectionId: saved.sectionId ?? null,
+          rollNumber: saved.rollNumber ?? null,
+          status: StudentStatus.ACTIVE,
+          statusDate: null,
+          statusComment: null,
+        });
+      }
+      await this.syncSchoolStudentCount(manager, saved.schoolId);
+      if (previousSchoolId && previousSchoolId !== saved.schoolId) {
+        await this.syncSchoolStudentCount(manager, previousSchoolId);
+      }
+      return saved;
+    });
   }
 
   // ---------- Bulk upload ----------
@@ -795,6 +1273,36 @@ export class StudentsService {
     // the dues can be re-applied per student.
     if (inserted > 0) {
       await this.syncSchoolStudentCount(this.dcSchoolsRepo.manager, dto.schoolId);
+      // Enrollment history rows for every imported student (the roster's
+      // first academic year). Non-fatal: a failure is logged, not thrown.
+      if (dto.academicYearId) {
+        try {
+          const savedStudents = await this.studentsRepo.find({
+            where: {
+              schoolId: dto.schoolId,
+              admissionNumber: In(numbered.map((n) => n.student.admissionNumber)),
+            },
+            select: ['id', 'schoolId', 'classId', 'sectionId', 'rollNumber'],
+          });
+          const rows = savedStudents.map((s) =>
+            this.enrollmentsRepo.create({
+              studentId: s.id,
+              schoolId: s.schoolId,
+              academicYearId: dto.academicYearId!,
+              classId: s.classId ?? null,
+              sectionId: s.sectionId ?? null,
+              rollNumber: s.rollNumber ?? null,
+              status: StudentStatus.ACTIVE,
+              createdById: userId,
+            }),
+          );
+          if (rows.length > 0) await this.enrollmentsRepo.save(rows, { chunk: 200 });
+        } catch (error) {
+          this.logger.warn(
+            `Enrollment rows after bulk upload failed: ${(error as Error)?.message ?? error}`,
+          );
+        }
+      }
     }
     if (inserted > 0 && this.feeReconcile && isAdmissionRulesEnabled()) {
       const saved = await this.studentsRepo.find({

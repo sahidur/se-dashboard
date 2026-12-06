@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { StudentsService } from './students.service';
 import { StudentsController } from './students.controller';
 import { Student } from './entities/student.entity';
+import { StudentEnrollment } from './entities/student-enrollment.entity';
 import { SchoolClass } from './entities/school-class.entity';
 import { SchoolSection } from './entities/section.entity';
 import { DcSchool } from '../data-collection/entities/dc-school.entity';
@@ -13,7 +14,7 @@ import { SchoolScopeGuard } from './school-scope.guard';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Student, SchoolClass, SchoolSection, DcSchool, AcademicYear]),
+    TypeOrmModule.forFeature([Student, StudentEnrollment, SchoolClass, SchoolSection, DcSchool, AcademicYear]),
     UsersModule,
     FeeCollectionModule,
   ],

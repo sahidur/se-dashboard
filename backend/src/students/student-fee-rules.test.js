@@ -20,12 +20,28 @@ function setup(studentOverrides = {}) {
     ...studentOverrides,
   };
   const calls = { reconcile: [], saves: 0, transactions: 0 };
-  const manager = { save: async (s) => { calls.saves++; return s; } };
+  // Shared EntityManager mock for the transactional path and the school-count
+  // sync. findOne returning null means no enrollment row exists yet, so the
+  // upsert takes the create branch.
+  const manager = {
+    save: async (first, maybeEntity) => { calls.saves++; return maybeEntity ?? first; },
+    findOne: async () => null,
+    create: (_target, data) => ({ ...data }),
+    count: async () => 1,
+    update: async () => undefined,
+  };
   const studentsRepo = {
     findOne: async () => student,
     save: async (s) => { calls.saves++; return s; },
     manager: {
       transaction: async (cb) => { calls.transactions++; return cb(manager); },
+      // Non-transactional enrollment upsert runs on studentsRepo.manager;
+      // its saves are enrollment bookkeeping, not student saves.
+      findOne: async () => null,
+      create: (_target, data) => ({ ...data }),
+      save: async (_target, entity) => entity,
+      count: async () => 1,
+      update: async () => undefined,
     },
   };
   const reconcile = {
@@ -34,7 +50,7 @@ function setup(studentOverrides = {}) {
       return { summary: { voided: 1, reinstated: 0, rebuilt: 0, created: 0, flagged: 0, dismissed: 0 }, actions: [] };
     },
   };
-  const service = new StudentsService(studentsRepo, {}, {}, reconcile);
+  const service = new StudentsService(studentsRepo, {}, {}, {}, { manager }, reconcile);
   return { service, student, calls };
 }
 
