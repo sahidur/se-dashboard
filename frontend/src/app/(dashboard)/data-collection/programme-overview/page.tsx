@@ -724,10 +724,19 @@ function SchoolsListTable({ schools, onRowClick }: { schools: SchoolRow[]; onRow
 
 /* â”€â”€â”€ Main Page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
-/* Searchable Academic-Year dropdown (30 years from 2020) */
+/* Base academic-year picker list (30 years from 2020) — extended at runtime
+   with the years that actually have submitted data. */
 const YEAR_OPTIONS: number[] = Array.from({ length: 30 }, (_, i) => 2020 + i);
 
-function YearSelect({ value, onChange }: { value: string; onChange: (y: string) => void }) {
+function YearSelect({
+  value,
+  onChange,
+  availableYears,
+}: {
+  value: string;
+  onChange: (y: string) => void;
+  availableYears: number[];
+}) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const ref = useRef<HTMLDivElement>(null);
@@ -748,9 +757,23 @@ function YearSelect({ value, onChange }: { value: string; onChange: (y: string) 
     };
   }, [open]);
 
+  /* Full option list: the base range ∪ every year that has submitted data ∪
+     the current year ∪ the selected year — so the dropdown always surfaces
+     the years the backend reports data for. */
+  const options = useMemo(() => {
+    const set = new Set<number>(YEAR_OPTIONS);
+    for (const y of availableYears) set.add(y);
+    set.add(new Date().getFullYear());
+    const v = Number(value);
+    if (Number.isFinite(v)) set.add(v);
+    return [...set].sort((a, b) => b - a);
+  }, [availableYears, value]);
+
+  const withData = useMemo(() => new Set(availableYears), [availableYears]);
+
   const filtered = useMemo(
-    () => YEAR_OPTIONS.filter((y) => String(y).includes(search.trim())),
-    [search],
+    () => options.filter((y) => String(y).includes(search.trim())),
+    [options, search],
   );
 
   return (
@@ -791,7 +814,16 @@ function YearSelect({ value, onChange }: { value: string; onChange: (y: string) 
                     String(y) === value ? 'bg-brand-50 font-semibold text-brand-700' : 'text-gray-700'
                   }`}
                 >
-                  {y}
+                  <span className="inline-flex items-center gap-1.5">
+                    {y}
+                    {withData.has(y) && (
+                      <span
+                        title="Has submitted data"
+                        aria-label="Has submitted data"
+                        className="h-1.5 w-1.5 rounded-full bg-green-500"
+                      />
+                    )}
+                  </span>
                   {String(y) === value && <Check size={14} aria-hidden="true" className="text-brand-600" />}
                 </button>
               ))
@@ -805,17 +837,24 @@ function YearSelect({ value, onChange }: { value: string; onChange: (y: string) 
 
 export default function ProgrammeOverviewPage() {
   const [category, setCategory] = useState('');
-  /** Defaults to the current academic year; every API call carries the year explicitly. */
-  const [year, setYear] = useState(String(new Date().getFullYear()));
+  /**
+   * Selected academic year. `null` on first load = "let the backend resolve":
+   * it answers with the current year when that has submissions, otherwise the
+   * year with the widest school coverage, and echoes the resolved year back
+   * via `academicYear` — which we then sync into this state so every later
+   * fetch (category change, refresh, KPI drill-down) pins the same year
+   * explicitly. The user can switch to any year at any time.
+   */
+  const [year, setYear] = useState<string | null>(null);
   const router = useRouter();
 
   const { data, isFetching: loading, refetch } = useQuery({
-    queryKey: ['programme-overview', category, year],
+    queryKey: ['programme-overview', category, year ?? 'auto'],
     queryFn: () =>
       api
         .get('/data-collection/programme-overview', {
           params: {
-            academicYear: year, // always explicit — defaults to the current year
+            ...(year ? { academicYear: year } : {}), // omitted on first load → backend picks the default
             ...(category ? { category } : {}),
           },
         })
@@ -823,13 +862,25 @@ export default function ProgrammeOverviewPage() {
     placeholderData: keepPreviousData,
   });
 
+  // Adopt the backend-resolved year exactly once — before any user choice.
+  // Render-phase adjustment (React's documented pattern) keeps the picker and
+  // every drill-down link in sync with the figures actually on screen.
+  const resolvedYear = data?.academicYear != null ? String(data.academicYear) : null;
+  if (year === null && resolvedYear !== null) {
+    setYear(resolvedYear);
+  }
+
   const t = data?.totals;
   const categories = data?.categories ?? {};
 
+  /* The year everything on screen represents — shown in the header, the
+     picker and every drill-down link. */
+  const activeYear = year ?? resolvedYear ?? String(new Date().getFullYear());
+
   const query = new URLSearchParams();
   if (category) query.set('category', category);
-  if (year) query.set('academicYear', year);
-  const q = query.toString() ? `?${query.toString()}` : '';
+  query.set('academicYear', activeYear);
+  const q = `?${query.toString()}`;
   const detailHref = (metric: string) => `/data-collection/programme-overview/${metric}${q}`;
 
   /* Collected minus the planned (budgeted) target — negative means shortfall. */
@@ -855,7 +906,7 @@ export default function ProgrammeOverviewPage() {
     <>
       <Header
         title="Programme Overview"
-        subtitle={`Aggregated data across all schools • Academic year ${year}`}
+        subtitle={`Aggregated data across all schools • Academic year ${activeYear}`}
         actions={
           <Button variant="outline" size="sm" onClick={() => { void refetch(); }} className="gap-2">
             <RefreshCw size={14} aria-hidden="true" />
@@ -894,7 +945,7 @@ export default function ProgrammeOverviewPage() {
                   <CalendarRange size={15} className="text-gray-500" />
                   Academic year
                 </div>
-                <YearSelect value={year} onChange={setYear} />
+                <YearSelect value={activeYear} onChange={setYear} availableYears={data?.availableYears ?? []} />
               </div>
             </div>
           </CardContent>
@@ -1007,7 +1058,7 @@ export default function ProgrammeOverviewPage() {
         <div className={`transition-opacity duration-200 ${loading ? 'pointer-events-none opacity-50' : ''}`}>
           <SchoolsListTable
             schools={data?.schools ?? []}
-            onRowClick={(id) => router.push(`/data-collection/school-information?school=${id}&academicYear=${year}`)}
+            onRowClick={(id) => router.push(`/data-collection/school-information?school=${id}&academicYear=${activeYear}`)}
           />
         </div>
       </div>
