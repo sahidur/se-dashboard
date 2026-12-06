@@ -1547,13 +1547,20 @@ export class DataCollectionService {
     // selected academic year, each (student, school) enrollment row counts
     // once — a mid-year transferee counts at BOTH schools they attended that
     // year, while the programme-wide TOTALS count DISTINCT students so nobody
-    // is double-counted at that level. When the year has no academic-year
-    // row (no enrollments can exist) the all-time registry counts are the
-    // fallback.
+    // is double-counted at that level. The all-time registry counts are only
+    // a fallback when NO year was resolved at all; when a specific year was
+    // selected that has no academic-year row, no enrollments can exist for it
+    // and the counts must be zero — falling back to the registry there made a
+    // year like 2027 display the previous year's (2026) student figures.
     const ayRows = year != null
       ? await this.academicYearRepo.find({ where: { name: String(year) } })
       : [];
     const enrollmentScoped = ayRows.length > 0;
+    const studentScope: 'enrollment' | 'allTime' | 'empty' = enrollmentScoped
+      ? 'enrollment'
+      : year == null
+        ? 'allTime'
+        : 'empty';
     const ayIds = ayRows.map((a) => a.id);
     const schoolExpr = enrollmentScoped ? 'enr.school_id' : 'student.school_id';
 
@@ -1567,8 +1574,11 @@ export class DataCollectionService {
           { ayIds },
         )
         .where('enr.school_id IN (:...ids)', { ids: schoolIds });
-    } else {
+    } else if (studentScope === 'allTime') {
       studentCountQb.where('student.school_id IN (:...ids)', { ids: schoolIds });
+    } else {
+      // Selected year has no academic-year row → it cannot have enrollments.
+      studentCountQb.where('1 = 0');
     }
     studentCountQb
       .select(schoolExpr, 'schoolId')
@@ -1589,8 +1599,11 @@ export class DataCollectionService {
           { ayIds },
         )
         .where('enr.school_id IN (:...ids)', { ids: schoolIds });
-    } else {
+    } else if (studentScope === 'allTime') {
       studentTotalsQb.where('student.school_id IN (:...ids)', { ids: schoolIds });
+    } else {
+      // Selected year has no academic-year row → it cannot have enrollments.
+      studentTotalsQb.where('1 = 0');
     }
     studentTotalsQb
       .select('COUNT(DISTINCT student.id)', 'total')
@@ -2273,8 +2286,11 @@ export class DataCollectionService {
     // ── Student totals from the registered student list (edu_students) — the
     // system-wide source of truth for student counts, gender splits, PWD and
     // ethnic counts. Year-scoped: when the profile is viewed for an academic
-    // year, counts come from that year's enrollment records; without a year
-    // (no data at all) the all-time registry count is the fallback. ──
+    // year, counts come from that year's enrollment records. The all-time
+    // registry count is only the fallback when NO year was resolved at all —
+    // for a selected year with no academic-year row no enrollments can exist,
+    // so the totals are zero (falling back to the registry made e.g. 2027
+    // display the previous year's figures). ──
     const profileAyRow =
       year != null
         ? await this.academicYearRepo.findOne({ where: { name: String(year) } })
@@ -2302,7 +2318,7 @@ export class DataCollectionService {
         ethnic: Number(enrRow?.ethnic ?? 0),
         total: Number(enrRow?.total ?? 0),
       };
-    } else {
+    } else if (year == null) {
       const [registeredGenderRows, registeredPwdCount, registeredEthnicCount] = await Promise.all([
         this.studentCountRepo
           .createQueryBuilder('student')
@@ -2327,6 +2343,10 @@ export class DataCollectionService {
         if (row.gender === 'male') studentTotals.boys += cnt;
         else if (row.gender === 'female') studentTotals.girls += cnt;
       }
+    } else {
+      // Selected year has no academic-year row → no enrollments can exist for
+      // it; show zeros instead of the all-time registry counts.
+      studentTotals = { boys: 0, girls: 0, pwd: 0, ethnic: 0, total: 0 };
     }
 
     // ── Teacher gender split ──
