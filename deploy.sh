@@ -439,6 +439,24 @@ case "$SCHEMA_RC" in
 esac
 
 # =============================================================================
+#  Step 6b-2 – Student enrollment backfill
+# =============================================================================
+# Year-scoped student counts read from edu_student_enrollments. On a fresh
+# install the registry is empty, so this is a no-op; on a redeploy of an
+# existing database it inserts one enrollment row per registered student
+# (idempotent, self-healing). Runs before the services start so the backend
+# never serves year-scoped views from missing history.
+step "Backfilling student enrollment history"
+set +e
+sudo -u "$APP_USER" bash -c "cd ${APP_DIR}/backend && node dist/migrate-student-enrollments.js"
+ENROLL_RC=$?
+set -e
+case "$ENROLL_RC" in
+  0) ok "Student enrollment history in sync" ;;
+  *) die "Enrollment backfill failed (exit ${ENROLL_RC}). Investigate the counts printed above, then re-run: cd ${APP_DIR}/backend && sudo -u ${APP_USER} node dist/migrate-student-enrollments.js" ;;
+esac
+
+# =============================================================================
 #  Step 6c – Seed roles, permissions and the initial admin
 # =============================================================================
 # Idempotent: existing roles keep their configuration and only newly-added
@@ -1102,6 +1120,7 @@ echo ""
 echo -e "  ${BOLD}Database maintenance${NC} (dev deps are pruned – use the compiled scripts):"
 echo -e "    cd ${APP_DIR}/backend && sudo -u ${APP_USER} npm run schema:check   # dry run"
 echo -e "    cd ${APP_DIR}/backend && sudo -u ${APP_USER} npm run schema:sync    # apply additive DDL"
+echo -e "    cd ${APP_DIR}/backend && sudo -u ${APP_USER} npm run migrate:student-enrollments:prod  # enrollment backfill (idempotent)"
 echo -e "    cd ${APP_DIR}/backend && sudo -u ${APP_USER} npm run seed:prod      # re-seed roles/permissions"
 echo ""
 echo -e "  ${BOLD}Security notes${NC}:"

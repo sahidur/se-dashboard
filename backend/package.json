@@ -18,6 +18,7 @@
     "verify:monthly-ledger": "ts-node -r tsconfig-paths/register src/verify-monthly-ledger.ts",
     "seed:prod": "node dist/seed.js",
     "migrate:student-enrollments": "ts-node -r tsconfig-paths/register src/migrate-student-enrollments.ts",
+    "migrate:student-enrollments:prod": "node dist/migrate-student-enrollments.js",
     "schema:check": "node dist/schema-sync.js --check",
     "fee-collection:clear": "ts-node -r tsconfig-paths/register src/clear-fee-collection.ts",
     "students-fees:clear": "ts-node -r tsconfig-paths/register src/clear-students-and-fees.ts",

@@ -851,6 +851,25 @@ case "$SCHEMA_RC" in
 esac
 
 # =============================================================================
+#  Student enrollment backfill
+# =============================================================================
+# Year-scoped student counts read from edu_student_enrollments. The backfill
+# is idempotent and self-healing: it inserts a row for every registered
+# student that is missing one and revives soft-deleted tombstones, so it is
+# safe to run on every redeploy and keeps the history in sync with the
+# registry. Runs BEFORE the service restart so the new code never sees
+# missing enrollment data.
+step "Backfilling student enrollment history"
+set +e
+sudo -u "$APP_USER" bash -c "cd ${APP_DIR}/backend && node dist/migrate-student-enrollments.js"
+ENROLL_RC=$?
+set -e
+case "$ENROLL_RC" in
+  0) ok "Student enrollment history in sync" ;;
+  *) die "Enrollment backfill failed (exit ${ENROLL_RC}). Investigate the counts printed above, then re-run: cd ${APP_DIR}/backend && sudo -u ${APP_USER} node dist/migrate-student-enrollments.js" ;;
+esac
+
+# =============================================================================
 #  Admission-date fee rules (one-time data migration)
 # =============================================================================
 # FEE_ADMISSION_RULES=on in backend/.env switches the rules on. Until the
@@ -986,6 +1005,7 @@ fi
 unset _fee_state
 echo -e "    Re-run manually with:"
 echo -e "      cd ${APP_DIR}/backend && sudo -u ${APP_USER} npm run schema:check"
+echo -e "      cd ${APP_DIR}/backend && sudo -u ${APP_USER} npm run migrate:student-enrollments:prod"
 echo -e "      cd ${APP_DIR}/backend && sudo -u ${APP_USER} npm run seed:prod"
 if [[ "$HAS_CERT" == "false" ]]; then
   echo ""
