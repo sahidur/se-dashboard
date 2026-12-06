@@ -8,7 +8,19 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Edit, Trash2, User } from 'lucide-react';
+import {
+  Plus,
+  Edit,
+  Trash2,
+  User,
+  GraduationCap,
+  Wallet,
+  Percent,
+  CalendarCheck,
+  ClipboardList,
+  History,
+  School as SchoolIcon,
+} from 'lucide-react';
 import api, { getErrorMessage } from '@/lib/api';
 import { formatDate } from '@/lib/utils';
 import { Select, useAcademicYears, monthName, formatBDT, feeStatusBadge } from '@/components/fee/filters';
@@ -27,6 +39,9 @@ interface StudentDetail {
   statusComment: string | null;
   rollNumber: number | null;
   admissionDate: string | null;
+  isPwd: boolean | null;
+  isEthnic: boolean | null;
+  religion: string | null;
   school: { id: string; name: string } | null;
   schoolClass: { id: string; name: string } | null;
   section: { id: string; name: string } | null;
@@ -66,9 +81,13 @@ interface DiscountRow {
 
 interface EnrollmentHistoryRow {
   id: string;
+  academicYearId: string;
   academicYear: string | null;
+  schoolId: string;
   schoolName: string | null;
+  classId: string | null;
   className: string | null;
+  sectionId: string | null;
   sectionName: string | null;
   rollNumber: number | null;
   status: string;
@@ -87,6 +106,19 @@ const emptyDiscount = {
   reason: '',
 };
 
+const statusBadgeClass = (status: string) =>
+  status === 'active'
+    ? 'bg-green-100 text-green-800'
+    : status === 'transferred'
+      ? 'bg-blue-100 text-blue-800'
+      : status === 'graduated'
+        ? 'bg-purple-100 text-purple-800'
+        : status === 'dropout'
+          ? 'bg-orange-100 text-orange-800'
+          : 'bg-gray-200 text-gray-700';
+
+type TabKey = 'enrollment' | 'fees' | 'discounts' | 'attendance' | 'marks';
+
 export default function StudentProfilePage() {
   const params = useParams<{ id: string }>();
   const id = params?.id;
@@ -94,16 +126,19 @@ export default function StudentProfilePage() {
   const { data: years = [] } = useAcademicYears();
 
   const [student, setStudent] = useState<StudentDetail | null>(null);
-  const [summary, setSummary] = useState<FeeSummary | null>(null);
-  const [discounts, setDiscounts] = useState<DiscountRow[]>([]);
   const [enrollments, setEnrollments] = useState<EnrollmentHistoryRow[]>([]);
+  const [discounts, setDiscounts] = useState<DiscountRow[]>([]);
   const [feeHeads, setFeeHeads] = useState<{ id: string; name: string; category: string | null }[]>([]);
-  // Heads actually charged to this student's class in the selected academic
-  // year, taken from the class fee structure itself. Identical head names
-  // exist per category (brac_academy/primary/secondary) — the structure rows
-  // carry the copy that applies to this student, anything else is a no-op.
+  // Heads actually charged to the student's class (of the selected year) in
+  // the selected academic year, taken from the class fee structure itself.
   const [structureHeads, setStructureHeads] = useState<Map<string, { name: string; category: string | null }>>(new Map());
   const [loading, setLoading] = useState(true);
+
+  // Year explorer: the selected year drives every tab below.
+  const [selectedYearId, setSelectedYearId] = useState<string>('');
+  const [activeTab, setActiveTab] = useState<TabKey>('enrollment');
+  const [yearSummary, setYearSummary] = useState<FeeSummary | null>(null);
+  const [summaryLoading, setSummaryLoading] = useState(false);
 
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -113,18 +148,22 @@ export default function StudentProfilePage() {
   const load = useCallback(async () => {
     if (!id) return;
     try {
-      const [s, sum, d, heads, enr] = await Promise.all([
+      const [s, d, heads, enr] = await Promise.all([
         api.get(`/students/${id}`),
-        api.get(`/fee-collection/students/${id}/fee-summary`).catch(() => ({ data: null })),
         api.get(`/student-discounts/student/${id}`).catch(() => ({ data: [] })),
         api.get('/fee-heads?activeOnly=true').catch(() => ({ data: [] })),
         api.get(`/students/${id}/enrollments`).catch(() => ({ data: [] })),
       ]);
       setStudent(s.data);
-      setSummary(sum.data);
       setDiscounts(d.data);
       setFeeHeads(heads.data);
-      setEnrollments(enr.data ?? []);
+      const enrollmentRows: EnrollmentHistoryRow[] = enr.data ?? [];
+      setEnrollments(enrollmentRows);
+      // Default explorer year = the student's current academic year, falling
+      // back to their latest enrollment year.
+      const defaultYear =
+        s.data.academicYear?.id ?? enrollmentRows[0]?.academicYearId ?? '';
+      setSelectedYearId((prev) => prev || defaultYear);
     } finally {
       setLoading(false);
     }
@@ -134,16 +173,61 @@ export default function StudentProfilePage() {
     load();
   }, [load]);
 
-  // Heads charged to this student's class under the given academic year.
+  // Chronological timeline (oldest → newest); the newest row is "Current".
+  const timeline = useMemo(
+    () =>
+      [...enrollments].sort((a, b) =>
+        String(a.academicYear ?? '').localeCompare(String(b.academicYear ?? '')),
+      ),
+    [enrollments],
+  );
+
+  const selectedEnrollment = useMemo(
+    () => enrollments.find((e) => e.academicYearId === selectedYearId) ?? null,
+    [enrollments, selectedYearId],
+  );
+
+  const isCurrentYear = !!student?.academicYear?.id && selectedYearId === student.academicYear.id;
+
+  // Year-scoped fee ledger for the selected year.
+  useEffect(() => {
+    let cancelled = false;
+    // Deferred to a microtask so setState is not synchronous within the
+    // effect body (react-hooks/set-state-in-effect).
+    void Promise.resolve().then(async () => {
+      if (!id || !selectedYearId) {
+        setYearSummary(null);
+        return;
+      }
+      setSummaryLoading(true);
+      try {
+        const { data } = await api.get(
+          `/fee-collection/students/${id}/fee-summary?academicYearId=${selectedYearId}`,
+        );
+        if (!cancelled) setYearSummary(data);
+      } catch {
+        if (!cancelled) setYearSummary(null);
+      } finally {
+        if (!cancelled) setSummaryLoading(false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [id, selectedYearId]);
+
+  // Heads charged to the student's class (for the selected year's enrollment)
+  // under the given academic year.
   const loadStructureHeads = useCallback(
-    async (yearId: string) => {
-      if (!yearId || !student?.school?.id || !student?.schoolClass?.id) {
+    async (yearId: string, classId?: string | null) => {
+      const effectiveClassId = classId ?? student?.schoolClass?.id ?? null;
+      if (!yearId || !student?.school?.id || !effectiveClassId) {
         setStructureHeads(new Map());
         return;
       }
       try {
         const { data } = await api.get(
-          `/fee-structures?schoolId=${student.school.id}&academicYearId=${yearId}&classId=${student.schoolClass.id}`,
+          `/fee-structures?schoolId=${student.school.id}&academicYearId=${yearId}&classId=${effectiveClassId}`,
         );
         const heads = new Map<string, { name: string; category: string | null }>();
         for (const r of data as { feeHead?: { id: string; name: string; category?: string | null } | null }[]) {
@@ -159,12 +243,12 @@ export default function StudentProfilePage() {
 
   const openCreate = () => {
     setEditingId(null);
-    const yearId = student?.academicYear?.id ?? years[0]?.id ?? '';
+    const yearId = selectedYearId || student?.academicYear?.id || years[0]?.id || '';
     setForm({
       ...emptyDiscount,
       academicYearId: yearId,
     });
-    void loadStructureHeads(yearId);
+    void loadStructureHeads(yearId, selectedEnrollment?.classId ?? null);
     setShowModal(true);
   };
 
@@ -181,65 +265,45 @@ export default function StudentProfilePage() {
       effectiveToMonth: d.effectiveToMonth ? String(d.effectiveToMonth) : '',
       reason: d.reason ?? '',
     });
-    void loadStructureHeads(yearId);
+    void loadStructureHeads(yearId, selectedEnrollment?.classId ?? null);
     setShowModal(true);
   };
 
   // Scope list = only the heads the student's class actually charges, so the
   // dropdown stays short and every pick is guaranteed to apply.
   const headOptions = useMemo(() => {
-    const label = (name: string, category: string | null) =>
-      category ? `${name} (${category.replaceAll('_', ' ')})` : name;
-    const options = [...structureHeads.entries()]
-      .sort(([, a], [, b]) =>
-        (a.category ?? '').localeCompare(b.category ?? '') || a.name.localeCompare(b.name),
-      )
-      .map(([id, h]) => ({ value: id, label: label(h.name, h.category) }));
-    // While editing a discount whose head is not charged to this class (e.g.
-    // rows saved before the structure check existed), keep that value visible
-    // so the operator knows it must be re-picked.
-    if (editingId && form.feeHeadId && !structureHeads.has(form.feeHeadId)) {
-      const current = feeHeads.find((h) => h.id === form.feeHeadId);
-      if (current) {
-        options.unshift({
-          value: current.id,
-          label: `${label(current.name, current.category)} — not charged to this class`,
-        });
-      }
+    const options = [{ value: '', label: 'Total eligible fee' }];
+    for (const [headId, head] of structureHeads) {
+      options.push({
+        value: headId,
+        label: head.category ? `${head.name} (${head.category.replaceAll('_', ' ')})` : head.name,
+      });
     }
     return options;
-  }, [structureHeads, editingId, form.feeHeadId, feeHeads]);
+  }, [structureHeads]);
 
   const handleSave = async () => {
-    if (!form.value || parseFloat(form.value) <= 0) {
-      alert('Enter a valid discount value');
-      return;
-    }
     if (!form.academicYearId) {
       alert('Select an academic year');
       return;
     }
     setSaving(true);
     try {
-      // academicYearId is only accepted on create — UpdateStudentDiscountDto has
-      // no such property and forbidNonWhitelisted rejects it ("property
-      // academicYearId should not exist"). A discount's year never changes.
-      const payload: Record<string, unknown> = {
-        feeHeadId: form.feeHeadId || undefined,
+      const payload = {
+        studentId: id,
+        academicYearId: form.academicYearId,
+        feeHeadId: form.feeHeadId || null,
         type: form.type,
-        value: parseFloat(form.value),
+        value: form.value,
         isRecurring: form.isRecurring === 'true',
-        reason: form.reason || undefined,
+        effectiveFromMonth: form.effectiveFromMonth ? Number(form.effectiveFromMonth) : null,
+        effectiveToMonth: form.effectiveToMonth ? Number(form.effectiveToMonth) : null,
+        reason: form.reason || null,
       };
-      if (!editingId) payload.academicYearId = form.academicYearId;
-      if (form.isRecurring === 'false') {
-        if (form.effectiveFromMonth) payload.effectiveFromMonth = parseInt(form.effectiveFromMonth, 10);
-        if (form.effectiveToMonth) payload.effectiveToMonth = parseInt(form.effectiveToMonth, 10);
-      }
       if (editingId) {
         await api.patch(`/student-discounts/${editingId}`, payload);
       } else {
-        await api.post('/student-discounts', { ...payload, studentId: id });
+        await api.post('/student-discounts', payload);
       }
       setShowModal(false);
       load();
@@ -272,8 +336,8 @@ export default function StudentProfilePage() {
 
   if (loading) {
     return (
-      <div className="flex h-64 items-center justify-center" role="status" aria-live="polite">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" aria-hidden="true" />
+      <div className="flex h-64 items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
       </div>
     );
   }
@@ -288,6 +352,15 @@ export default function StudentProfilePage() {
       </>
     );
   }
+
+  const yearDiscounts = discounts.filter((d) => d.academicYear?.id === selectedYearId);
+  const tabs: { key: TabKey; label: string; icon: React.ComponentType<{ size?: number; className?: string }> }[] = [
+    { key: 'enrollment', label: 'Enrollment', icon: GraduationCap },
+    { key: 'fees', label: 'Fees', icon: Wallet },
+    { key: 'discounts', label: 'Discounts', icon: Percent },
+    { key: 'attendance', label: 'Attendance', icon: CalendarCheck },
+    { key: 'marks', label: 'Marks', icon: ClipboardList },
+  ];
 
   return (
     <>
@@ -306,22 +379,23 @@ export default function StudentProfilePage() {
         }
       />
       <div className="page-container space-y-4">
-        {/* Basic + academic info */}
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {/* ── Top: identity + current academic + guardian ── */}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <Card>
             <CardContent className="p-4">
-              <h3 className="mb-3 flex items-center gap-2 font-semibold text-gray-900">
-                <User size={16} aria-hidden="true" /> Basic Information
-              </h3>
+              <div className="mb-3 flex items-center gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+                  <User size={18} />
+                </span>
+                <h3 className="font-semibold text-gray-900">Basic Information</h3>
+              </div>
               <dl className="space-y-2 text-sm">
                 {[
                   ['Student ID', student.admissionNumber],
                   ['Name', student.name],
                   ['Date of Birth', student.dateOfBirth ? formatDate(student.dateOfBirth) : '-'],
                   ['Gender', student.gender ?? '-'],
-                  ['Guardian', student.guardianName ?? '-'],
-                  ['Phone', student.guardianPhone ?? '-'],
-                  ['Address', student.address ?? '-'],
+                  ['Religion', student.religion ?? '-'],
                 ].map(([k, v]) => (
                   <div key={k} className="flex justify-between gap-4">
                     <dt className="text-gray-500">{k}</dt>
@@ -329,11 +403,31 @@ export default function StudentProfilePage() {
                   </div>
                 ))}
               </dl>
+              <div className="mt-3 flex flex-wrap gap-1.5 border-t pt-3">
+                <span className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${statusBadgeClass(student.status)}`}>
+                  {student.status}
+                </span>
+                {student.isPwd && (
+                  <Badge className="border-0 bg-brand-50 text-brand-700 hover:bg-brand-50">PWD</Badge>
+                )}
+                {student.isEthnic && (
+                  <Badge className="border-0 bg-brand-50 text-brand-700 hover:bg-brand-50">Ethnic</Badge>
+                )}
+              </div>
+              {student.statusComment && (
+                <p className="mt-2 text-xs text-gray-500">{student.statusComment}</p>
+              )}
             </CardContent>
           </Card>
+
           <Card>
             <CardContent className="p-4">
-              <h3 className="mb-3 font-semibold text-gray-900">Academic Information</h3>
+              <div className="mb-3 flex items-center gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+                  <GraduationCap size={18} />
+                </span>
+                <h3 className="font-semibold text-gray-900">Current Academic</h3>
+              </div>
               <dl className="space-y-2 text-sm">
                 {[
                   ['Academic Year', student.academicYear?.name ?? '-'],
@@ -341,7 +435,6 @@ export default function StudentProfilePage() {
                   ['Section', student.section?.name ?? '-'],
                   ['Roll Number', student.rollNumber ?? '-'],
                   ['Admission Date', student.admissionDate ? formatDate(student.admissionDate) : '-'],
-                  ['Status', student.status],
                   ...(student.statusDate
                     ? [[`${student.status} Date`, formatDate(student.statusDate)]]
                     : []),
@@ -352,191 +445,326 @@ export default function StudentProfilePage() {
                   </div>
                 ))}
               </dl>
-              {student.statusComment && (
-                <p className="mt-3 border-t pt-2 text-sm text-gray-600">
-                  <span className="text-gray-500">Comment: </span>
-                  {student.statusComment}
-                </p>
-              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="p-4">
+              <div className="mb-3 flex items-center gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+                  <SchoolIcon size={18} />
+                </span>
+                <h3 className="font-semibold text-gray-900">Guardian & School</h3>
+              </div>
+              <dl className="space-y-2 text-sm">
+                {[
+                  ['Guardian', student.guardianName ?? '-'],
+                  ['Phone', student.guardianPhone ?? '-'],
+                  ['Address', student.address ?? '-'],
+                  ['School', student.school?.name ?? '-'],
+                ].map(([k, v]) => (
+                  <div key={k} className="flex justify-between gap-4">
+                    <dt className="text-gray-500">{k}</dt>
+                    <dd className="text-right font-medium text-gray-900">{v}</dd>
+                  </div>
+                ))}
+              </dl>
             </CardContent>
           </Card>
         </div>
 
-        {/* Grade history (year-by-year enrollment records) */}
-        {enrollments.length > 0 && (
-          <Card>
-            <CardContent className="p-4">
-              <h3 className="mb-3 font-semibold text-gray-900">Grade History</h3>
-              <div className="space-y-2">
-                {enrollments.map((e, idx) => (
-                  <div
-                    key={e.id}
-                    className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-gray-100 bg-gray-50/60 px-3 py-2 text-sm"
-                  >
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700">
-                      {enrollments.length - idx}
-                    </span>
-                    <span className="font-semibold text-gray-900">{e.academicYear ?? '—'}</span>
-                    <span className="text-gray-700">{e.className ?? '—'}</span>
-                    {e.sectionName && <span className="text-gray-500">Section {e.sectionName}</span>}
-                    {e.rollNumber != null && <span className="text-gray-500">Roll {e.rollNumber}</span>}
-                    {e.schoolName && (
-                      <span className="text-xs text-gray-400">@ {e.schoolName}</span>
-                    )}
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${
-                        e.status === 'active'
-                          ? 'bg-green-100 text-green-800'
-                          : e.status === 'transferred'
-                            ? 'bg-blue-100 text-blue-800'
-                            : 'bg-gray-200 text-gray-700'
-                      }`}
-                    >
-                      {e.status}
-                    </span>
-                    {e.statusDate && (
-                      <span className="text-xs text-gray-400">{formatDate(e.statusDate)}</span>
-                    )}
-                    {e.statusComment && (
-                      <span className="w-full text-xs text-gray-500">{e.statusComment}</span>
-                    )}
-                  </div>
-                ))}
-              </div>
-              <p className="mt-2 text-xs text-gray-400">
-                One record per academic year — promotion adds a row instead of overwriting the
-                previous grade.
-              </p>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Fee summary */}
-        {summary && (
-          <Card>
-            <CardContent className="p-4">
-              <h3 className="mb-3 font-semibold text-gray-900">Fee Summary</h3>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-                {[
-                  ['Gross Annual Fee', summary.baseAmount],
-                  ['Total Discount', summary.discountAmount],
-                  ['Total Payable', summary.payableAmount],
-                  ['Total Paid', summary.paidAmount],
-                  ['Total Due', summary.dueAmount],
-                ].map(([label, value], i) => (
-                  <div key={label as string} className={`rounded-lg p-3 ${i === 4 ? 'bg-red-50' : 'bg-gray-50'}`}>
-                    <p className="text-xs text-gray-500">{label}</p>
-                    <p className={`text-lg font-bold ${i === 4 ? 'text-red-700' : 'text-gray-900'}`}>
-                      BDT {formatBDT(value as number)}
-                    </p>
-                  </div>
-                ))}
-              </div>
-
-              {summary.months.length > 0 && (
-                <div className="mt-4 overflow-x-auto">
-                  <table className="modern-table">
-                    <thead className="border-b bg-gray-50 text-left text-xs uppercase text-gray-500">
-                      <tr>
-                        <th scope="col" className="px-3 py-2">Month</th>
-                        <th scope="col" className="px-3 py-2">Gross Annual Fee</th>
-                        <th scope="col" className="px-3 py-2">Discount</th>
-                        <th scope="col" className="px-3 py-2">Payable</th>
-                        <th scope="col" className="px-3 py-2">Paid</th>
-                        <th scope="col" className="px-3 py-2">Due</th>
-                        <th scope="col" className="px-3 py-2">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y">
-                      {summary.months.map((m) => (
-                        <tr key={m.id}>
-                          <td className="px-3 py-2">{monthName(m.month)}</td>
-                          <td className="px-3 py-2">{formatBDT(m.baseAmount)}</td>
-                          <td className="px-3 py-2">{formatBDT(m.discountAmount)}</td>
-                          <td className="px-3 py-2">{formatBDT(m.payableAmount)}</td>
-                          <td className="px-3 py-2">{formatBDT(m.paidAmount)}</td>
-                          <td className="px-3 py-2">{formatBDT(m.dueAmount)}</td>
-                          <td className="px-3 py-2">
-                            <span className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${feeStatusBadge(m.status)}`}>
-                              {m.status}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Discounts */}
+        {/* ── Academic history explorer: pick a year, tabs below follow ── */}
         <Card>
           <CardContent className="p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="font-semibold text-gray-900">Student Discounts</h3>
-              <Button size="sm" onClick={openCreate}>
-                <Plus size={14} className="mr-1" aria-hidden="true" /> Add Discount
-              </Button>
+            <div className="mb-3 flex items-center gap-2">
+              <History size={16} className="text-brand-600" />
+              <h3 className="font-semibold text-gray-900">Academic History</h3>
+              <span className="text-xs text-gray-400">— select a year to explore its records below</span>
             </div>
-            {discounts.length === 0 ? (
-              <p className="py-4 text-center text-sm text-gray-400">No discounts assigned</p>
+            {timeline.length === 0 ? (
+              <p className="py-2 text-sm text-gray-400">No enrollment history recorded yet.</p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="modern-table">
-                  <thead className="border-b bg-gray-50 text-left text-xs uppercase text-gray-500">
-                    <tr>
-                      <th scope="col" className="px-3 py-2">Year</th>
-                      <th scope="col" className="px-3 py-2">Scope</th>
-                      <th scope="col" className="px-3 py-2">Type</th>
-                      <th scope="col" className="px-3 py-2">Value</th>
-                      <th scope="col" className="px-3 py-2">Period</th>
-                      <th scope="col" className="px-3 py-2">Reason</th>
-                      <th scope="col" className="px-3 py-2">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y">
-                    {discounts.map((d) => (
-                      <tr key={d.id} className={d.isActive ? '' : 'opacity-50'}>
-                        <td className="px-3 py-2">{d.academicYear?.name ?? '-'}</td>
-                        <td className="px-3 py-2">
-                          {d.feeHead
-                            ? d.feeHead.category
-                              ? `${d.feeHead.name} (${d.feeHead.category.replaceAll('_', ' ')})`
-                              : d.feeHead.name
-                            : 'Total eligible fee'}
-                        </td>
-                        <td className="px-3 py-2 capitalize">{d.type}</td>
-                        <td className="px-3 py-2">{d.type === 'percentage' ? `${parseFloat(d.value)}%` : formatBDT(d.value)}</td>
-                        <td className="px-3 py-2">
-                          {d.isRecurring
-                            ? 'Recurring (every month)'
-                            : `${d.effectiveFromMonth ?? 1}–${d.effectiveToMonth ?? 12}`}
-                        </td>
-                        <td className="px-3 py-2">{d.reason ?? '-'}</td>
-                        <td className="px-3 py-2">
-                          <div className="flex gap-1">
-                            <button
-                              onClick={() => openEdit(d)}
-                              aria-label="Edit discount"
-                              className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-500 hover:bg-gray-100"
-                            >
-                              <Edit size={14} aria-hidden="true" />
-                            </button>
-                            <button
-                              onClick={() => removeDiscount(d)}
-                              aria-label="Delete discount"
-                              className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-500 hover:bg-red-50 hover:text-red-600"
-                            >
-                              <Trash2 size={14} aria-hidden="true" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
+              <div className="flex flex-wrap gap-2">
+                {timeline.map((e, idx) => {
+                  const isSelected = e.academicYearId === selectedYearId;
+                  const isLatest = idx === timeline.length - 1;
+                  return (
+                    <button
+                      key={e.id}
+                      type="button"
+                      onClick={() => setSelectedYearId(e.academicYearId)}
+                      className={`group relative rounded-xl border px-4 py-2.5 text-left transition-all ${
+                        isSelected
+                          ? 'border-brand-500 bg-brand-50 shadow-sm ring-1 ring-brand-500'
+                          : 'border-gray-200 bg-white hover:border-brand-300 hover:bg-brand-50/40'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className={`text-sm font-bold ${isSelected ? 'text-brand-700' : 'text-gray-900'}`}>
+                          {e.academicYear ?? '—'}
+                        </span>
+                        {isLatest && (
+                          <span className="rounded-full bg-brand-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-700">
+                            Current
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-0.5 text-xs text-gray-500">
+                        {e.className ?? '—'}
+                        {e.sectionName ? ` · Sec ${e.sectionName}` : ''}
+                      </div>
+                      <span
+                        className={`absolute right-2 top-2 h-2 w-2 rounded-full ${statusBadgeClass(e.status).split(' ')[0]}`}
+                        title={e.status}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* ── Tabs for the selected year ── */}
+        <Card>
+          <div className="border-b border-gray-100 px-4">
+            <div className="flex gap-1 overflow-x-auto">
+              {tabs.map((t) => {
+                const Icon = t.icon;
+                const active = activeTab === t.key;
+                const disabled = (t.key === 'attendance' || t.key === 'marks');
+                return (
+                  <button
+                    key={t.key}
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => setActiveTab(t.key)}
+                    className={`flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors ${
+                      disabled
+                        ? 'cursor-not-allowed border-transparent text-gray-300'
+                        : active
+                          ? 'border-brand-500 text-brand-700'
+                          : 'border-transparent text-gray-500 hover:text-gray-800'
+                    }`}
+                  >
+                    <Icon size={15} />
+                    {t.label}
+                    {t.key === 'fees' && isCurrentYear && <span className="text-[10px] font-normal text-gray-400">· now</span>}
+                    {disabled && <span className="text-[10px] font-normal">soon</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <CardContent className="p-4">
+            {/* Year context line */}
+            <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+              <span className="font-semibold text-gray-900">{selectedEnrollment?.academicYear ?? '—'}</span>
+              <span className="text-gray-500">
+                {selectedEnrollment?.className ?? student.schoolClass?.name ?? '—'}
+                {selectedEnrollment?.sectionName ? ` · Section ${selectedEnrollment.sectionName}` : ''}
+                {selectedEnrollment?.rollNumber != null ? ` · Roll ${selectedEnrollment.rollNumber}` : ''}
+              </span>
+              {selectedEnrollment && (
+                <span className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${statusBadgeClass(selectedEnrollment.status)}`}>
+                  {selectedEnrollment.status}
+                </span>
+              )}
+              {!isCurrentYear && (
+                <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">
+                  Past year — read-only view
+                </span>
+              )}
+            </div>
+
+            {/* ── Enrollment tab ── */}
+            {activeTab === 'enrollment' && (
+              selectedEnrollment ? (
+                <dl className="grid grid-cols-1 gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
+                  {[
+                    ['Academic Year', selectedEnrollment.academicYear ?? '-'],
+                    ['School', selectedEnrollment.schoolName ?? '-'],
+                    ['Class', selectedEnrollment.className ?? '-'],
+                    ['Section', selectedEnrollment.sectionName ?? '-'],
+                    ['Roll Number', selectedEnrollment.rollNumber ?? '-'],
+                    ['Status', selectedEnrollment.status],
+                    ...(selectedEnrollment.statusDate
+                      ? [[`${selectedEnrollment.status} Date`, formatDate(selectedEnrollment.statusDate)]]
+                      : []),
+                  ].map(([k, v]) => (
+                    <div key={k} className="flex justify-between gap-4 border-b border-gray-50 pb-1.5">
+                      <dt className="text-gray-500">{k}</dt>
+                      <dd className="text-right font-medium capitalize text-gray-900">{v}</dd>
+                    </div>
+                  ))}
+                  {selectedEnrollment.statusComment && (
+                    <div className="sm:col-span-2">
+                      <p className="text-xs text-gray-500">
+                        <span className="font-medium">Comment: </span>
+                        {selectedEnrollment.statusComment}
+                      </p>
+                    </div>
+                  )}
+                </dl>
+              ) : (
+                <p className="py-6 text-center text-sm text-gray-400">
+                  No enrollment record for this year.
+                </p>
+              )
+            )}
+
+            {/* ── Fees tab ── */}
+            {activeTab === 'fees' && (
+              summaryLoading ? (
+                <p className="py-6 text-center text-sm text-gray-400">Loading fees…</p>
+              ) : !yearSummary || yearSummary.months.length === 0 ? (
+                <div className="py-8 text-center">
+                  <Wallet size={32} className="mx-auto mb-2 text-gray-300" />
+                  <p className="text-sm text-gray-400">No fee records for {selectedEnrollment?.academicYear ?? 'this year'}.</p>
+                </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                    {[
+                      ['Gross Annual Fee', yearSummary.baseAmount],
+                      ['Total Discount', yearSummary.discountAmount],
+                      ['Total Payable', yearSummary.payableAmount],
+                      ['Total Paid', yearSummary.paidAmount],
+                      ['Total Due', yearSummary.dueAmount],
+                    ].map(([label, value], i) => (
+                      <div key={label as string} className={`rounded-lg p-3 ${i === 4 ? 'bg-red-50' : 'bg-gray-50'}`}>
+                        <p className="text-xs text-gray-500">{label}</p>
+                        <p className={`text-lg font-bold ${i === 4 ? 'text-red-700' : 'text-gray-900'}`}>
+                          BDT {formatBDT(value as number)}
+                        </p>
+                      </div>
                     ))}
-                  </tbody>
-                </table>
+                  </div>
+                  <div className="mt-4 overflow-x-auto">
+                    <table className="modern-table">
+                      <thead className="border-b bg-gray-50 text-left text-xs uppercase text-gray-500">
+                        <tr>
+                          <th scope="col" className="px-3 py-2">Month</th>
+                          <th scope="col" className="px-3 py-2">Gross Annual Fee</th>
+                          <th scope="col" className="px-3 py-2">Discount</th>
+                          <th scope="col" className="px-3 py-2">Payable</th>
+                          <th scope="col" className="px-3 py-2">Paid</th>
+                          <th scope="col" className="px-3 py-2">Due</th>
+                          <th scope="col" className="px-3 py-2">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y">
+                        {yearSummary.months.map((m) => (
+                          <tr key={m.id}>
+                            <td className="px-3 py-2">{monthName(m.month)}</td>
+                            <td className="px-3 py-2">{formatBDT(m.baseAmount)}</td>
+                            <td className="px-3 py-2">{formatBDT(m.discountAmount)}</td>
+                            <td className="px-3 py-2">{formatBDT(m.payableAmount)}</td>
+                            <td className="px-3 py-2">{formatBDT(m.paidAmount)}</td>
+                            <td className="px-3 py-2">{formatBDT(m.dueAmount)}</td>
+                            <td className="px-3 py-2">
+                              <span className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${feeStatusBadge(m.status)}`}>
+                                {m.status}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )
+            )}
+
+            {/* ── Discounts tab ── */}
+            {activeTab === 'discounts' && (
+              <>
+                <div className="mb-3 flex items-center justify-between">
+                  <p className="text-sm text-gray-500">
+                    Discounts applied in {selectedEnrollment?.academicYear ?? 'this year'}
+                  </p>
+                  <Button size="sm" onClick={openCreate}>
+                    <Plus size={14} className="mr-1" aria-hidden="true" /> Add Discount
+                  </Button>
+                </div>
+                {yearDiscounts.length === 0 ? (
+                  <p className="py-4 text-center text-sm text-gray-400">
+                    No discounts assigned for {selectedEnrollment?.academicYear ?? 'this year'}
+                  </p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="modern-table">
+                      <thead className="border-b bg-gray-50 text-left text-xs uppercase text-gray-500">
+                        <tr>
+                          <th scope="col" className="px-3 py-2">Scope</th>
+                          <th scope="col" className="px-3 py-2">Type</th>
+                          <th scope="col" className="px-3 py-2">Value</th>
+                          <th scope="col" className="px-3 py-2">Period</th>
+                          <th scope="col" className="px-3 py-2">Reason</th>
+                          <th scope="col" className="px-3 py-2">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y">
+                        {yearDiscounts.map((d) => (
+                          <tr key={d.id} className={d.isActive ? '' : 'opacity-50'}>
+                            <td className="px-3 py-2">
+                              {d.feeHead
+                                ? d.feeHead.category
+                                  ? `${d.feeHead.name} (${d.feeHead.category.replaceAll('_', ' ')})`
+                                  : d.feeHead.name
+                                : 'Total eligible fee'}
+                            </td>
+                            <td className="px-3 py-2 capitalize">{d.type}</td>
+                            <td className="px-3 py-2">{d.type === 'percentage' ? `${parseFloat(d.value)}%` : formatBDT(d.value)}</td>
+                            <td className="px-3 py-2">
+                              {d.isRecurring
+                                ? 'Recurring (every month)'
+                                : `${d.effectiveFromMonth ?? 1}–${d.effectiveToMonth ?? 12}`}
+                            </td>
+                            <td className="px-3 py-2">{d.reason ?? '-'}</td>
+                            <td className="px-3 py-2">
+                              <div className="flex gap-1">
+                                <button
+                                  onClick={() => openEdit(d)}
+                                  aria-label="Edit discount"
+                                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-500 hover:bg-gray-100"
+                                >
+                                  <Edit size={14} aria-hidden="true" />
+                                </button>
+                                <button
+                                  onClick={() => removeDiscount(d)}
+                                  aria-label="Delete discount"
+                                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-500 hover:bg-red-50 hover:text-red-600"
+                                >
+                                  <Trash2 size={14} aria-hidden="true" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* ── Attendance / Marks placeholders ── */}
+            {(activeTab === 'attendance' || activeTab === 'marks') && (
+              <div className="py-10 text-center">
+                {activeTab === 'attendance' ? (
+                  <CalendarCheck size={32} className="mx-auto mb-2 text-gray-300" />
+                ) : (
+                  <ClipboardList size={32} className="mx-auto mb-2 text-gray-300" />
+                )}
+                <p className="text-sm font-medium text-gray-500">
+                  {activeTab === 'attendance' ? 'Attendance' : 'Marks'} — coming soon
+                </p>
+                <p className="mt-1 text-xs text-gray-400">
+                  Once introduced, {activeTab === 'attendance' ? 'attendance' : 'exam marks'} for{' '}
+                  {selectedEnrollment?.academicYear ?? 'each academic year'} will appear here,
+                  kept separate year by year.
+                </p>
               </div>
             )}
           </CardContent>
@@ -551,7 +779,7 @@ export default function StudentProfilePage() {
             value={form.academicYearId}
             onChange={(v) => {
               setForm({ ...form, academicYearId: v });
-              void loadStructureHeads(v);
+              void loadStructureHeads(v, selectedEnrollment?.classId ?? null);
             }}
             placeholder="Select year"
             disabled={!!editingId}

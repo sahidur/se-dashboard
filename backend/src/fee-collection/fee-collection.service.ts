@@ -40,7 +40,7 @@ import {
   toDateOnly,
   StudentFeeContext,
 } from '../fee-management/fee-calculation';
-import { AcademicYear } from '../fee-management/entities/academic-year.entity';
+import { AcademicYear, AcademicYearStatus } from '../fee-management/entities/academic-year.entity';
 import { loadFeeContexts, feeContextKey } from './fee-context';
 import { computeHeadWisePaid, mergePartialBreakdown } from './head-wise-paid';
 
@@ -92,16 +92,19 @@ export class FeeCollectionService {
           ...(dto.classId ? { classId: dto.classId } : {}),
         },
       });
-      const year = candidates.some((s) => s.status === StudentStatus.DROPOUT)
-        ? await manager.findOne(AcademicYear, {
-            where: { id: dto.academicYearId },
-            withDeleted: true,
-          })
-        : null;
+      const year = await manager.findOne(AcademicYear, {
+        where: { id: dto.academicYearId },
+        withDeleted: true,
+      });
+      // A closed or deleted academic year is an immutable financial period —
+      // no new dues may be generated against it.
+      if (!year || year.deletedAt || year.status === AcademicYearStatus.CLOSED) {
+        throw new BadRequestException('This academic year is closed');
+      }
       const students = candidates.filter((s) => {
         if (s.status !== StudentStatus.DROPOUT) return true;
         const dropoutDate = toDateOnly(s.statusDate);
-        return !!year && !!dropoutDate && !isFeeMonthAfterDate(year, dto.month, dropoutDate);
+        return !!dropoutDate && !isFeeMonthAfterDate(year, dto.month, dropoutDate);
       });
       if (students.length === 0) return { created: 0, skipped: 0, notAdmitted: 0, failed: [] };
 
@@ -275,6 +278,14 @@ export class FeeCollectionService {
     manager: EntityManager,
     dto: GenerateFeesDto,
   ): Promise<{ updated: number; skipped: number }> {
+    // Closed/deleted years are immutable financial periods — no re-pricing.
+    const year = await manager.findOne(AcademicYear, {
+      where: { id: dto.academicYearId },
+      withDeleted: true,
+    });
+    if (!year || year.deletedAt || year.status === AcademicYearStatus.CLOSED) {
+      throw new BadRequestException('This academic year is closed');
+    }
     return this.recalculateScopeInManager(manager, dto);
   }
 
@@ -297,6 +308,11 @@ export class FeeCollectionService {
         status: In([StudentFeeStatus.DUE, StudentFeeStatus.PARTIAL]),
         ...(scope.classId ? { classId: scope.classId } : {}),
       },
+      // Row locks: a concurrent collectPayment/cancelPayment must not commit
+      // between this read and the save below — without the lock the in-memory
+      // stale paidAmount is written back and a paid month re-opens (double
+      // collection). Both paths always run inside a transaction.
+      lock: { mode: 'pessimistic_write' },
     });
     if (fees.length === 0) return { updated: 0, skipped: 0 };
 
@@ -340,6 +356,8 @@ export class FeeCollectionService {
         status: In([StudentFeeStatus.DUE, StudentFeeStatus.PARTIAL]),
         ...(academicYearId ? { academicYearId } : {}),
       },
+      // Row locks — same lost-update guard as recalculateScopeInManager.
+      lock: { mode: 'pessimistic_write' },
     });
     if (fees.length === 0) return { updated: 0, skipped: 0 };
 
@@ -551,8 +569,11 @@ export class FeeCollectionService {
     if (candidates.length === 0) return [];
 
     const studentIds = candidates.map((s) => s.id);
+    // schoolId filter: a student who transferred mid-year also carries fee
+    // snapshots belonging to their previous school — those rows are another
+    // tenant's money and must never render in this school's collection grid.
     const fees = await this.feesRepo.find({
-      where: { academicYearId, studentId: In(studentIds) },
+      where: { schoolId, academicYearId, studentId: In(studentIds) },
     });
 
     const feeByStudentMonth = new Map<string, StudentFee>();
@@ -712,8 +733,9 @@ export class FeeCollectionService {
     }
 
     const studentIds = candidates.map((s) => s.id);
+    // schoolId filter — same cross-tenant bleed guard as monthlyCollection.
     const fees = await this.feesRepo.find({
-      where: { academicYearId: params.academicYearId, studentId: In(studentIds) },
+      where: { schoolId: params.schoolId, academicYearId: params.academicYearId, studentId: In(studentIds) },
     });
 
     const feesByStudent = new Map<string, StudentFee[]>();
@@ -896,7 +918,34 @@ export class FeeCollectionService {
       }
     }
 
-    return this.dataSource.transaction(async (manager) => {
+    try {
+      return await this.dataSource.transaction((manager) =>
+        this.collectPaymentInManager(manager, dto, userId, amount),
+      );
+    } catch (error) {
+      // A concurrent request carrying the same idempotency key for a
+      // different fee can win the unique index after both pass the in-tx
+      // pre-check (READ COMMITTED). One retry re-enters the replay branch
+      // and surfaces the proper 400 instead of a raw 500.
+      if (
+        (error as { code?: string })?.code === '23505' &&
+        dto.idempotencyKey
+      ) {
+        return await this.dataSource.transaction((manager) =>
+          this.collectPaymentInManager(manager, dto, userId, amount),
+        );
+      }
+      throw error;
+    }
+  }
+
+  private async collectPaymentInManager(
+    manager: EntityManager,
+    dto: CollectPaymentDto,
+    userId: string,
+    amount: number,
+  ) {
+    {
       const fee = await manager
         .createQueryBuilder(StudentFee, 'f')
         .setLock('pessimistic_write')
@@ -929,6 +978,27 @@ export class FeeCollectionService {
 
       if (fee.status === StudentFeeStatus.CANCELLED) {
         throw new BadRequestException('This fee record is cancelled');
+      }
+
+      // Closed or deleted academic years are immutable financial periods —
+      // no new money may be posted against them (checked after the replay
+      // branch so a genuine replay of a historical payment still returns it).
+      const year = await manager.findOne(AcademicYear, {
+        where: { id: fee.academicYearId },
+        withDeleted: true,
+      });
+      if (!year || year.deletedAt || year.status === AcademicYearStatus.CLOSED) {
+        throw new BadRequestException('This academic year is closed');
+      }
+      // A payment dated before the academic year even began can only be a
+      // data-entry mistake — it would corrupt every date-bucketed report.
+      if (dto.paymentDate && year.startDate) {
+        const yearStart = new Date(year.startDate).toISOString().slice(0, 10);
+        if (dto.paymentDate.slice(0, 10) < yearStart) {
+          throw new BadRequestException(
+            `Payment date cannot be before the academic year start (${yearStart})`,
+          );
+        }
       }
 
       const payable = parseFloat(fee.payableAmount);
@@ -1015,7 +1085,7 @@ export class FeeCollectionService {
       });
 
       return { payment, receipt: issuedReceipt ?? receipt, fee };
-    });
+    }
   }
 
   private validateAllocations(
@@ -1297,10 +1367,14 @@ export class FeeCollectionService {
       }));
   }
 
-  async studentFeeSummary(studentId: string) {
+  async studentFeeSummary(studentId: string, academicYearId?: string) {
     await this.syncStudentFeeSnapshots(studentId);
     const fees = await this.feesRepo.find({
-      where: { studentId, deletedAt: IsNull() },
+      where: {
+        studentId,
+        deletedAt: IsNull(),
+        ...(academicYearId ? { academicYearId } : {}),
+      },
     });
     const active = fees.filter((f) => f.status !== StudentFeeStatus.CANCELLED);
     const baseAmount = toMoney(active.reduce((s, f) => s + parseFloat(f.baseAmount), 0));

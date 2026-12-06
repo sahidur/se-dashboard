@@ -167,9 +167,12 @@ export class FeeCollectionController {
 
   @Get('students/:id/fee-summary')
   @Permissions({ module: 'fee-collection', action: 'read' })
-  @ApiOperation({ summary: 'Fee summary + month ledger of a student' })
-  summary(@Param('id', ParseUUIDPipe) id: string) {
-    return this.service.studentFeeSummary(id);
+  @ApiOperation({ summary: 'Fee summary + month ledger of a student (optionally year-scoped)' })
+  summary(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('academicYearId', new ParseUUIDPipe({ optional: true })) academicYearId?: string,
+  ) {
+    return this.service.studentFeeSummary(id, academicYearId || undefined);
   }
 
   @Post('students/:id/reconcile')
