@@ -43,7 +43,7 @@ const statusBadge = (status: string) => {
     inactive: 'bg-gray-100 text-gray-600',
     transferred: 'bg-blue-100 text-blue-800',
     withdrawn: 'bg-red-100 text-red-800',
-    graduated: 'bg-purple-100 text-purple-800',
+    graduated: 'bg-brand-100 text-brand-800',
     dropout: 'bg-orange-100 text-orange-800',
   };
   return map[status] ?? 'bg-gray-100 text-gray-700';
@@ -97,6 +97,13 @@ interface StudentRow {
   status: string;
   schoolClass: { id: string; name: string } | null;
   section: { id: string; name: string } | null;
+  /** Present only when a year filter is active — that year's enrollment record. */
+  yearEnrollment?: {
+    rollNumber: number | null;
+    status: string;
+    schoolClass: { id: string; name: string } | null;
+    section: { id: string; name: string } | null;
+  } | null;
 }
 
 const emptyForm = {
@@ -119,6 +126,7 @@ const emptyForm = {
   religion: '',
   languageSpoken: '',
   isPwd: '',
+  isEthnic: '',
   motherName: '',
   motherDob: '',
   motherNid: '',
@@ -179,14 +187,6 @@ export default function StudentsPage() {
   const [originalStatusDate, setOriginalStatusDate] = useState('');
   const [originalStatusComment, setOriginalStatusComment] = useState('');
   const [saving, setSaving] = useState(false);
-
-  const [promoteModal, setPromoteModal] = useState(false);
-  const [selected, setSelected] = useState<string[]>([]);
-  const [promoteForm, setPromoteForm] = useState({
-    targetClassId: '',
-    targetSectionId: '',
-    targetAcademicYearId: '',
-  });
 
   const [transferStudent, setTransferStudent] = useState<StudentRow | null>(null);
   const [transferForm, setTransferForm] = useState({ targetSchoolId: '' });
@@ -277,7 +277,6 @@ export default function StudentsPage() {
     if (!confirm(`Delete student "${row.name}"? Their financial history will be preserved.`)) return;
     try {
       await api.delete(`/students/${row.id}`);
-      setSelected((prev) => prev.filter((id) => id !== row.id));
       fetchStudents();
     } catch (error) {
       alert(getErrorMessage(error, 'Failed to delete student'));
@@ -331,6 +330,7 @@ export default function StudentsPage() {
         religion: data.religion ?? '',
         languageSpoken: data.languageSpoken ?? '',
         isPwd: data.isPwd == null ? '' : data.isPwd ? 'true' : 'false',
+        isEthnic: data.isEthnic == null ? '' : data.isEthnic ? 'true' : 'false',
         motherName: data.motherName ?? '',
         motherDob: data.motherDob ? data.motherDob.slice(0, 10) : '',
         motherNid: data.motherNid ?? '',
@@ -418,6 +418,7 @@ export default function StudentsPage() {
         waiverPercent: form.waiverPercent || null,
         bkashNumber: form.bkashNumber || null,
         isPwd: form.isPwd === '' ? null : form.isPwd === 'true',
+        isEthnic: form.isEthnic === '' ? null : form.isEthnic === 'true',
         involveWithBracService: form.involveWithBracService === '' ? null : form.involveWithBracService === 'true',
         isOrphan: form.isOrphan === '' ? null : form.isOrphan === 'true',
         attendedBracOtherService: form.attendedBracOtherService === '' ? null : form.attendedBracOtherService === 'true',
@@ -484,24 +485,6 @@ export default function StudentsPage() {
     }
   };
 
-  const handlePromote = async () => {
-    if (selected.length === 0 || !promoteForm.targetClassId || !promoteForm.targetSectionId || !promoteForm.targetAcademicYearId) {
-      alert('Select students and the target class, section and academic year');
-      return;
-    }
-    try {
-      await api.post('/students/promote', {
-        studentIds: selected,
-        ...promoteForm,
-      });
-      setPromoteModal(false);
-      setSelected([]);
-      fetchStudents();
-    } catch (error) {
-      alert(getErrorMessage(error, 'Promotion failed'));
-    }
-  };
-
   const handleTransfer = async () => {
     if (!transferStudent || !transferForm.targetSchoolId) return;
     try {
@@ -517,7 +500,6 @@ export default function StudentsPage() {
   };
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const promoteTargets = classes.find((c) => c.id === promoteForm.targetClassId);
 
   return (
     <>
@@ -526,8 +508,8 @@ export default function StudentsPage() {
         subtitle="Search, filter and manage students of your schools"
         actions={
           <div className="flex gap-2">
-            <Button size="sm" variant="outline" onClick={() => setPromoteModal(true)}>
-              <GraduationCap size={16} className="mr-1" /> Promote
+            <Button size="sm" variant="outline" onClick={() => router.push('/students/promotion')}>
+              <GraduationCap size={16} className="mr-1" /> Promotion
             </Button>
             <Button size="sm" variant="outline" onClick={() => setBulkModal(true)}>
               <Upload size={16} className="mr-1" /> Bulk Upload
@@ -582,9 +564,11 @@ export default function StudentsPage() {
             />
             <div className="flex items-end">
               <div className="relative w-full">
-                <Search size={16} className="absolute left-3 top-3.5 text-gray-400" />
+                <Search size={16} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                 <Input
                   className="pl-9"
+                  type="text"
+                  aria-label="Search students by name, guardian, admission or reference number"
                   placeholder="Search name / guardian / admission or reference no"
                   value={search}
                   onChange={(e) => {
@@ -603,102 +587,95 @@ export default function StudentsPage() {
               <table className="modern-table">
                 <thead className="border-b bg-gray-50 text-left text-xs uppercase text-gray-500">
                   <tr>
-                    <th className="px-4 py-3"><input
-                      type="checkbox"
-                      checked={rows.length > 0 && selected.length === rows.length}
-                      onChange={(e) => setSelected(e.target.checked ? rows.map((r) => r.id) : [])}
-                    /></th>
-                    <th className="px-4 py-3">Admission No</th>
-                    <th className="px-4 py-3">Reference No</th>
-                    <th className="px-4 py-3">Name</th>
-                    <th className="px-4 py-3">Class</th>
-                    <th className="px-4 py-3">Section</th>
-                    <th className="px-4 py-3">Roll</th>
-                    <th className="px-4 py-3">Guardian</th>
-                    <th className="px-4 py-3">Phone</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3">Action</th>
+                    <th scope="col" className="px-4 py-3">Admission No</th>
+                    <th scope="col" className="px-4 py-3">Reference No</th>
+                    <th scope="col" className="px-4 py-3">Name</th>
+                    <th scope="col" className="px-4 py-3">Class</th>
+                    <th scope="col" className="px-4 py-3">Section</th>
+                    <th scope="col" className="px-4 py-3">Roll</th>
+                    <th scope="col" className="px-4 py-3">Guardian</th>
+                    <th scope="col" className="px-4 py-3">Phone</th>
+                    <th scope="col" className="px-4 py-3">Status</th>
+                    <th scope="col" className="px-4 py-3">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
                   {loading ? (
-                    <tr><td colSpan={11} className="px-4 py-10 text-center text-gray-400">Loading…</td></tr>
+                    <tr><td colSpan={10} className="px-4 py-10 text-center text-gray-400">Loading…</td></tr>
                   ) : rows.length === 0 ? (
                     <tr>
-                      <td colSpan={11} className="px-4 py-16 text-center">
+                      <td colSpan={10} className="px-4 py-16 text-center">
                         <Users size={40} className="mx-auto mb-2 text-gray-300" />
                         <p className="text-gray-400">No students found</p>
                       </td>
                     </tr>
                   ) : (
-                    rows.map((row) => (
+                    rows.map((row) => {
+                      // Year filter active: grade/section/roll/status come from
+                      // that year's enrollment record, not the current profile.
+                      const enr = academicYearId ? row.yearEnrollment : null;
+                      const displayClass = enr?.schoolClass ?? row.schoolClass;
+                      const displaySection = enr?.section ?? row.section;
+                      const displayRoll = enr ? enr.rollNumber : row.rollNumber;
+                      const displayStatus = enr?.status ?? row.status;
+                      return (
                       <tr
                         key={row.id}
                         onClick={() => router.push(`/students/${row.id}`)}
-                        className="group cursor-pointer transition-colors hover:bg-indigo-50/60"
+                        className="group cursor-pointer transition-colors hover:bg-brand-50/60"
                         title="Open student profile"
                       >
-                        <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
-                          <input
-                            type="checkbox"
-                            checked={selected.includes(row.id)}
-                            onChange={(e) =>
-                              setSelected((prev) =>
-                                e.target.checked ? [...prev, row.id] : prev.filter((id) => id !== row.id),
-                              )
-                            }
-                          />
-                        </td>
                         <td className="px-4 py-3 font-mono text-xs">{row.admissionNumber}</td>
                         <td className="px-4 py-3 font-mono text-xs">{row.referenceNumber ?? '-'}</td>
-                        <td className="px-4 py-3 font-medium text-gray-800 transition-colors group-hover:text-indigo-700">{row.name}</td>
-                        <td className="px-4 py-3">{row.schoolClass?.name ?? '-'}</td>
-                        <td className="px-4 py-3">{row.section?.name ?? '-'}</td>
-                        <td className="px-4 py-3">{row.rollNumber ?? '-'}</td>
+                        <td className="px-4 py-3 font-medium text-gray-800 transition-colors group-hover:text-brand-700">{row.name}</td>
+                        <td className="px-4 py-3">{displayClass?.name ?? '-'}</td>
+                        <td className="px-4 py-3">{displaySection?.name ?? '-'}</td>
+                        <td className="px-4 py-3">{displayRoll ?? '-'}</td>
                         <td className="px-4 py-3">{row.guardianName ?? '-'}</td>
                         <td className="px-4 py-3">{row.guardianPhone ?? '-'}</td>
                         <td className="px-4 py-3">
-                          <span className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${statusBadge(row.status)}`}>
-                            {row.status}
+                          <span className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${statusBadge(displayStatus)}`}>
+                            {displayStatus}
                           </span>
                         </td>
                         <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                           <div className="flex gap-1">
                             <Link
                               href={`/students/${row.id}`}
-                              className="rounded p-1.5 text-gray-500 hover:bg-gray-100 hover:text-brand-600"
-                              title="View profile"
+                              aria-label={`View profile of ${row.name}`}
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-500 hover:bg-gray-100 hover:text-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                             >
-                              <Eye size={16} />
+                              <Eye size={16} aria-hidden="true" />
                             </Link>
                             <button
                               onClick={() => openEdit(row)}
-                              className="rounded p-1.5 text-gray-500 hover:bg-gray-100 hover:text-brand-600"
-                              title="Edit"
+                              aria-label={`Edit ${row.name}`}
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-500 hover:bg-gray-100 hover:text-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                             >
-                              <Edit size={16} />
+                              <Edit size={16} aria-hidden="true" />
                             </button>
                             <button
                               onClick={() => {
                                 setTransferStudent(row);
                                 setTransferForm({ targetSchoolId: '' });
                               }}
-                              className="rounded p-1.5 text-gray-500 hover:bg-gray-100 hover:text-blue-600"
-                              title="Transfer"
+                              aria-label={`Transfer ${row.name} to another school`}
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-500 hover:bg-gray-100 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                             >
-                              <ArrowRightLeft size={16} />
+                              <ArrowRightLeft size={16} aria-hidden="true" />
                             </button>
                             <button
                               onClick={() => handleDelete(row)}
-                              className="rounded p-1.5 text-gray-500 hover:bg-red-50 hover:text-red-600"
-                              title="Delete"
+                              aria-label={`Delete ${row.name}`}
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-500 hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
                             >
-                              <Trash2 size={16} />
+                              <Trash2 size={16} aria-hidden="true" />
                             </button>
                           </div>
                         </td>
                       </tr>
-                    ))
+                      );
+                    })
                   )}
                 </tbody>
               </table>
@@ -789,6 +766,13 @@ export default function StudentsPage() {
                 placeholder="Select"
                 options={YES_NO_OPTIONS}
               />
+              <Select
+                label="Is Ethnic (Yes/No)"
+                value={form.isEthnic}
+                onChange={(v) => setForm({ ...form, isEthnic: v })}
+                placeholder="Select"
+                options={YES_NO_OPTIONS}
+              />
               <DateInput label="Admission Date" value={form.admissionDate} onChange={(v) => setForm({ ...form, admissionDate: v })} />
               <Select
                 label="Student Type (this academic year)"
@@ -824,10 +808,12 @@ export default function StudentsPage() {
                     onChange={(v) => setForm({ ...form, statusDate: v })}
                   />
                   <div className="sm:col-span-2">
-                    <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                    <label htmlFor="status-comment" className="mb-1.5 block text-sm font-medium text-gray-700">
                       {STATUS_DATE_LABEL[form.status]} Comment
                     </label>
                     <textarea
+                      id="status-comment"
+                      name="statusComment"
                       rows={2}
                       maxLength={2000}
                       value={form.statusComment}
@@ -962,40 +948,6 @@ export default function StudentsPage() {
           <Button onClick={handleSave} disabled={saving || formLoading}>
             {formLoading ? 'Loading…' : saving ? 'Saving…' : 'Save Student'}
           </Button>
-        </div>
-      </Modal>
-
-      {/* Promote */}
-      <Modal isOpen={promoteModal} onClose={() => setPromoteModal(false)} title="Promote Students" size="lg">
-        <p className="mb-3 text-sm text-gray-600">
-          {selected.length} student(s) selected. Choose the target class, section and academic year.
-        </p>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Select
-            label="Target Class"
-            value={promoteForm.targetClassId}
-            onChange={(v) => setPromoteForm({ ...promoteForm, targetClassId: v, targetSectionId: '' })}
-            placeholder="Select class"
-            options={classes.map((c) => ({ value: c.id, label: c.name }))}
-          />
-          <Select
-            label="Target Section"
-            value={promoteForm.targetSectionId}
-            onChange={(v) => setPromoteForm({ ...promoteForm, targetSectionId: v })}
-            placeholder="Select section"
-            options={(promoteTargets?.sections ?? []).map((s) => ({ value: s.id, label: s.name }))}
-          />
-          <Select
-            label="Target Academic Year"
-            value={promoteForm.targetAcademicYearId}
-            onChange={(v) => setPromoteForm({ ...promoteForm, targetAcademicYearId: v })}
-            placeholder="Select year"
-            options={years.map((y) => ({ value: y.id, label: y.name }))}
-          />
-        </div>
-        <div className="mt-4 flex justify-end gap-2">
-          <Button variant="outline" onClick={() => setPromoteModal(false)}>Cancel</Button>
-          <Button onClick={handlePromote}>Promote {selected.length} Student(s)</Button>
         </div>
       </Modal>
 

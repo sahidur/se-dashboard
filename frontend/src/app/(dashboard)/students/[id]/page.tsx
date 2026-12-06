@@ -64,6 +64,18 @@ interface DiscountRow {
   academicYear: { id: string; name: string } | null;
 }
 
+interface EnrollmentHistoryRow {
+  id: string;
+  academicYear: string | null;
+  schoolName: string | null;
+  className: string | null;
+  sectionName: string | null;
+  rollNumber: number | null;
+  status: string;
+  statusDate: string | null;
+  statusComment: string | null;
+}
+
 const emptyDiscount = {
   academicYearId: '',
   feeHeadId: '',
@@ -84,6 +96,7 @@ export default function StudentProfilePage() {
   const [student, setStudent] = useState<StudentDetail | null>(null);
   const [summary, setSummary] = useState<FeeSummary | null>(null);
   const [discounts, setDiscounts] = useState<DiscountRow[]>([]);
+  const [enrollments, setEnrollments] = useState<EnrollmentHistoryRow[]>([]);
   const [feeHeads, setFeeHeads] = useState<{ id: string; name: string; category: string | null }[]>([]);
   // Heads actually charged to this student's class in the selected academic
   // year, taken from the class fee structure itself. Identical head names
@@ -100,16 +113,18 @@ export default function StudentProfilePage() {
   const load = useCallback(async () => {
     if (!id) return;
     try {
-      const [s, sum, d, heads] = await Promise.all([
+      const [s, sum, d, heads, enr] = await Promise.all([
         api.get(`/students/${id}`),
         api.get(`/fee-collection/students/${id}/fee-summary`).catch(() => ({ data: null })),
         api.get(`/student-discounts/student/${id}`).catch(() => ({ data: [] })),
         api.get('/fee-heads?activeOnly=true').catch(() => ({ data: [] })),
+        api.get(`/students/${id}/enrollments`).catch(() => ({ data: [] })),
       ]);
       setStudent(s.data);
       setSummary(sum.data);
       setDiscounts(d.data);
       setFeeHeads(heads.data);
+      setEnrollments(enr.data ?? []);
     } finally {
       setLoading(false);
     }
@@ -257,8 +272,8 @@ export default function StudentProfilePage() {
 
   if (loading) {
     return (
-      <div className="flex h-64 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
+      <div className="flex h-64 items-center justify-center" role="status" aria-live="polite">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" aria-hidden="true" />
       </div>
     );
   }
@@ -296,7 +311,7 @@ export default function StudentProfilePage() {
           <Card>
             <CardContent className="p-4">
               <h3 className="mb-3 flex items-center gap-2 font-semibold text-gray-900">
-                <User size={16} /> Basic Information
+                <User size={16} aria-hidden="true" /> Basic Information
               </h3>
               <dl className="space-y-2 text-sm">
                 {[
@@ -347,6 +362,55 @@ export default function StudentProfilePage() {
           </Card>
         </div>
 
+        {/* Grade history (year-by-year enrollment records) */}
+        {enrollments.length > 0 && (
+          <Card>
+            <CardContent className="p-4">
+              <h3 className="mb-3 font-semibold text-gray-900">Grade History</h3>
+              <div className="space-y-2">
+                {enrollments.map((e, idx) => (
+                  <div
+                    key={e.id}
+                    className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-gray-100 bg-gray-50/60 px-3 py-2 text-sm"
+                  >
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700">
+                      {enrollments.length - idx}
+                    </span>
+                    <span className="font-semibold text-gray-900">{e.academicYear ?? '—'}</span>
+                    <span className="text-gray-700">{e.className ?? '—'}</span>
+                    {e.sectionName && <span className="text-gray-500">Section {e.sectionName}</span>}
+                    {e.rollNumber != null && <span className="text-gray-500">Roll {e.rollNumber}</span>}
+                    {e.schoolName && (
+                      <span className="text-xs text-gray-400">@ {e.schoolName}</span>
+                    )}
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${
+                        e.status === 'active'
+                          ? 'bg-green-100 text-green-800'
+                          : e.status === 'transferred'
+                            ? 'bg-blue-100 text-blue-800'
+                            : 'bg-gray-200 text-gray-700'
+                      }`}
+                    >
+                      {e.status}
+                    </span>
+                    {e.statusDate && (
+                      <span className="text-xs text-gray-400">{formatDate(e.statusDate)}</span>
+                    )}
+                    {e.statusComment && (
+                      <span className="w-full text-xs text-gray-500">{e.statusComment}</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-gray-400">
+                One record per academic year — promotion adds a row instead of overwriting the
+                previous grade.
+              </p>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Fee summary */}
         {summary && (
           <Card>
@@ -374,13 +438,13 @@ export default function StudentProfilePage() {
                   <table className="modern-table">
                     <thead className="border-b bg-gray-50 text-left text-xs uppercase text-gray-500">
                       <tr>
-                        <th className="px-3 py-2">Month</th>
-                        <th className="px-3 py-2">Gross Annual Fee</th>
-                        <th className="px-3 py-2">Discount</th>
-                        <th className="px-3 py-2">Payable</th>
-                        <th className="px-3 py-2">Paid</th>
-                        <th className="px-3 py-2">Due</th>
-                        <th className="px-3 py-2">Status</th>
+                        <th scope="col" className="px-3 py-2">Month</th>
+                        <th scope="col" className="px-3 py-2">Gross Annual Fee</th>
+                        <th scope="col" className="px-3 py-2">Discount</th>
+                        <th scope="col" className="px-3 py-2">Payable</th>
+                        <th scope="col" className="px-3 py-2">Paid</th>
+                        <th scope="col" className="px-3 py-2">Due</th>
+                        <th scope="col" className="px-3 py-2">Status</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y">
@@ -413,7 +477,7 @@ export default function StudentProfilePage() {
             <div className="mb-3 flex items-center justify-between">
               <h3 className="font-semibold text-gray-900">Student Discounts</h3>
               <Button size="sm" onClick={openCreate}>
-                <Plus size={14} className="mr-1" /> Add Discount
+                <Plus size={14} className="mr-1" aria-hidden="true" /> Add Discount
               </Button>
             </div>
             {discounts.length === 0 ? (
@@ -423,13 +487,13 @@ export default function StudentProfilePage() {
                 <table className="modern-table">
                   <thead className="border-b bg-gray-50 text-left text-xs uppercase text-gray-500">
                     <tr>
-                      <th className="px-3 py-2">Year</th>
-                      <th className="px-3 py-2">Scope</th>
-                      <th className="px-3 py-2">Type</th>
-                      <th className="px-3 py-2">Value</th>
-                      <th className="px-3 py-2">Period</th>
-                      <th className="px-3 py-2">Reason</th>
-                      <th className="px-3 py-2">Action</th>
+                      <th scope="col" className="px-3 py-2">Year</th>
+                      <th scope="col" className="px-3 py-2">Scope</th>
+                      <th scope="col" className="px-3 py-2">Type</th>
+                      <th scope="col" className="px-3 py-2">Value</th>
+                      <th scope="col" className="px-3 py-2">Period</th>
+                      <th scope="col" className="px-3 py-2">Reason</th>
+                      <th scope="col" className="px-3 py-2">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
@@ -453,11 +517,19 @@ export default function StudentProfilePage() {
                         <td className="px-3 py-2">{d.reason ?? '-'}</td>
                         <td className="px-3 py-2">
                           <div className="flex gap-1">
-                            <button onClick={() => openEdit(d)} className="rounded p-1.5 text-gray-500 hover:bg-gray-100">
-                              <Edit size={14} />
+                            <button
+                              onClick={() => openEdit(d)}
+                              aria-label="Edit discount"
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-500 hover:bg-gray-100"
+                            >
+                              <Edit size={14} aria-hidden="true" />
                             </button>
-                            <button onClick={() => removeDiscount(d)} className="rounded p-1.5 text-gray-500 hover:bg-red-50 hover:text-red-600">
-                              <Trash2 size={14} />
+                            <button
+                              onClick={() => removeDiscount(d)}
+                              aria-label="Delete discount"
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-lg tap-target-sm text-gray-500 hover:bg-red-50 hover:text-red-600"
+                            >
+                              <Trash2 size={14} aria-hidden="true" />
                             </button>
                           </div>
                         </td>
