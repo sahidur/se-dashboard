@@ -15,7 +15,8 @@ import { UpdateUserDto } from './dto/update-user.dto';
 import { Role } from '../roles/entities/role.entity';
 import { DcSchool } from '../data-collection/entities/dc-school.entity';
 import { AuditLog } from '../common/entities/audit-log.entity';
-import { AuditService } from '../common/audit/audit.service';
+import { getAuditContext } from '../common/audit/audit-context';
+import { sanitizeAuditData } from '../common/audit/sanitize-audit-data';
 import { PRIVILEGED_AUDIT_MODULES } from '../common/audit/privileged-modules';
 import { likeContains } from '../common/utils/like-utils';
 import { hashRefreshToken } from '../auth/refresh-token-hash';
@@ -32,8 +33,39 @@ export class UsersService {
     private schoolsRepository: Repository<DcSchool>,
     @InjectRepository(AuditLog)
     private auditLogRepository: Repository<AuditLog>,
-    private readonly auditService: AuditService,
   ) {}
+
+  /**
+   * Writes an explicit audit row (same shape/attribution as
+   * AuditService.record) WITHOUT depending on AuditService: AuditService
+   * itself depends on UsersService, so injecting it here creates a
+   * UsersService ↔ AuditService import cycle that resolves to `undefined`
+   * at runtime in some module-load orders (broke the schema-sync boot).
+   */
+  private async recordAudit(entry: {
+    action: string;
+    module: string;
+    entityId?: string;
+    oldData?: Record<string, any>;
+    newData?: Record<string, any>;
+  }): Promise<void> {
+    const ctx = getAuditContext();
+    try {
+      await this.auditLogRepository.insert({
+        ...entry,
+        oldData: entry.oldData ? sanitizeAuditData(entry.oldData) : undefined,
+        newData: entry.newData ? sanitizeAuditData(entry.newData) : undefined,
+        userId: ctx.userId,
+        ipAddress: ctx.ipAddress,
+        userAgent: ctx.userAgent,
+      });
+    } catch (error) {
+      // Logging must never break the primary operation — surface the loss.
+      console.error(
+        `AUDIT WRITE FAILED (${entry.action} ${entry.module} ${entry.entityId ?? ''}): ${(error as Error)?.message ?? error}`,
+      );
+    }
+  }
 
   // ===================== Privilege-hierarchy helpers =====================
   // Role.hierarchy: lower number = more powerful ('Super Admin' = 0). These
@@ -821,7 +853,7 @@ export class UsersService {
     // Same junction-only audit gap as assignRoles: a roleIds-only PATCH would
     // otherwise leave no readable trace of who gained/lost which roles.
     if (updateUserDto.roleIds) {
-    await this.auditService?.record({
+    await this.recordAudit({
       action: 'ASSIGN_ROLES',
       module: 'users',
       entityId: user.id,
@@ -1157,7 +1189,7 @@ export class UsersService {
     // global audit subscriber records without identifying WHO gained/lost
     // which role — write an explicit, readable entry (privilege-escalation
     // forensics).
-    await this.auditService?.record({
+    await this.recordAudit({
       action: 'ASSIGN_ROLES',
       module: 'users',
       entityId: user.id,
