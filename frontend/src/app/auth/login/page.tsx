@@ -182,7 +182,7 @@ export default function LoginPage() {
         </div>
         <CardTitle className="text-2xl">Welcome Back</CardTitle>
         <CardDescription>
-          Sign in to your Social Enterprise Platform account
+          Sign in to your SE360 account
         </CardDescription>
       </CardHeader>
       <CardContent>
