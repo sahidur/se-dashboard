@@ -153,6 +153,7 @@ test('fee generation rolls back an individual insert conflict and continues the 
     { id: 'student-2', admissionNumber: 'A-2', classId: null, sectionId: null },
   ];
   const manager = {
+    findOne: async () => ({ id: 'year-id', name: '2026', status: 'active', deletedAt: null }),
     find: async () => {
       findCount++;
       return findCount === 1 ? students : [];

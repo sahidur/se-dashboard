@@ -11,6 +11,7 @@ import {
   IsUUID,
   IsInt,
   IsPositive,
+  Max,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -74,6 +75,7 @@ export class CreateUserDto {
   @ApiPropertyOptional({ example: 1234, description: 'Positive numeric PIN' })
   @IsInt()
   @IsPositive()
+  @Max(999999999)
   @IsOptional()
   pin?: number;
 

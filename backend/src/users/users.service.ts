@@ -1,4 +1,4 @@
-import { Repository, In, ILike, Brackets } from 'typeorm';
+import { Repository, In, ILike, Brackets, IsNull } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcryptjs';
 import { randomInt } from 'crypto';
@@ -7,6 +7,7 @@ import {
   NotFoundException,
   ConflictException,
   ForbiddenException,
+  BadRequestException,
 } from '@nestjs/common';
 import { User } from './entities/user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -14,6 +15,7 @@ import { UpdateUserDto } from './dto/update-user.dto';
 import { Role } from '../roles/entities/role.entity';
 import { DcSchool } from '../data-collection/entities/dc-school.entity';
 import { AuditLog } from '../common/entities/audit-log.entity';
+import { AuditService } from '../common/audit/audit.service';
 import { PRIVILEGED_AUDIT_MODULES } from '../common/audit/privileged-modules';
 import { likeContains } from '../common/utils/like-utils';
 import { hashRefreshToken } from '../auth/refresh-token-hash';
@@ -30,6 +32,7 @@ export class UsersService {
     private schoolsRepository: Repository<DcSchool>,
     @InjectRepository(AuditLog)
     private auditLogRepository: Repository<AuditLog>,
+    private readonly auditService: AuditService,
   ) {}
 
   // ===================== Privilege-hierarchy helpers =====================
@@ -97,16 +100,29 @@ export class UsersService {
   /**
    * A non-Super-Admin actor may not manage (edit/deactivate/reset/delete)
    * users whose strongest role is more powerful than the actor's own.
+   * `mutation` (identity/power changes: edit, status, reset, roles, delete)
+   * additionally forbids touching accounts holding a privileged role NAME —
+   * hierarchy equality is not enough, or a same-level custom role could
+   * strip "Admin" from real admins (whose power is recognised by name).
    */
   private assertCanManageTarget(
     actor: { isSuperAdmin: boolean; best: number } | null,
     targetRoles?: Role[] | null,
+    mutation = false,
   ): void {
     if (!actor || actor.isSuperAdmin) return;
     const targetBest = this.targetBestHierarchy(targetRoles);
     if (targetBest < actor.best) {
       throw new ForbiddenException(
         'You cannot manage users who have more privileges than you',
+      );
+    }
+    if (
+      mutation &&
+      (targetRoles || []).some((r) => PRIVILEGED_ROLE_NAMES.includes(r.name))
+    ) {
+      throw new ForbiddenException(
+        'Only a Super Admin can manage administrator accounts',
       );
     }
   }
@@ -124,8 +140,9 @@ export class UsersService {
     actorId: string | undefined,
     actor: Awaited<ReturnType<UsersService['actorPower']>>,
     target: { id: string; roles?: Role[] | null },
+    mutation = false,
   ): Promise<void> {
-    this.assertCanManageTarget(actor, target.roles);
+    this.assertCanManageTarget(actor, target.roles, mutation);
     if (!actorId || !actor || actor.isSuperAdmin || target.id === actorId) return;
     const scope = await this.schoolGrantScope(actorId);
     if (scope.global) return;
@@ -139,6 +156,38 @@ export class UsersService {
       : this.targetBestHierarchy(target.roles) > actor.best;
     if (!inTenant) {
       throw new ForbiddenException('You can only manage users within your own schools');
+    }
+  }
+
+  /** Number of users holding the given role (used by role-deletion guard). */
+  async countHoldersOfRole(roleId: string): Promise<number> {
+    return this.usersRepository.count({ where: { roles: { id: roleId } } });
+  }
+
+  /**
+   * Availability invariant: an operation that would deactivate, strip the
+   * administrator roles from, or delete the LAST active holder of a
+   * privileged role is rejected — losing every Super Admin leaves no
+   * in-app recovery path (only direct DB access).
+   */
+  private async assertNotLastActivePrivileged(target: {
+    roles?: Role[] | null;
+  }): Promise<void> {
+    const holdsPrivileged = (target.roles || []).some((r) =>
+      PRIVILEGED_ROLE_NAMES.includes(r.name),
+    );
+    if (!holdsPrivileged) return;
+    const remaining = await this.usersRepository.count({
+      where: {
+        isActive: true,
+        deletedAt: IsNull(),
+        roles: { name: In(PRIVILEGED_ROLE_NAMES as string[]) },
+      },
+    });
+    if (remaining <= 1) {
+      throw new BadRequestException(
+        'Cannot remove the last active administrator account — promote another administrator first',
+      );
     }
   }
 
@@ -362,7 +411,18 @@ export class UsersService {
       user.schools = await this.schoolsRepository.findBy({ id: In(createUserDto.schoolIds) });
     }
 
-    const saved = await this.usersRepository.save(user);
+    // The pre-check above races with concurrent registrations; the DB unique
+    // index backstops integrity — translate its violation into the intended
+    // 409 instead of a raw 500.
+    let saved: User;
+    try {
+      saved = await this.usersRepository.save(user);
+    } catch (error) {
+      if ((error as { code?: string })?.code === '23505') {
+        throw new ConflictException('Email already in use');
+      }
+      throw error;
+    }
     // Activity is recorded automatically by the global audit subscriber.
     return saved;
   }
@@ -658,12 +718,24 @@ export class UsersService {
     // Privilege guard: non-Super-Admins cannot edit more powerful users, nor
     // grant them stronger roles.
     const actor = await this.actorPower(actorId);
-    await this.assertManageable(actorId, actor, user);
+    await this.assertManageable(actorId, actor, user, true);
     let newRoles: Role[] | undefined;
     if (updateUserDto.roleIds) {
       newRoles = await this.findRolesWithPermissions(updateUserDto.roleIds);
       this.assertCanAssignRoles(actor, newRoles, user.roles);
       this.assertRolesWithinActorGrants(actor, newRoles);
+      // Stripping the target's privileged roles must not leave the platform
+      // without an active administrator.
+      if (
+        (user.roles || []).some((r) => PRIVILEGED_ROLE_NAMES.includes(r.name)) &&
+        !newRoles.some((r) => PRIVILEGED_ROLE_NAMES.includes(r.name))
+      ) {
+        await this.assertNotLastActivePrivileged(user);
+      }
+    }
+    // Deactivation must not remove the last active administrator either.
+    if (updateUserDto.isActive === false) {
+      await this.assertNotLastActivePrivileged(user);
     }
 
     // Email change = ownership of the account's login identifier (security
@@ -723,6 +795,7 @@ export class UsersService {
       }),
     });
 
+    const previousRoleNames = (user.roles || []).map((r) => r.name);
     if (updateUserDto.roleIds) {
       user.roles = newRoles!;
     }
@@ -734,7 +807,28 @@ export class UsersService {
       user.schools = await this.schoolsRepository.findBy({ id: In(updateUserDto.schoolIds) });
     }
 
-    const saved = await this.usersRepository.save(user);
+    let saved: User;
+    try {
+      saved = await this.usersRepository.save(user);
+    } catch (error) {
+      // Concurrent email change racing the pre-check surfaces as a unique
+      // violation — return the intended 409, not a 500.
+      if ((error as { code?: string })?.code === '23505') {
+        throw new ConflictException('Email already in use');
+      }
+      throw error;
+    }
+    // Same junction-only audit gap as assignRoles: a roleIds-only PATCH would
+    // otherwise leave no readable trace of who gained/lost which roles.
+    if (updateUserDto.roleIds) {
+    await this.auditService?.record({
+      action: 'ASSIGN_ROLES',
+      module: 'users',
+      entityId: user.id,
+      oldData: { roleNames: previousRoleNames },
+      newData: { roleIds: updateUserDto.roleIds, roleNames: (newRoles ?? []).map((r) => r.name) },
+    });
+    }
     // Update activity is recorded automatically by the global audit subscriber.
     return saved;
   }
@@ -748,7 +842,9 @@ export class UsersService {
       throw new NotFoundException('User not found');
     }
     // Non-Super-Admins cannot deactivate/activate more powerful users.
-    await this.assertManageable(actorId, await this.actorPower(actorId), user);
+    await this.assertManageable(actorId, await this.actorPower(actorId), user, true);
+    // Deactivation must not remove the last active administrator.
+    if (!isActive) await this.assertNotLastActivePrivileged(user);
     user.isActive = isActive;
     // Deactivation revokes the stored refresh token, so reactivating the
     // account later does not resurrect sessions issued before it.
@@ -983,8 +1079,10 @@ export class UsersService {
     if (!user) {
       throw new NotFoundException('User not found');
     }
-    // Non-Super-Admins cannot delete more powerful users.
-    await this.assertManageable(actorId, await this.actorPower(actorId), user);
+    // Non-Super-Admins cannot delete more powerful users; and deleting an
+    // administrator must never remove the last active one.
+    await this.assertManageable(actorId, await this.actorPower(actorId), user, true);
+    await this.assertNotLastActivePrivileged(user);
     // Revoke sessions first so a later recycle-bin restore can't revive them.
     await this.usersRepository.update(user.id, { refreshToken: null as any });
     user.refreshToken = null;
@@ -1040,10 +1138,32 @@ export class UsersService {
     // than their own, roles carrying permissions they don't hold themselves,
     // nor change the roles of more powerful users.
     const actor = await this.actorPower(actorId);
-    await this.assertManageable(actorId, actor, user);
+    await this.assertManageable(actorId, actor, user, true);
     this.assertCanAssignRoles(actor, roles, user.roles);
     this.assertRolesWithinActorGrants(actor, roles);
+    // Stripping the target's privileged roles must not leave the platform
+    // without an active administrator (an empty roleIds list included).
+    if (
+      (user.roles || []).some((r) => PRIVILEGED_ROLE_NAMES.includes(r.name)) &&
+      !roles.some((r) => PRIVILEGED_ROLE_NAMES.includes(r.name))
+    ) {
+      await this.assertNotLastActivePrivileged(user);
+    }
+    const previousRoleIds = (user.roles || []).map((r) => r.id);
+    const previousRoleNames = (user.roles || []).map((r) => r.name);
     user.roles = roles;
-    return this.usersRepository.save(user);
+    const saved = await this.usersRepository.save(user);
+    // Role ASSIGNMENT changes only touch the ManyToMany junction, which the
+    // global audit subscriber records without identifying WHO gained/lost
+    // which role — write an explicit, readable entry (privilege-escalation
+    // forensics).
+    await this.auditService?.record({
+      action: 'ASSIGN_ROLES',
+      module: 'users',
+      entityId: user.id,
+      oldData: { roleIds: previousRoleIds, roleNames: previousRoleNames },
+      newData: { roleIds, roleNames: roles.map((r) => r.name) },
+    });
+    return saved;
   }
 }

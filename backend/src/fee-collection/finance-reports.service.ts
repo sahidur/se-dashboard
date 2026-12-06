@@ -399,11 +399,15 @@ export class FinanceReportsService {
 
         head.total.planned = toMoney(head.total.planned + line.payable);
         head.total.collected = toMoney(head.total.collected + collected);
-        head.total.due = toMoney(Math.max(head.total.planned - head.total.collected, 0));
+        // Invariant (financial-integrity suite): an over-collected month is an
+        // advance, never a credit against another month's debt — the head
+        // total's due is the SUM of per-cell clamped dues, not
+        // clamp(total planned − total collected).
+        head.total.due = toMoney(head.total.due + Math.max(line.payable - collected, 0));
 
         monthRow.planned = toMoney(monthRow.planned + line.payable);
         monthRow.collected = toMoney(monthRow.collected + collected);
-        monthRow.due = toMoney(Math.max(monthRow.planned - monthRow.collected, 0));
+        monthRow.due = toMoney(monthRow.due + Math.max(line.payable - collected, 0));
       }
     }
 
@@ -425,7 +429,9 @@ export class FinanceReportsService {
 
     const totalPlanned = toMoney(monthRows.reduce((s, m) => s + m.planned, 0));
     const totalCollected = toMoney(monthRows.reduce((s, m) => s + m.collected, 0));
-    const totalDue = toMoney(totalPlanned - totalCollected);
+    // Sum of per-month clamped dues — over-collections never offset other
+    // months' shortfalls. The net figure is visible as `deficit`.
+    const totalDue = toMoney(monthRows.reduce((s, m) => s + m.due, 0));
 
     return {
       heads: headRows,
@@ -500,7 +506,9 @@ export class FinanceReportsService {
       }
       row.payable = toMoney(row.payable + parseFloat(f.payableAmount));
       row.paid = toMoney(row.paid + parseFloat(f.paidAmount));
-      row.due = toMoney(row.due + parseFloat(f.payableAmount) - parseFloat(f.paidAmount));
+      // Per-month clamp (matches dueReport): a legacy overpaid month is an
+      // advance, not a credit against the student's other months.
+      row.due = toMoney(row.due + Math.max(parseFloat(f.payableAmount) - parseFloat(f.paidAmount), 0));
       row.status.add(f.status);
     }
 

@@ -5,7 +5,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, DataSource } from 'typeorm';
 import { Role } from './entities/role.entity';
 import { Permission } from './entities/permission.entity';
 import { CreateRoleDto } from './dto/create-role.dto';
@@ -30,6 +30,7 @@ export class RolesService {
     private permissionsRepository: Repository<Permission>,
     private usersService: UsersService,
     private auditService: AuditService,
+    private dataSource: DataSource,
   ) {}
 
   /**
@@ -259,12 +260,22 @@ export class RolesService {
       updateRoleDto.hierarchy !== undefined &&
       updateRoleDto.hierarchy !== role.hierarchy &&
       actor &&
-      !actor.isSuperAdmin &&
-      updateRoleDto.hierarchy < actor.best
+      !actor.isSuperAdmin
     ) {
-      throw new ForbiddenException(
-        'You cannot raise a role above your own privilege level',
-      );
+      // Non-Super-Admins may only DEMOTE a role (raise the hierarchy number).
+      // Allowing a raise up to the actor's own level ("===") was exploitable:
+      // lifting a widely-held role to the actor's hierarchy multiplies the
+      // actor's management reach over every holder of it.
+      if (updateRoleDto.hierarchy < role.hierarchy) {
+        throw new ForbiddenException(
+          'Only a Super Admin can raise a role\'s privilege level',
+        );
+      }
+      if (updateRoleDto.hierarchy < actor.best) {
+        throw new ForbiddenException(
+          'You cannot raise a role above your own privilege level',
+        );
+      }
     }
 
     if (updateRoleDto.name && updateRoleDto.name !== role.name) {
@@ -306,10 +317,8 @@ export class RolesService {
           (p) => !existingKeys.has(`${p.module}:${p.action}:${p.resource ?? ''}`),
         ),
       );
-      // Remove existing permissions
-      await this.permissionsRepository.delete({ roleId: id });
-
-      // Create new permissions
+      // Delete-then-recreate must be atomic: a mid-flight failure otherwise
+      // leaves the role with ZERO permissions (silent total revocation).
       const permissions = updateRoleDto.permissions.map((p) =>
         this.permissionsRepository.create({
           module: p.module,
@@ -318,7 +327,16 @@ export class RolesService {
           roleId: id,
         }),
       );
-      role.permissions = await this.permissionsRepository.save(permissions);
+      if (this.dataSource) {
+        role.permissions = await this.dataSource.transaction(async (manager) => {
+          await manager.delete(Permission, { roleId: id });
+          return manager.save(permissions);
+        });
+      } else {
+        // Fallback for non-transactional contexts (unit-test doubles).
+        await this.permissionsRepository.delete({ roleId: id });
+        role.permissions = await this.permissionsRepository.save(permissions);
+      }
     }
 
     const after = {
@@ -351,6 +369,15 @@ export class RolesService {
     }
     // Privilege guard: cannot delete roles at/above your own level.
     this.assertCanModifyRole(await this.actorPower(actorId), role);
+    // A role still assigned to users must not be deleted: the junction rows
+    // cascade away, silently stripping every holder (hundreds of accounts
+    // with one call) with no user-level audit trail.
+    const holderCount = await this.usersService.countHoldersOfRole(id);
+    if (holderCount > 0) {
+      throw new ConflictException(
+        `This role is still assigned to ${holderCount} user${holderCount === 1 ? '' : 's'} — reassign them first`,
+      );
+    }
     await this.auditService.record({
       action: 'DELETE',
       module: 'Role',

@@ -770,9 +770,21 @@ export class DataCollectionService {
     await this.assertCanEditExisting(!!record && !record.deletedAt, userId, roles);
     if (record) {
       this.reviveIfDeleted(record);
-      const prev = { ...record };
+      // Snapshot only the record's own columns for the audit jsonb: the
+      // loaded relations are full User entities whose properties include
+      // password hashes, PINs and refresh tokens — storing them verbatim in
+      // previous_data/new_data (and returning them via getFeeStructureLogs)
+      // would leak credentials into the log table.
+      const { createdBy: _prevCreatedBy, updatedBy: _prevUpdatedBy, ...prev } = {
+        ...record,
+      };
       Object.assign(record, dto, { updatedById: userId });
       await this.saveGuarded(this.feeStructureRepo, record);
+      const {
+        createdBy: _newCreatedBy,
+        updatedBy: _newUpdatedBy,
+        ...newSnapshot
+      } = record as unknown as Record<string, unknown>;
       // Write audit log
       await this.feeStructureLogRepo.save(
         this.feeStructureLogRepo.create({
@@ -780,7 +792,7 @@ export class DataCollectionService {
           month: dto.month,
           grade: dto.grade,
           previousData: prev as unknown as Record<string, unknown>,
-          newData: record as unknown as Record<string, unknown>,
+          newData: newSnapshot as Record<string, unknown>,
           editedById: userId,
         }),
       );
@@ -1006,6 +1018,30 @@ export class DataCollectionService {
 
   async upsertPedagogicalAchievement(dto: UpsertPedagogicalAchievementDto, userId: string, roles: string[]): Promise<DcPedagogicalAchievement> {
     await this.validateSchoolAccess(dto.schoolId, userId, roles);
+    // Cross-field bounds: awards/A+ cannot exceed participation — unchecked,
+    // "1 participated, 100000 awarded" produced a 10,000,000% SSC pass rate
+    // in the Programme Overview and inflated school rankings.
+    const pairs: Array<[number | undefined, number | undefined, string]> = [
+      [dto.kgScholarship, dto.kgParticipated, 'KG'],
+      [dto.primaryScholarship, dto.primaryParticipated, 'Primary'],
+      [dto.jrScholarship, dto.jrParticipated, 'Junior'],
+      [dto.sscScholarship, dto.sscParticipated, 'SSC scholarship'],
+      [dto.sscAPlus, dto.sscParticipated, 'SSC A+'],
+      [dto.othersScholarship, dto.othersParticipated, 'Others'],
+      [dto.talentGrantAwarded, dto.talentGrantParticipated, 'Talent Grant'],
+    ];
+    for (const [awarded, participated, label] of pairs) {
+      if (
+        awarded != null &&
+        participated != null &&
+        participated > 0 &&
+        awarded > participated
+      ) {
+        throw new BadRequestException(
+          `${label}: awarded students (${awarded}) cannot exceed participated students (${participated})`,
+        );
+      }
+    }
     let record = await this.pedagAchievRepo.findOne({
       where: { schoolId: dto.schoolId, year: dto.year },
       withDeleted: true,
@@ -1072,6 +1108,28 @@ export class DataCollectionService {
 
   async upsertStudentsPerformance(dto: UpsertStudentsPerformanceDto, userId: string, roles: string[]): Promise<DcStudentsPerformance> {
     await this.validateSchoolAccess(dto.schoolId, userId, roles);
+    // Cross-field bound: the reported grade counts cannot exceed the number
+    // of students — inflated counts jumped schools to the top of the
+    // Programme Overview ranking via the score's grade percentages.
+    if (dto.numberOfStudents != null && dto.numberOfStudents > 0) {
+      const gradeSum =
+        (dto.gradeAPlus ?? 0) +
+        (dto.gradeA ?? 0) +
+        (dto.gradeAMinus ?? 0) +
+        (dto.gradeB ?? 0) +
+        (dto.gradeC ?? 0) +
+        (dto.gradeD ?? 0) +
+        (dto.gradeF ?? 0) +
+        (dto.academyExcellent ?? 0) +
+        (dto.academyGood ?? 0) +
+        (dto.academySatisfactory ?? 0) +
+        (dto.academyImprovementNeeded ?? 0);
+      if (gradeSum > dto.numberOfStudents) {
+        throw new BadRequestException(
+          `Sum of grade counts (${gradeSum}) cannot exceed the number of students (${dto.numberOfStudents})`,
+        );
+      }
+    }
     let record = await this.studentsPerfRepo.findOne({
       where: { schoolId: dto.schoolId, academicYear: dto.academicYear, grade: dto.grade, examName: dto.examName },
       withDeleted: true,
@@ -1819,14 +1877,15 @@ export class DataCollectionService {
       const isSecondarySchool = school.schoolCategory === 'brac_secondary';
       const schoolSsc = sscBySchool.get(school.id);
       const pedagSsc = pedagSscBySchool.get(school.id);
+      // Legacy rows may carry awarded > participated — cap at 100%.
       const sscPassRate = isSecondarySchool
         ? pedagSsc != null
-          ? (pedagSsc.awarded / pedagSsc.participated) * 100
+          ? Math.min(100, (pedagSsc.awarded / pedagSsc.participated) * 100)
           : sscRate(schoolSsc, 'pass') ?? boardExamRateBySchool.get(school.id) ?? null
         : null;
       const sscAPlusRate = isSecondarySchool
         ? pedagSsc != null
-          ? (pedagSsc.aPlus / pedagSsc.participated) * 100
+          ? Math.min(100, (pedagSsc.aPlus / pedagSsc.participated) * 100)
           : sscRate(schoolSsc, 'aPlus')
         : null;
 

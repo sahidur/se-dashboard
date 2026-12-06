@@ -9,6 +9,8 @@ import {
   IsDateString,
   ValidateNested,
   IsUUID,
+  ArrayMaxSize,
+  MaxLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -37,6 +39,9 @@ export class CreateSurveyFieldDto {
 
   @ApiPropertyOptional({ example: ['Option A', 'Option B'] })
   @IsArray()
+  @ArrayMaxSize(200)
+  @IsString({ each: true })
+  @MaxLength(200, { each: true })
   @IsOptional()
   options?: string[];
 

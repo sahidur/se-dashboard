@@ -9,6 +9,7 @@ import {
   Query,
   ParseUUIDPipe,
   UseGuards,
+  BadRequestException,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { AccessGuard } from '../auth/guards/access.guard';
@@ -44,6 +45,20 @@ import {
   UpdateEventParticipationDto,
   UpsertFormDraftDto,
 } from './dto';
+
+/**
+ * Parses the ?academicYear query param. A raw `Number(...)` let "abc" become
+ * NaN (unhandled Postgres 22P02 → 500) and "0" bind to legacy year-0 rows —
+ * both are now rejected with a 400.
+ */
+function parseAcademicYear(value?: string): number | undefined {
+  if (value === undefined || value === '') return undefined;
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 1990 || n > 2100) {
+    throw new BadRequestException('Invalid academicYear — expected a four-digit year');
+  }
+  return n;
+}
 
 @Controller('data-collection')
 @UseGuards(JwtAuthGuard, AccessGuard)
@@ -132,7 +147,7 @@ export class DataCollectionController {
     @CurrentUser('roles') roles: string[],
     @Query('academicYear') academicYear?: string,
   ) {
-    return this.service.getBasicInfo(schoolId, userId, roles, academicYear ? Number(academicYear) : undefined);
+    return this.service.getBasicInfo(schoolId, userId, roles, parseAcademicYear(academicYear));
   }
 
   // ===================== Infrastructure =====================
@@ -155,7 +170,7 @@ export class DataCollectionController {
     @CurrentUser('roles') roles: string[],
     @Query('academicYear') academicYear?: string,
   ) {
-    return this.service.getInfrastructure(schoolId, userId, roles, academicYear ? Number(academicYear) : undefined);
+    return this.service.getInfrastructure(schoolId, userId, roles, parseAcademicYear(academicYear));
   }
 
   // The infrastructure row also holds the Classroom Status form's data for
@@ -320,7 +335,7 @@ export class DataCollectionController {
     @CurrentUser('roles') roles: string[],
     @Query('academicYear') academicYear?: string,
   ) {
-    return this.service.getRevenue(schoolId, userId, roles, academicYear ? Number(academicYear) : undefined);
+    return this.service.getRevenue(schoolId, userId, roles, parseAcademicYear(academicYear));
   }
 
   // ===================== Performance =====================
@@ -343,7 +358,7 @@ export class DataCollectionController {
     @CurrentUser('roles') roles: string[],
     @Query('academicYear') academicYear?: string,
   ) {
-    return this.service.getPerformance(schoolId, userId, roles, academicYear ? Number(academicYear) : undefined);
+    return this.service.getPerformance(schoolId, userId, roles, parseAcademicYear(academicYear));
   }
 
   // ===================== Alumni =====================
@@ -451,7 +466,7 @@ export class DataCollectionController {
     @CurrentUser('roles') roles: string[],
     @Query('academicYear') academicYear?: string,
   ) {
-    return this.service.getRevenueBudgetTotal(schoolId, userId, roles, academicYear ? Number(academicYear) : undefined);
+    return this.service.getRevenueBudgetTotal(schoolId, userId, roles, parseAcademicYear(academicYear));
   }
 
   @Delete('revenue/budget/total/:id')
@@ -516,7 +531,7 @@ export class DataCollectionController {
     @CurrentUser('roles') roles: string[],
     @Query('academicYear') academicYear?: string,
   ) {
-    return this.service.getRevenueActualTotal(schoolId, userId, roles, academicYear ? Number(academicYear) : undefined);
+    return this.service.getRevenueActualTotal(schoolId, userId, roles, parseAcademicYear(academicYear));
   }
 
   @Delete('revenue/actual/total/:id')
@@ -794,7 +809,7 @@ export class DataCollectionController {
       userId,
       roles,
       category,
-      academicYear ? Number(academicYear) : undefined,
+      parseAcademicYear(academicYear),
     );
   }
 
@@ -815,7 +830,7 @@ export class DataCollectionController {
       id,
       userId,
       roles,
-      academicYear ? Number(academicYear) : undefined,
+      parseAcademicYear(academicYear),
     );
   }
 

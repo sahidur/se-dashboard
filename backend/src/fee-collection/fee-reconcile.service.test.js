@@ -173,6 +173,8 @@ async function generate(month, studentOverrides) {
   try {
     const students = [student(studentOverrides)];
     const manager = {
+      findOne: async (_Entity, opts) =>
+        opts?.where?.id === YEAR.id ? YEAR : null,
       find: async (Entity) =>
         ({ Student: students, StudentFee: [], FeeStructure: STRUCTURE, StudentDiscount: [], AcademicYear: [YEAR] })[Entity.name] ?? [],
       create: (_Entity, values) => values,
@@ -218,6 +220,8 @@ test('generateFees keeps the legacy behaviour when the rules are off', async () 
   delete process.env.FEE_ADMISSION_RULES;
   const students = [student({ admissionDate: '2026-07-20' })];
   const manager = {
+    findOne: async (_Entity, opts) =>
+      opts?.where?.id === YEAR.id ? YEAR : null,
     find: async (Entity) =>
       ({ Student: students, StudentFee: [], FeeStructure: STRUCTURE.filter((s) => s.month === 3), StudentDiscount: [] })[Entity.name] ?? [],
     create: (_Entity, values) => values,

@@ -127,8 +127,8 @@ export class UpsertBasicInfoDto {
   @IsOptional() @IsBoolean() hasInternet?: boolean;
   @IsOptional() @IsBoolean() hasDrinkingWater?: boolean;
   @IsOptional() @IsBoolean() hasSanitaryFacilities?: boolean;
-  @IsOptional() @Type(() => Number) @IsNumber() totalClassrooms?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() operationalClassrooms?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) totalClassrooms?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) operationalClassrooms?: number;
   @IsOptional() @IsString() additionalNotes?: string;
 }
 
@@ -145,21 +145,21 @@ export class UpsertInfrastructureDto {
   @IsOptional() @IsString() buildingStatus?: string; // JSON array string
 
   // Room counts
-  @IsOptional() @Type(() => Number) @IsNumber() roomHeadTeachers?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() roomTeachers?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() roomClassroom?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() roomPlayroom?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() roomLibrary?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() roomLab?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() roomStoreroom?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() roomKitchen?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() roomSickbay?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() roomOthers?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() roomTotal?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) roomHeadTeachers?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) roomTeachers?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) roomClassroom?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) roomPlayroom?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) roomLibrary?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) roomLab?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) roomStoreroom?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) roomKitchen?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) roomSickbay?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) roomOthers?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) roomTotal?: number;
 
   // Washrooms
-  @IsOptional() @Type(() => Number) @IsNumber() washroomMale?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() washroomFemale?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) washroomMale?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) washroomFemale?: number;
 
   // Facility booleans
   @IsOptional() @IsBoolean() hasHandWashPoint?: boolean;
@@ -168,20 +168,20 @@ export class UpsertInfrastructureDto {
   @IsOptional() @IsBoolean() infraRenovationRequired?: boolean;
 
   // ── Classroom Status ───────────────────────────────────────
-  @IsOptional() @Type(() => Number) @IsNumber() digitallyEquippedClassrooms?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() floorSittingClassrooms?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() classroomsWithWhiteboard?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() classroomsWithBlackboard?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) digitallyEquippedClassrooms?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) floorSittingClassrooms?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) classroomsWithWhiteboard?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) classroomsWithBlackboard?: number;
   @IsOptional() @IsBoolean() classroomNewFurniture?: boolean;
   @IsOptional() @IsBoolean() classroomRenovationRequired?: boolean;
   @IsOptional() @IsString() @MaxLength(2000) classroomRenovationDetails?: string;
   @IsOptional() @IsBoolean() classroomEmergencyExit?: boolean;
 
   // ── Infrastructure Assets ──────────────────────────────────
-  @IsOptional() @Type(() => Number) @IsNumber() infraTotalAssets?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() infraTotalProjectors?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() infraTotalLaptops?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() infraTotalPcs?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) infraTotalAssets?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) infraTotalProjectors?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) infraTotalLaptops?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) infraTotalPcs?: number;
 }
 
 // ===================== Students Info =====================
@@ -203,16 +203,16 @@ export class UpsertStudentsInfoDto {
   @Transform(({ value }) => normalizeGradeValue(value, 'slug'))
   @IsString() @IsNotEmpty() grade: string;
 
-  @IsOptional() @Type(() => Number) @IsNumber() boys?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() girls?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() total?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() personsWithDisability?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() ethnic?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) boys?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) girls?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) total?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) personsWithDisability?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) ethnic?: number;
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0) @Max(100) attendanceRate?: number;
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0) @Max(100) dropoutRate?: number;
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0) @Max(100) replacedStudentsRate?: number;
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0) @Max(100) retentionRate?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() remedialSupport?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) remedialSupport?: number;
 }
 
 // ===================== Teachers Info =====================
@@ -221,17 +221,17 @@ export class UpsertTeachersInfoDto {
   @IsUUID()
   schoolId: string;
 
-  @IsOptional() @Type(() => Number) @IsNumber() totalTeachersMale?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() totalTeachersFemale?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() permanentTeachers?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() contractTeachers?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() trainedTeachers?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() untrainedTeachers?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() avgExperienceYears?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) totalTeachersMale?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) totalTeachersFemale?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) permanentTeachers?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) contractTeachers?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) trainedTeachers?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) untrainedTeachers?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) avgExperienceYears?: number;
   @IsOptional() @IsString() teacherStudentRatio?: string;
-  @IsOptional() @Type(() => Number) @IsNumber() vacantPositions?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() teachersWithBEd?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() teachersWithMEd?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) vacantPositions?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) teachersWithBEd?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) teachersWithMEd?: number;
   @IsOptional() @IsString() remarks?: string;
 }
 
@@ -264,16 +264,16 @@ export class UpsertPerformanceDto {
   schoolId: string;
 
   @Type(() => Number) @IsNumber() @Min(1990) academicYear: number;
-  @IsOptional() @Type(() => Number) @IsNumber() avgPassRate?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() avgGpa?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() boardExamPassRate?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() boardExamAvgGpa?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) @Max(100) avgPassRate?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) @Max(5) avgGpa?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) @Max(100) boardExamPassRate?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) @Max(5) boardExamAvgGpa?: number;
   @IsOptional() @IsString() extracurricularActivities?: string;
   @IsOptional() @IsString() sportsAchievements?: string;
   @IsOptional() @IsString() culturalActivities?: string;
-  @IsOptional() @Type(() => Number) @IsNumber() scienceFairParticipation?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() debateCompetitions?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() totalAwards?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) scienceFairParticipation?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) debateCompetitions?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) totalAwards?: number;
   @IsOptional() @IsString() teachingMethodology?: string;
   @IsOptional() @IsString() remarks?: string;
 }

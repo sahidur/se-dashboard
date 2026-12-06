@@ -420,6 +420,7 @@ test('fee generation never returns raw database error text', async () => {
   const students = [{ id: 's1', admissionNumber: 'A-1', classId: null }];
   let finds = 0;
   const manager = {
+    findOne: async () => ({ id: 'y', name: '2026', status: 'active', deletedAt: null }),
     find: async () => (++finds === 1 ? students : []),
     create: (_e, v) => v,
     query: async () => {},

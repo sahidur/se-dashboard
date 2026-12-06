@@ -3,9 +3,11 @@ import {
   NotFoundException,
   ForbiddenException,
   BadRequestException,
+  ConflictException,
+  Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, In } from 'typeorm';
+import { Repository, In, DataSource, EntityManager } from 'typeorm';
 import { Survey, SurveyStatus, LinkedEntityType } from './entities/survey.entity';
 import { SurveyField } from './entities/survey-field.entity';
 import { SurveySection } from './entities/survey-section.entity';
@@ -45,6 +47,9 @@ export class SurveysService {
     @InjectRepository(SurveyCategory)
     private categoryRepository: Repository<SurveyCategory>,
     private usersService: UsersService,
+    // Optional so unit tests constructing the service manually keep working;
+    // when present, submissions run in a single transaction.
+    @Optional() private readonly dataSource?: DataSource,
   ) {}
 
   // ===================== Access control helpers =====================
@@ -978,18 +983,25 @@ export class SurveysService {
       throw new BadRequestException('Answer field does not belong to this survey');
     }
 
-    if (existingDraft) {
-      // Update existing draft
-      existingDraft.isComplete = !isDraft;
-      existingDraft.schoolRecordId = submitDto.schoolRecordId || existingDraft.schoolRecordId;
-      existingDraft.metadata = submitDto.metadata || existingDraft.metadata;
-      await this.responsesRepository.save(existingDraft);
+    // Business rule: one complete response per respondent per survey — a
+    // fresh submit (or a draft finalization) is rejected once a complete
+    // response already exists, so results cannot be skewed by repeat
+    // submissions and createsSchoolRecord surveys cannot mint duplicates.
+    if (!isDraft) {
+      const existingComplete = await this.responsesRepository.findOne({
+        where: { surveyId: survey.id, respondentId: userId, isComplete: true },
+        select: ['id'],
+      });
+      if (existingComplete) {
+        throw new ConflictException('You have already submitted this survey');
+      }
+    }
 
-      // Replace answers
-      await this.answersRepository.delete({ responseId: existingDraft.id });
+    const finalizeAnswers = async (responseId: string) => {
+      await this.answersRepository.delete({ responseId });
       const answers = submitDto.answers.map((a) =>
         this.answersRepository.create({
-          responseId: existingDraft!.id,
+          responseId,
           fieldId: a.fieldId,
           textValue: a.textValue,
           numberValue: a.numberValue,
@@ -999,10 +1011,40 @@ export class SurveysService {
         }),
       );
       await this.answersRepository.save(answers);
+    };
 
-      // Create school record on final submit
-      if (!isDraft && survey.createsSchoolRecord) {
-        await this.createSchoolRecordFromResponse(survey, submitDto, existingDraft.id, userId);
+    if (existingDraft) {
+      // Update existing draft
+      existingDraft.isComplete = !isDraft;
+      existingDraft.schoolRecordId = submitDto.schoolRecordId || existingDraft.schoolRecordId;
+      existingDraft.metadata = submitDto.metadata || existingDraft.metadata;
+
+      if (this.dataSource) {
+        await this.dataSource.transaction(async (manager) => {
+          await manager.save(existingDraft!);
+          await manager.delete(SurveyAnswer, { responseId: existingDraft!.id });
+          const answers = submitDto.answers.map((a) =>
+            manager.create(SurveyAnswer, {
+              responseId: existingDraft!.id,
+              fieldId: a.fieldId,
+              textValue: a.textValue,
+              numberValue: a.numberValue,
+              booleanValue: a.booleanValue,
+              jsonValue: a.jsonValue,
+              fileUrl: a.fileUrl,
+            }),
+          );
+          await manager.save(answers);
+          if (!isDraft && survey.createsSchoolRecord) {
+            await this.createSchoolRecordFromResponse(survey, submitDto, existingDraft!.id, userId, manager);
+          }
+        });
+      } else {
+        await this.responsesRepository.save(existingDraft);
+        await finalizeAnswers(existingDraft.id);
+        if (!isDraft && survey.createsSchoolRecord) {
+          await this.createSchoolRecordFromResponse(survey, submitDto, existingDraft.id, userId);
+        }
       }
 
       return this.getResponse(existingDraft.id);
@@ -1017,20 +1059,32 @@ export class SurveysService {
       metadata: submitDto.metadata,
     });
 
+    if (this.dataSource) {
+      const savedResponse = await this.dataSource.transaction(async (manager) => {
+        const saved = await manager.save(response);
+        const answers = submitDto.answers.map((a) =>
+          manager.create(SurveyAnswer, {
+            responseId: saved.id,
+            fieldId: a.fieldId,
+            textValue: a.textValue,
+            numberValue: a.numberValue,
+            booleanValue: a.booleanValue,
+            jsonValue: a.jsonValue,
+            fileUrl: a.fileUrl,
+          }),
+        );
+        await manager.save(answers);
+        if (!isDraft && survey.createsSchoolRecord) {
+          await this.createSchoolRecordFromResponse(survey, submitDto, saved.id, userId, manager);
+        }
+        return saved;
+      });
+      return this.getResponse(savedResponse.id);
+    }
+
     const savedResponse = await this.responsesRepository.save(response);
 
-    const answers = submitDto.answers.map((a) =>
-      this.answersRepository.create({
-        responseId: savedResponse.id,
-        fieldId: a.fieldId,
-        textValue: a.textValue,
-        numberValue: a.numberValue,
-        booleanValue: a.booleanValue,
-        jsonValue: a.jsonValue,
-        fileUrl: a.fileUrl,
-      }),
-    );
-    await this.answersRepository.save(answers);
+    await finalizeAnswers(savedResponse.id);
 
     // Create school record on final submit
     if (!isDraft && survey.createsSchoolRecord) {
@@ -1045,6 +1099,7 @@ export class SurveysService {
     submitDto: SubmitSurveyResponseDto,
     responseId: string,
     userId: string,
+    manager?: EntityManager,
   ) {
     // Get all fields from sections too
     const allFields = [
@@ -1060,8 +1115,12 @@ export class SurveysService {
     const nameAnswer = nameField
       ? submitDto.answers.find((a) => a.fieldId === nameField.id)
       : undefined;
-    const recordName =
-      nameAnswer?.textValue || `School Record - ${survey.title}`;
+    // Clamp to the varchar(255) column: an over-long "school name" answer
+    // used to fail the insert AFTER the response was persisted (500 + a
+    // duplicate-prone retry).
+    const recordName = (
+      nameAnswer?.textValue || `School Record - ${survey.title}`
+    ).slice(0, 255);
 
     const schoolRecord = this.schoolRecordRepository.create({
       name: recordName,
@@ -1073,7 +1132,11 @@ export class SurveysService {
         submittedAt: new Date().toISOString(),
       },
     });
-    await this.schoolRecordRepository.save(schoolRecord);
+    if (manager) {
+      await manager.save(schoolRecord);
+    } else {
+      await this.schoolRecordRepository.save(schoolRecord);
+    }
   }
 
   /**
